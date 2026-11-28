@@ -93,9 +93,24 @@ Implemented 28 Nov 2026. New Game starts inside the office behind the first east
 - Spawn `(9.4, 0.05, 1.4)`, yaw `−π/2`, looking east at the desk.
 - The desk reuses the conference table, CRT, keyboard, tower, and swivel chair. The south shelf and the folder on it stay. The shared-room chairs that sat on the spawn were removed. This room has no separate filing cabinet.
 - `f04_ellis_note` and `f04_ellis_terminal` keep their ids and now sit on this desk. The terminal text is an ordinary end-of-shift checkout. `BUILD 2003.04 — FAILED` is `f04_build_fail`, on the computer at `(26, 26)`.
-- The nameplate reads `A. ELLIS / SOFTWARE ENGINEERING / DESK 4-12`.
+- The desk nameplate reads `A. ELLIS / SOFTWARE ENGINEERING / DESK 4-12`.
 
-Further prologue content waits until this office has been looked at in a window.
+Visual polish, 28 Nov 2026, after the windowed office review:
+
+- The desk uses everyday pieces already in the project: books and a folder on the shelf, a coffee cup taken from `office_workplace.glb`, a pencil cup, a small sticky-note pad, a short plant, and a waste bin. There is no calendar model in the project, so the desk calendar is a small printed card, not a new download.
+- The Ellis desk has its own matte dark-wood material. Other conference tables are unchanged.
+- New Game looks 10 degrees down. The spawn position is unchanged, and Continue, `FromF03`, and `FromF05` stay level.
+- `f04_ellis_terminal` is monospace, left aligned, green on black. The catalog text and id are unchanged. `f04_build_fail` is unchanged.
+- A corridor nameplate beside the office door reads `A. ELLIS / SOFTWARE ENGINEERING / 4-12`. It has no collision.
+
+## Phase 2B — The Disappearance
+Implemented 28 Nov 2026. Ellis's office, spawn, pitch, nameplate, and the earlier eleven ids are unchanged. Eight new Floor 4 entries use the existing reader. The catalog now has 19 ids.
+
+The new lines are off the office, on reachable desks, and not on one corridor. Sealed rooms east of the office were left empty. `f04_interrupted_log` does not repeat 18:07; that clock stays on Ellis's terminal and on `f04_active_session`. The badge log and the server rack keep their old text. `BUILD 2003.04 — FAILED` stays at `(26, 26)`.
+
+Headless load: 0 failures. Every readable answered a ray from its face. None sits within 0.7 m of a door, panel, or elevator button. An old save dictionary kept its panel, elevator, and known story id, and dropped an unknown id. A dictionary with two of the new ids kept both and the elevator. The player's `user://savegame.json` was not rewritten. The wire board was not dragged again, and the elevators were not ridden; those scripts were not edited.
+
+Phase 2C — Atmospheric Audio and Lighting waits for approval.
 
 ## Phase 2 — Expand and refine
 Not started. Do not start it on the strength of the headless run.
@@ -115,4 +130,4 @@ The 23 Nov 2026 run did not open a window. Still worth doing by hand before any 
 - Ride Floor 4 down to Floor 3 and Floor 4 up to Floor 5, and ride both back. Confirm the fade and the landing spot.
 
 ## Suggested next task
-Phase 2A is in. Do not add more prologue until the private office has been looked at in a window. After that, the open checks are the wire boards, the Floor 4 texts, and one elevator round trip each way. Do not edit `floor_03_level.gd` for that look.
+Phase 2B is in. Do not start Phase 2C — Atmospheric Audio and Lighting until it is approved. The open checks are still the wire boards, a walk of the Floor 4 texts, and one elevator round trip each way. Do not edit `floor_03_level.gd` for that look.

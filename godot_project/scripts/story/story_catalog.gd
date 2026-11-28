@@ -70,6 +70,54 @@ const ENTRIES: Dictionary = {
 		"title": "Corridor",
 		"body": "They are watching us.",
 	},
+	"f04_back_soon": {
+		"floor": "F04",
+		"medium": "paper",
+		"title": "Sticky note",
+		"body": "Back in five minutes.",
+	},
+	"f04_unsent_email": {
+		"floor": "F04",
+		"medium": "terminal",
+		"title": "Draft",
+		"body": "TO: A. Ellis\nSUBJECT: Quick question\n\nEllis, are you still on the fourth floor?\n\nSTATUS: DRAFT — NOT SENT",
+	},
+	"f04_meeting": {
+		"floor": "F04",
+		"medium": "paper",
+		"title": "Meeting",
+		"body": "Tomorrow, 09:00\nEngineering Review\nBring updated project estimates.",
+	},
+	"f04_phone_note": {
+		"floor": "F04",
+		"medium": "paper",
+		"title": "Phone note",
+		"body": "Call me before you leave.",
+	},
+	"f04_active_session": {
+		"floor": "F04",
+		"medium": "terminal",
+		"title": "Session",
+		"body": "SESSION ACTIVE\nLast input: 18:07",
+	},
+	"f04_internal_chat": {
+		"floor": "F04",
+		"medium": "terminal",
+		"title": "Messages",
+		"body": "CORPORATE MESSAGING\nConnection established.\nNo users available.",
+	},
+	"f04_security_exits": {
+		"floor": "F04",
+		"medium": "terminal",
+		"title": "Access report",
+		"body": "DAILY ACCESS REPORT\nEmployee exits recorded: 0",
+	},
+	"f04_interrupted_log": {
+		"floor": "F04",
+		"medium": "terminal",
+		"title": "Service status",
+		"body": "SERVICE STATUS: OPERATIONAL\nQueue holding.\nAwaiting input...",
+	},
 }
 
 

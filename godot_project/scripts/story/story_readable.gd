@@ -8,6 +8,8 @@ extends StaticBody3D
 @export var world_text: String = ""
 @export var plate_size: Vector3 = Vector3.ZERO
 @export var hum: bool = false
+## Technical logs. Ordinary screens and paper stay centered.
+var terminal_layout: bool = false
 
 var _plate: Vector3 = Vector3.ZERO
 
@@ -76,22 +78,55 @@ func _build_label() -> void:
 	label.name = "FaceText"
 	label.text = world_text if world_text != "" else str(StoryCatalog.entry(entry_id).get("body", ""))
 	label.font_size = 42 if kind == "screen" or kind == "wall" else 28
-	var pixel := _pixel_size()
-	if kind == "sheet" or kind == "sticky" or kind == "screen" or kind == "wall":
-		pixel = _fit_block(label.text, label.font_size, pixel)
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.pixel_size = pixel
-	label.position = Vector3(0.0, 0.0, _plate.z * 0.5 + 0.001)
-	# width is in pixels. Keep a margin so glyphs stay off the paper edge.
-	label.width = _plate.x * 0.84 / pixel
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.outline_size = 0
 	label.modulate = _ink()
-	# The readable face of Label3D is +Z, the same axis as this body.
 	label.rotation = Vector3.ZERO
 	label.scale = Vector3.ONE
+	if terminal_layout:
+		_layout_terminal(label)
+	else:
+		var pixel := _pixel_size()
+		if kind == "sheet" or kind == "sticky" or kind == "screen" or kind == "wall":
+			pixel = _fit_block(label.text, label.font_size, pixel)
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.pixel_size = pixel
+		label.position = Vector3(0.0, 0.0, _plate.z * 0.5 + 0.001)
+		# width is in pixels. Keep a margin so glyphs stay off the paper edge.
+		label.width = _plate.x * 0.84 / pixel
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(label)
+
+
+func _layout_terminal(label: Label3D) -> void:
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Consolas", "Courier New", "Lucida Console"])
+	label.font = font
+	label.font_size = 26
+	label.line_spacing = 4
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var margin_x := _plate.x * 0.07
+	var margin_y := _plate.y * 0.08
+	var inner_x := _plate.x - margin_x * 2.0
+	var inner_y := _plate.y - margin_y * 2.0
+	var pixel := _fit_terminal(label.text, font, label.font_size, label.line_spacing, 0.00092, inner_x, inner_y)
+	label.pixel_size = pixel
+	label.width = inner_x / pixel
+	# Top-left of the text sits inside the glass, with an even margin.
+	label.position = Vector3(-_plate.x * 0.5 + margin_x, _plate.y * 0.5 - margin_y, _plate.z * 0.5 + 0.001)
+
+
+func _fit_terminal(text: String, font: Font, font_size: int, spacing: int, pixel: float, inner_x: float, inner_y: float) -> float:
+	var lines := text.count("\n")
+	for _step in 10:
+		var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+		var height := measured.y + float(lines * spacing)
+		if measured.x * pixel <= inner_x and height * pixel <= inner_y:
+			return pixel
+		pixel *= 0.9
+	return pixel
 
 
 func _fit_block(text: String, font_size: int, pixel: float) -> float:

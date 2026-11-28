@@ -110,7 +110,10 @@ func _ready() -> void:
 	_build_shell()
 	_build_lights()
 	_build_props()
+	var opening := str(FloorTransition.pending_marker) == ""
 	_progression_hooks()
+	if opening:
+		_opening_pitch()
 	STORY.install(self)
 
 
@@ -1122,6 +1125,18 @@ func _elevator_marker(label: String, at: Vector3, yaw: float) -> Node3D:
 	marker.rotation.y = yaw
 	_geometry.add_child(marker)
 	return marker
+
+
+func _opening_pitch() -> void:
+	# New Game only. Continue and the elevator landings keep a level gaze.
+	var player := get_node_or_null(^"Player") as Player
+	if player == null:
+		return
+	var camera := player.get_node_or_null(^"Camera3D") as Camera3D
+	if camera == null:
+		return
+	camera.rotation.x = deg_to_rad(-10.0)
+	player.last_safe_transform = player.global_transform
 
 
 func _progression_hooks() -> void:
