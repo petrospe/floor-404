@@ -2,7 +2,8 @@ extends Node3D
 ## Walkable floor of Floor 404. The original rooms stay at the south end, and a
 ## larger wing of offices, a stairwell, and two elevators continues north.
 ## Modules are 4 m on a side. The shell is lifted a little above the 3 m kit so a
-## 1.70 m player has the ceiling just overhead. The player starts in the corridor.
+## 1.70 m player has the ceiling just overhead. New Game starts in the south office.
+## ContinueSpawn stays at the south end of the corridor.
 
 const CELL := 4.0
 const CEILING_LIFT := 0.4
@@ -320,6 +321,7 @@ func _build_props() -> void:
 	_build_restrooms()
 	_place_towers()
 	OVERLAP.resolve(get_tree(), Callable(self, "_inside_wall"))
+	_clear_private_office_seating()
 
 
 func _break_room() -> void:
@@ -802,6 +804,8 @@ func _partition_south_offices() -> void:
 			_mark(Vector2i(x, z), "n", "wall")
 	for x in [2, 3, 5]:
 		_mark(Vector2i(x, 5), "n", "wall")
+	# North side of Ellis's office. The corridor door on cell (0, 1) stays the entrance.
+	_mark(Vector2i(2, 1), "n", "wall")
 
 
 func _partition_east_artery() -> void:
@@ -2153,7 +2157,7 @@ func _furnish_half() -> void:
 			var here: Vector2i = stack.pop_back()
 			room.append(here)
 			for edge in EDGES:
-				if _kind_on(here, edge) != "none":
+				if not _furnish_crossing(here, edge):
 					continue
 				var nxt: Vector2i = here + _delta(edge)
 				if _skip_furnish(nxt) or seen.has(nxt) or not _cell_set.has(nxt):
@@ -2417,6 +2421,29 @@ func _room_min(room: Array) -> Vector2i:
 		if here.y < best.y or (here.y == best.y and here.x < best.x):
 			best = here
 	return best
+
+
+func _clear_private_office_seating() -> void:
+	# The shelf and its folder stay. The shared room's chairs sit on the
+	# workstation and on the New Game spawn, so they do not belong in here.
+	var room := Rect2(8.05, 0.05, 3.9, 7.9)
+	var leaving: Array[Node] = []
+	for node in get_tree().get_nodes_in_group("overlap_movable"):
+		if not node is Node3D:
+			continue
+		var body := node as Node3D
+		if room.has_point(Vector2(body.global_position.x, body.global_position.z)):
+			leaving.append(body)
+	for body in leaving:
+		body.free()
+
+
+func _furnish_crossing(cell: Vector2i, edge: String) -> bool:
+	if _kind_on(cell, edge) == "none":
+		return true
+	# The office wall is real. Furnishing still treats this edge as open so the
+	# lobby keeps its original room and later rooms keep their furniture.
+	return (cell == Vector2i(2, 1) and edge == "n") or (cell == Vector2i(2, 2) and edge == "s")
 
 
 func _skip_furnish(cell: Vector2i) -> bool:

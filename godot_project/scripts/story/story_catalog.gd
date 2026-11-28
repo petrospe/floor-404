@@ -8,6 +8,12 @@ const ENTRIES: Dictionary = {
 		"floor": "F04",
 		"medium": "terminal",
 		"title": "Workstation",
+		"body": "USER: A. ELLIS\nDEPARTMENT: SOFTWARE ENGINEERING\nLOCATION: FLOOR 04\n\n$ git status\nOn branch main\nnothing to commit, working tree clean\n\n$ build --status\nBUILD IN PROGRESS...\n\nLOCAL TIME: 18:07\nEND OF SHIFT\n\nAll changes saved.",
+	},
+	"f04_build_fail": {
+		"floor": "F04",
+		"medium": "terminal",
+		"title": "Build",
 		"body": "BUILD 2003.04 — FAILED\n\nThe compile stopped.\nNothing after this line was written.",
 	},
 	"f04_ellis_note": {

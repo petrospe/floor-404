@@ -52,7 +52,7 @@ Shipped:
 - `scripts/story/floor_04_story.gd` — placements, called at the end of Floor 4 startup.
 - `GameState.note_discovery` — optional `discovered_entries` on save version 1. Continue floor unchanged.
 
-The protagonist desk is the existing front-middle cubicle at `(2.1, 0, 43.5)`, with the nameplate `A. ELLIS / DESK 4-12` on its south face. Spawn did not move.
+Phase 1 put the protagonist desk on the front-middle cubicle at `(2.1, 0, 43.5)`. Phase 2A moved that identity into the private office. The cubicle is an ordinary stall again.
 
 Headless run of a temporary audit scene (removed after the run), Godot 4.7.2:
 
@@ -86,6 +86,17 @@ Automated checks that passed:
 
 The only warnings were those three unknown-id drops, produced on purpose by the harness.
 
+## Phase 2A — Protagonist's private office
+Implemented 28 Nov 2026. New Game starts inside the office behind the first east door of the south corridor. `ContinueSpawn`, `FromF03`, and `FromF05` are unchanged.
+
+- Cells `(1, 1)`, `(2, 0)`, and `(2, 1)`. The existing corridor door is the entrance. One new wall closes the north side of cell `(2, 1)`, using the same wall mark as the rest of the floor. The elevator lobby stays reachable through the other corridor doors. The down elevator and the down-panel closet stay reachable.
+- Spawn `(9.4, 0.05, 1.4)`, yaw `−π/2`, looking east at the desk.
+- The desk reuses the conference table, CRT, keyboard, tower, and swivel chair. The south shelf and the folder on it stay. The shared-room chairs that sat on the spawn were removed. This room has no separate filing cabinet.
+- `f04_ellis_note` and `f04_ellis_terminal` keep their ids and now sit on this desk. The terminal text is an ordinary end-of-shift checkout. `BUILD 2003.04 — FAILED` is `f04_build_fail`, on the computer at `(26, 26)`.
+- The nameplate reads `A. ELLIS / SOFTWARE ENGINEERING / DESK 4-12`.
+
+Further prologue content waits until this office has been looked at in a window.
+
 ## Phase 2 — Expand and refine
 Not started. Do not start it on the strength of the headless run.
 
@@ -104,4 +115,4 @@ The 23 Nov 2026 run did not open a window. Still worth doing by hand before any 
 - Ride Floor 4 down to Floor 3 and Floor 4 up to Floor 5, and ride both back. Confirm the fade and the landing spot.
 
 ## Suggested next task
-Leave Phase 2 unstarted. The headless regression passed. A windowed look at the wire boards, the ten texts, and one round trip each way is the remaining check. Do not edit `office_level.gd` or `floor_03_level.gd` for that look.
+Phase 2A is in. Do not add more prologue until the private office has been looked at in a window. After that, the open checks are the wire boards, the Floor 4 texts, and one elevator round trip each way. Do not edit `floor_03_level.gd` for that look.

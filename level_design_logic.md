@@ -41,9 +41,9 @@ Ordinary floors **2–14** contain:
 
 ### Floor 4 — Starting floor
 
-Playable office in `scenes/office_level.tscn`, built by `scripts/office_level.gd`. Two elevators (UP to 5, DOWN to 3), two local panel rooms, and the New Game spawn at the south end of the corridor. A static reconstruction of the builder counted 676 walkable cells, which is larger than the 65-room design target. Leave the geometry in place.
+Playable office in `scenes/office_level.tscn`, built by `scripts/office_level.gd`. Two elevators (UP to 5, DOWN to 3), two local panel rooms. A static reconstruction of the builder counted 676 walkable cells, which is larger than the 65-room design target. Leave the geometry in place, aside from the one office wall recorded below.
 
-The protagonist's desk is the front-middle cubicle already in the south bay, at `(2.1, 0, 43.5)`. Story placement adds a screen, a note, and a nameplate there. It does not move the spawn. The other eight Floor 4 texts are placed by `scripts/story/floor_04_story.gd` after the builder finishes.
+New Game starts in A. Ellis's office, the room behind the first east door of the south corridor (cells `(1, 1)`, `(2, 0)`, `(2, 1)`), at `(9.4, 0.05, 1.4)` looking east. `ContinueSpawn` remains at the south end of the corridor. The north side of cell `(2, 1)` is a wall, so the office is not open to the elevator lobby. His desk, note, terminal, and nameplate are placed by `scripts/story/floor_04_story.gd`. The old cubicle at `(2.1, 0, 43.5)` is a normal stall. The failed-build line is a separate entry on the computer at `(26, 26)`.
 
 ### Floor 1 — Exit gateway
 
