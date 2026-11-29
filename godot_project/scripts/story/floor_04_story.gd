@@ -9,9 +9,12 @@ const CRT := preload("res://models/blendkit/crt.glb")
 const KEYBOARD := preload("res://models/blendkit/keyboard.glb")
 const TOWER := preload("res://models/blendkit/tower.glb")
 const CHAIR := preload("res://models/blendkit/swivel_chair.glb")
+const CHAIR_WOOD := preload("res://models/blendkit/wooden_chair.glb")
+const SHELF := preload("res://models/blendkit/shelf.glb")
 const BOOKS := preload("res://models/blendkit/books.glb")
 const FOLDER := preload("res://models/blendkit/folder.glb")
 const PLANT := preload("res://models/blendkit/plant.glb")
+const TREE := preload("res://models/blendkit/tree.glb")
 const PENCIL := preload("res://models/blendkit/pencil_cup.glb")
 const NOTES := preload("res://models/blendkit/sticky_notes.glb")
 const BIN := preload("res://models/blendkit/paper_bin.glb")
@@ -50,6 +53,11 @@ static func _workstation(level: Node3D, host: Node3D) -> void:
 	# Player's left is south. The case stands on the floor under that side of the top.
 	_furnish(host, TOWER, Vector3(10.90, 0.0, 1.18), 0.0)
 	_furnish(host, CHAIR, Vector3(10.93, 0.0, 3.65), PI, 1.0)
+	# Northeast corner. The potted palm with the purple pot and pink stand,
+	# native size. Far enough from both walls that the leaves stay inside the room.
+	var corner := _furnish(host, TREE, Vector3(10.78, 0.0, 6.92), 0.9)
+	corner.name = "EllisCornerPlant"
+	_north_wall(host)
 	_nameplate(host)
 	_desk_life(host)
 	_dress_shelf(level)
@@ -351,6 +359,46 @@ static func _desk_life(host: Node3D) -> void:
 	_furnish(host, PLANT, Vector3(11.16, 0.815, 2.68), 0.6, 0.30)
 	_calendar(host)
 	_sit(_furnish(host, BIN, Vector3(11.48, 0.0, 3.12), 0.4), 0.0)
+
+
+static func _north_wall(host: Node3D) -> void:
+	# North wall, west of the corner palm. The shelf faces south.
+	# Its back sits just clear of the wall at z 7.9.
+	var shelf := _furnish(host, SHELF, Vector3(8.90, 0.0, 7.60), PI)
+	shelf.name = "EllisWallShelf"
+	# Same stacks as the other shelves. Board tops are 0.614, 0.958 and 1.303.
+	_furnish(shelf, BOOKS, Vector3(-0.28, 0.612, 0.0), 0.2)
+	_flat_folder(shelf, Vector3(0.22, 0.612, 0.0))
+	_furnish(shelf, BOOKS, Vector3(0.02, 0.956, 0.0), -0.3)
+	_furnish(shelf, BOOKS, Vector3(-0.08, 1.301, 0.0), 0.15)
+	# From inside the room the chair is to the right of the shelf, back to the wall.
+	var chair := _furnish(host, CHAIR_WOOD, Vector3(7.85, 0.0, 7.54), PI)
+	chair.name = "EllisSideChair"
+
+
+static func _flat_folder(parent: Node3D, at: Vector3) -> void:
+	var node := FOLDER.instantiate() as Node3D
+	node.position = at
+	node.rotation.z = PI * 0.5
+	parent.add_child(node)
+	var min_y := 1000.0
+	var pending: Array[Node] = [node]
+	while not pending.is_empty():
+		var item: Node = pending.pop_back()
+		if item is MeshInstance3D and (item as MeshInstance3D).mesh != null:
+			var ab := (item as MeshInstance3D).get_aabb()
+			for i in 8:
+				var corner := Vector3(
+					ab.position.x if (i & 1) == 0 else ab.end.x,
+					ab.position.y if (i & 2) == 0 else ab.end.y,
+					ab.position.z if (i & 4) == 0 else ab.end.z
+				)
+				min_y = minf(min_y, ((item as MeshInstance3D).global_transform * corner).y)
+		for child in item.get_children():
+			pending.append(child)
+	if min_y < 500.0:
+		node.global_position.y += parent.global_position.y + at.y - min_y
+	_collide(node)
 
 
 static func _dress_shelf(level: Node3D) -> void:

@@ -102,9 +102,11 @@ Visual polish, 28 Nov 2026, after the windowed office review:
 - New Game looks 10 degrees down. The spawn position is unchanged, and Continue, `FromF03`, and `FromF05` stay level.
 - `f04_ellis_terminal` is monospace, left aligned, green on black. The catalog text and id are unchanged. `f04_build_fail` is unchanged.
 - A corridor nameplate beside the office door reads `A. ELLIS / SOFTWARE ENGINEERING / 4-12`. It has no collision.
+- The northeast corner of the office has the same floor palm used in the other rooms: purple pot, pink stand, native size, at `(10.78, 0, 6.92)`. The small plant on the desk stays.
+- The north wall, west of that palm, has another bookshelf with the usual book stacks, at `(8.90, 0, 7.60)`. A wooden chair sits to its right, at `(7.85, 0, 7.54)`, facing into the room.
 
 ## Phase 2B — The Disappearance
-Implemented 28 Nov 2026. Ellis's office, spawn, pitch, nameplate, and the earlier eleven ids are unchanged. Eight new Floor 4 entries use the existing reader. The catalog now has 19 ids.
+Implemented 28 Nov 2026. Ellis's office layout, spawn, pitch, nameplate, and the earlier eleven ids are unchanged. The northeast corner palm was added after this pass. Eight new Floor 4 entries use the existing reader. The catalog now has 19 ids.
 
 The new lines are off the office, on reachable desks, and not on one corridor. Sealed rooms east of the office were left empty. `f04_interrupted_log` does not repeat 18:07; that clock stays on Ellis's terminal and on `f04_active_session`. The badge log and the server rack keep their old text. `BUILD 2003.04 — FAILED` stays at `(26, 26)`.
 
