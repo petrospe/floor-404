@@ -21,6 +21,11 @@ FloorRegistry="*res://scripts/floor_registry.gd"
 GameState="*res://scripts/game_state.gd"
 SaveManager="*res://scripts/save_manager.gd"
 FloorTransition="*res://scripts/floor_transition.gd"
+Atmosphere="*res://scripts/audio/atmosphere.gd"
+
+[audio]
+
+buses/default_bus_layout="res://audio/default_bus_layout.tres"
 
 [display]
 

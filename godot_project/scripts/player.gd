@@ -53,7 +53,9 @@ var _gravity: float = 9.8
 var _respawning: bool = false
 var _input_suspended: bool = false
 var _last_safe_camera_pitch: float = 0.0
+var _step_audio: AudioStreamPlayer
 
+const BEDS := preload("res://scripts/audio/audio_beds.gd")
 const _SURFACE_GROUPS: Array[StringName] = [
 	&"carpet", &"tile", &"marble", &"concrete", &"water", &"metal",
 ]
@@ -78,6 +80,7 @@ func _ready() -> void:
 	_apply_interaction_distance()
 	last_safe_transform = global_transform
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_ensure_footstep()
 
 
 func is_respawning() -> bool:
@@ -259,7 +262,25 @@ func _update_footsteps(delta: float, planar_speed: float) -> void:
 		return
 
 	_footstep_timer = fmod(_footstep_timer, interval)
-	footstep_triggered.emit(_surface_name(_floor_ray.get_collider()))
+	var surface := _surface_name(_floor_ray.get_collider())
+	footstep_triggered.emit(surface)
+	_play_footstep()
+
+
+func _ensure_footstep() -> void:
+	_step_audio = AudioStreamPlayer.new()
+	_step_audio.name = "Footstep"
+	_step_audio.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
+	_step_audio.volume_db = -16.0
+	_step_audio.stream = BEDS.step()
+	add_child(_step_audio)
+
+
+func _play_footstep() -> void:
+	if _input_suspended or _step_audio == null or _step_audio.stream == null:
+		return
+	_step_audio.pitch_scale = randf_range(0.94, 1.06)
+	_step_audio.play()
 
 
 func _surface_name(collider: Object) -> StringName:

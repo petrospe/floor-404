@@ -112,7 +112,7 @@ The new lines are off the office, on reachable desks, and not on one corridor. S
 
 Headless load: 0 failures. Every readable answered a ray from its face. None sits within 0.7 m of a door, panel, or elevator button. An old save dictionary kept its panel, elevator, and known story id, and dropped an unknown id. A dictionary with two of the new ids kept both and the elevator. The player's `user://savegame.json` was not rewritten. The wire board was not dragged again, and the elevators were not ridden; those scripts were not edited.
 
-Phase 2C — Atmospheric Audio and Lighting waits for approval.
+Phase 2C — Atmospheric Audio and Lighting is in. See `docs/AUDIO_AND_ATMOSPHERE.md`. No recorded audio files exist, so the beds are synthesized and the music drone is a stand-in. Lighting changes are Floor 4 only: less bloom, lower specular on this floor's generated materials, and a slower flicker that no longer includes the private office. The player's save was not rewritten. This was not a windowed listen.
 
 ## Phase 2 — Expand and refine
 Not started. Do not start it on the strength of the headless run.
@@ -131,5 +131,16 @@ The 23 Nov 2026 run did not open a window. Still worth doing by hand before any 
 - Walk the ten Floor 4 texts and confirm the words are upright and readable. Confirm a note does not catch the player in a doorway.
 - Ride Floor 4 down to Floor 3 and Floor 4 up to Floor 5, and ride both back. Confirm the fade and the landing spot.
 
+## Phase 2C — Atmospheric audio and lighting
+Implemented 1 Dec 2026. Floor 4 only.
+
+- Buses: Master, Music (−6 dB), Ambience (−2 dB), SFX (0 dB). The autoload `Atmosphere` holds one music player. `FloorAtmosphere` is a child of Floor 4 and is freed with the scene.
+- The music loop is generated: eight seconds of a low drone, eight seconds of silence. Ellis's office keeps that player at −80 dB. There is no licensed music file.
+- Building sound is one HVAC loop and one electrical loop, crossfaded across eleven zones, plus eight grouped spatial sources (two cubicle bays, the server racks, both panel closets, both elevators, one far corridor). Story CRT hums are unchanged. No per-desk players.
+- Footsteps now play the existing step signal. Doors still have no open/close clips. The locked beep and the panel relay are unchanged.
+- Floor 4 glow is lower (intensity 0.26, bloom 0.05, HDR threshold 1.15). Flicker no longer drops a tube to 8%, and the private office is not on the flicker list. Panel lamps and elevator indicators were not edited. Floors 3 and 5 were not edited.
+
+Headless check, Godot 4.7.2: 0 failures. Office music stayed down, the electrical bed rose in the server room and fell back in the office, a second Floor 4 load did not add a second music player, and Floors 3 and 5 had no Floor 4 atmosphere. Catalog size stayed 19. The Ellis desk was still at `(10.969, 0, 1.527)`. `user://savegame.json` hash matched the copy taken before the run. Rendered frames are in `docs/screenshots/phase2c/`. No windowed listen and no gameplay recording.
+
 ## Suggested next task
-Phase 2B is in. Do not start Phase 2C — Atmospheric Audio and Lighting until it is approved. The open checks are still the wire boards, a walk of the Floor 4 texts, and one elevator round trip each way. Do not edit `floor_03_level.gd` for that look.
+Phase 2C is in. Do not start Phase 3 — Floor 3 Environmental Storytelling until it is approved. The open checks are still a windowed listen of Floor 4, the wire boards, and one elevator round trip each way. Do not edit `floor_03_level.gd` for that look.

@@ -64,6 +64,7 @@ const FLOOR_EXIT := preload("res://scripts/floor_exit.gd")
 const DOOR_SCRIPT := preload("res://scripts/door.gd")
 const OVERLAP := preload("res://scripts/overlap_resolver.gd")
 const STORY := preload("res://scripts/story/floor_04_story.gd")
+const ATMOSPHERE := preload("res://scripts/audio/floor_atmosphere.gd")
 
 var _cells: Array[Vector2i] = []
 var _cell_set: Dictionary = {}
@@ -115,6 +116,9 @@ func _ready() -> void:
 	if opening:
 		_opening_pitch()
 	STORY.install(self)
+	var air := ATMOSPHERE.new()
+	air.name = "FloorAtmosphere"
+	add_child(air)
 
 
 func _process(_delta: float) -> void:
@@ -122,12 +126,13 @@ func _process(_delta: float) -> void:
 		return
 	var t := Time.get_ticks_msec() * 0.001
 	for i in _flicker_lights.size():
-		var wave := sin(t * 17.0 + float(i) * 2.3) + sin(t * 5.5 + float(i) * 0.7)
+		# Slow and shallow. Fixtures keep their own phase, and none of them go dark.
+		var wave := sin(t * 1.7 + float(i) * 2.3) + sin(t * 0.45 + float(i) * 0.7)
 		var factor := 1.0
-		if wave < -1.15:
-			factor = 0.08
-		elif wave < -0.35:
-			factor = 0.4
+		if wave < -1.35:
+			factor = 0.72
+		elif wave < -0.85:
+			factor = 0.86
 		_flicker_lights[i].light_energy = _flicker_energy[i] * factor
 
 
@@ -276,8 +281,10 @@ func _build_lights() -> void:
 		if tone == 1:
 			glow.light_energy = 1.0
 			glow.omni_range = 7.0
-			_flicker_lights.append(glow)
-			_flicker_energy.append(glow.light_energy)
+			# The private office stays steady. The approved desk light does not dip.
+			if not _is_private_office(cell):
+				_flicker_lights.append(glow)
+				_flicker_energy.append(glow.light_energy)
 			continue
 		var corridor := _is_corridor_cell(cell) or _region_of(cell) == &"corridor"
 		glow.light_energy = 1.65 if corridor else 1.3
@@ -290,7 +297,7 @@ func _build_lights() -> void:
 	var probe := ReflectionProbe.new()
 	probe.name = "SecurityProbe"
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	probe.intensity = 0.55
+	probe.intensity = 0.32
 	probe.interior = true
 	probe.box_projection = true
 	probe.size = Vector3(10, 3.2, 10)
@@ -540,6 +547,10 @@ func _region_of(cell: Vector2i) -> StringName:
 	if cell.x == 0:
 		return &"corridor"
 	return &"closet"
+
+
+func _is_private_office(cell: Vector2i) -> bool:
+	return cell == Vector2i(1, 1) or cell == Vector2i(2, 0) or cell == Vector2i(2, 1)
 
 
 func _is_elevator_car(cell: Vector2i) -> bool:
@@ -3898,6 +3909,7 @@ func _mat(
 	material.albedo_color = color
 	material.roughness = roughness
 	material.metallic = metallic
+	material.metallic_specular = 0.16 if metallic > 0.2 else 0.28
 	if emission_energy > 0.0:
 		material.emission_enabled = true
 		material.emission = emission
