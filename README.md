@@ -78,7 +78,7 @@ Godot's `.godot/` cache should not be committed.
 | Feature | Current build | Still ahead |
 |---|---|---|
 | Floor 4 office | Playable. Story entries are added after the builder finishes | Keep the layout |
-| Floor 3 labyrinth | Built in code. Generator report: 85 rooms, fully reachable | Do not regenerate it |
+| Floor 3 labyrinth | Built in code. 85 rooms, fully reachable. 22 story notes and its own quiet ambience layer | Do not regenerate it |
 | Floor 5 | Small two-elevator prototype | Broken elevator and stairwell are a later phase |
 | Movement and E ray | In `player.gd` | — |
 | Eight-wire panel | In the cabinet UI. Correct seats stay until Esc. Completion autosaves | In-editor playtest of every wire case is still worth doing |
@@ -133,8 +133,8 @@ Existing Blendkit props described in the original project include office and woo
 ## GIMP and Audacity
 
 - GIMP: keep editable `.xcf` sources outside the Godot project; export PNG textures for walls, grime, signage, windows, and floor materials.
-- Audacity: keep editable source projects outside Godot; export ambient fluorescent hum, HVAC, rain, thunder, footsteps by material, and door interaction sounds.
-- Surface names currently described: `carpet`, `tile`, `marble`, `concrete`, `water`, `metal`. Verify scene metadata/groups before changing footsteps.
+- Audacity: keep editable source projects outside Godot. HVAC, fluorescent hum, rain, thunder, and door clips are still outstanding. Walking already plays `audio/step_sound.mp3` (Pixabay id 14903, walking hits only).
+- Surface names described for a later footstep pass: `carpet`, `tile`, `marble`, `concrete`, `water`, `metal`. The floors are not in those groups, so every step uses the one hard-floor recording.
 
 ## Save system — implemented
 
@@ -150,9 +150,9 @@ The registry still describes a Basement 2 master panel and a ground-floor trip. 
 
 ## What to build next
 
-1. Walk both Floor 4 wire boards and one elevator trip. The ten story entries have rendered close-ups; that is not a substitute for pressing E on each one in play.
-2. Leave Floor 5 as the small prototype until its own phase.
-3. Add story entries to Floor 3 only after the Floor 4 pilot is accepted in play.
-4. Build later floors one at a time. Give them their own puzzles. Do not copy the wire board onto every floor.
+1. Walk the Floor 3 notes and listen to Floor 3 and Floor 4 in a window. The rendered close-ups are not a substitute for pressing E on each note.
+2. Walk both Floor 4 wire boards and one elevator trip, and the two Floor 3 boards the same way.
+3. Leave Floor 5 as the small prototype until Phase 4 is approved. Do not start the broken-elevator stairwell before that.
+4. Build later floors one at a time. Give them their own puzzles. Do not copy the wire board onto every floor. Recorded ambience, licensed music, and a subjective mix are still outstanding and do not block that work.
 
 Do not mark a feature implemented until it has been tested in Godot. A headless scene load is not a playtest.

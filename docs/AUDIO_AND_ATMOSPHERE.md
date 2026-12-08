@@ -1,6 +1,6 @@
 # Floor 404 — Audio and Atmosphere
 
-Phase 2C, 1 Dec 2026. Floor 4 only. Floors 3 and 5 were not given ambience, music, or new lights.
+Phase 2C, 1 Dec 2026, built the shared buses and the Floor 4 layer. Phase 3, 8 Dec 2026, added a separate Floor 3 layer on the same autoload. Floor 5 still has neither ambience nor a music claim. The drone is still a development stand-in, not a licensed score.
 
 The project contains no `.ogg`, `.wav`, or `.mp3` files. Every tone that already existed (CRT hum, locked-door beep, panel relay) is synthesized in code. Phase 2C uses the same method for the building beds. None of this is a licensed recording, and none of it was judged by ear in a windowed session.
 
@@ -88,7 +88,7 @@ Floor 4's `WorldEnvironment` only:
 - Glow intensity 0.26 (was 0.4), strength 0.82 (was 1.05), bloom 0.05 (was 0.12), HDR threshold 1.15 (was 1.0).
 - Exposure, ambient color, fog, and the dark window background are unchanged.
 
-Floor 4 materials created by `office_level._mat` use a lower specular (0.16 on metals, 0.28 otherwise). Imported models, including the Ellis desk's own matte wood, are unchanged. The security reflection probe intensity is 0.32 (was 0.55). Floors 3 and 5 build their own environments and were not edited.
+Floor 4 materials created by `office_level._mat` use a lower specular (0.16 on metals, 0.28 otherwise). Imported models, including the Ellis desk's own matte wood, are unchanged. The security reflection probe intensity is 0.32 (was 0.55). Floor 5 builds its own environment and was not edited. Floor 3's lights are in the Floor 3 section below.
 
 Existing flicker covered a quarter of the fixtures and could drop a tube to 8% for a moment. It is now slow, each fixture keeps its own phase, and the dimmest dip is 72% of that tube's normal energy. The three private-office cells are no longer on that list, so the office light stays steady. Panel status lamps and elevator indicators were not touched.
 
@@ -108,9 +108,32 @@ Do not download these without approval.
 
 Eight spatial voices plus two ambience beds plus one music bed. Loops are generated once (the drone is 16 seconds at 11025 Hz). Nothing is spawned when a note opens or a panel UI opens. Leaving the floor frees the spatial players.
 
+## Floor 3
+
+`scripts/audio/floor_03_atmosphere.gd` is created after Floor 3 has placed the player. It claims `"F03"` and releases that id from `_exit_tree`. Floor 4's script is not used here, and Floor 4's anchors are not copied.
+
+The two beds start quieter than Floor 4 and stay quiet at every arrival: HVAC around −40 dB, electrical around −52 dB, music at −80 dB. The music target rises only near the far west vent, to about −58 dB, and the drone is silent for half of its loop, so that room is still mostly quiet. Panel closets are the loud part of the electrical bed (about −26 dB). Meeting rooms and the break vent stay at −80 dB on the music player.
+
+Six spatial sources, all on the Ambience bus:
+
+| Source | Position | Loop | Level | Reach |
+|---|---|---|---|---|
+| `PanelHum0` | `(30.0, 3.4, 11.8)` | electrical | −22 dB | 7 m |
+| `PanelHum1` | `(78.0, 3.4, 72.2)` | electrical | −22 dB | 7 m |
+| `UtilityHum` | `(34.0, 2.1, 43.2)` | machine | −28 dB | 8 m |
+| `ServerBay` | `(11.9, 1.3, 40.1)` | machine | −24 dB | 9 m |
+| `DistantVent` | `(5.4, 2.4, 71.2)` | fan | −28 dB | 14 m |
+| `BreakVent` | `(20.0, 1.5, 30.4)` | fan | −30 dB | 11 m |
+
+No source sits on an elevator. No story terminal on this floor adds its own hum. Door players are still the silent placeholders from `door.gd`.
+
+Floor 3 lighting, in `floor_03_level.gd` only: glow intensity 0.16, strength 0.7, bloom 0.03, HDR threshold 1.2. Flicker is slow and no longer falls to 8%; the dimmest dip is 72%. Meeting lights are 0.92, offices 1.12, break rooms 1.35. The filing-cabinet pull on this floor is less metallic (0.22). Panel lamps and elevator indicators were not edited.
+
+A headless load freed Floor 3, loaded Floor 4, freed that, and loaded Floor 3 again. One music player the whole time. `active_floor` was `"F03"`, then empty, then `"F04"`, then empty, then `"F03"`. Floor 4 still had its eight sources. This was not a windowed listen.
+
 ## Later floors
 
-Give the floor a small script that calls `Atmosphere.claim` with its own id, builds its own zone list, and parents its sources to itself. Release on exit. Do not reuse Floor 4's anchors. Do not add those placements until that floor's pass is approved.
+Give the floor a small script that calls `Atmosphere.claim` with its own id, builds its own zone list, and parents its sources to itself. Release on exit. Do not reuse Floor 4's or Floor 3's anchors. Do not add those placements until that floor's pass is approved.
 
 ## What was not verified
 

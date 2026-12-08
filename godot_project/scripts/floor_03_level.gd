@@ -54,6 +54,8 @@ const DOOR_SCRIPT := preload("res://scripts/door.gd")
 const CONTROL_PANEL := preload("res://models/blendkit/electrical_control_panel.glb")
 const WALL_PANEL := preload("res://models/blendkit/electrical_wall_panel.glb")
 const EXIT := preload("res://scripts/locked_exit.gd")
+const STORY := preload("res://scripts/story/floor_03_story.gd")
+const ATMOSPHERE := preload("res://scripts/audio/floor_03_atmosphere.gd")
 
 const EDGES: Array[String] = ["n", "s", "e", "w"]
 
@@ -103,6 +105,10 @@ func _ready() -> void:
 	_spawn_player()
 	_write_report()
 	FloorTransition.apply_pending_spawn(self)
+	STORY.install(self)
+	var air := ATMOSPHERE.new()
+	air.name = "FloorAtmosphere"
+	add_child(air)
 
 
 func _process(_delta: float) -> void:
@@ -110,12 +116,12 @@ func _process(_delta: float) -> void:
 		return
 	var t := Time.get_ticks_msec() * 0.001
 	for i in _flicker_lights.size():
-		var wave := sin(t * 17.0 + float(i) * 2.3) + sin(t * 5.5 + float(i))
+		var wave := sin(t * 1.4 + float(i) * 2.1) + sin(t * 0.35 + float(i) * 0.6)
 		var factor := 1.0
-		if wave < -1.15:
-			factor = 0.08
-		elif wave < -0.35:
-			factor = 0.45
+		if wave < -1.35:
+			factor = 0.72
+		elif wave < -0.55:
+			factor = 0.88
 		_flicker_lights[i].light_energy = _flicker_energy[i] * factor
 
 
@@ -1958,7 +1964,11 @@ func _lamp(cell: Vector2i, id: String) -> void:
 		_flicker_energy.append(glow.light_energy)
 	elif kind == "break":
 		glow.light_color = Color(1.0, 0.94, 0.84)
-		glow.light_energy = 1.6
+		glow.light_energy = 1.35
+	elif kind == "meeting":
+		glow.light_energy = 0.92
+	elif kind == "office" or kind == "small":
+		glow.light_energy = 1.12
 
 
 func _shaft(cell: Vector2i, edge: String) -> void:
@@ -2165,8 +2175,8 @@ func _ensure_cabinet_materials() -> void:
 	_cab_drawer.roughness = 0.52
 	_cab_pull = StandardMaterial3D.new()
 	_cab_pull.albedo_color = Color(0.38, 0.39, 0.41)
-	_cab_pull.metallic = 0.55
-	_cab_pull.roughness = 0.35
+	_cab_pull.metallic = 0.22
+	_cab_pull.roughness = 0.48
 
 
 func _ensure_exit_materials() -> void:
@@ -2220,7 +2230,10 @@ func _environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.92
 	env.glow_enabled = true
-	env.glow_intensity = 0.25
+	env.glow_intensity = 0.16
+	env.glow_strength = 0.7
+	env.glow_bloom = 0.03
+	env.glow_hdr_threshold = 1.2
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.028, 0.032, 0.038)
 	env.fog_density = 0.008

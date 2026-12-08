@@ -59,3 +59,50 @@ Nineteen stable ids. The first eleven are the pilot plus Ellis's office. Phase 2
 | `f04_interrupted_log` | `(21.90, 1.057, 98.10)` | Service operational, queue holding |
 
 `f04_security_badges` still says the badges read OUT. The exit count is a different screen, in another room. `f04_server_log` still says the sessions closed. The active session is a desk that did not. 18:07 is only on Ellis's terminal and that one session. The meeting handout does not replace the wall agenda in the same room.
+
+## Floor 3 canon
+Twenty-two stable ids, added in Phase 3 without changing the labyrinth. The reader shows the catalog body. Terminals use the black glass and left-aligned monospace face. Paper stays a centered note. Centers below are the readable's world position on the generated floor. Ordinary notes are the nearer of the placed set. The two terminals at the west end are the farthest from every arrival.
+
+Ordinary workplace, eight:
+
+| Id | Center | Face |
+|---|---|---|
+| `f03_toner` | `(60.61, 0.92, 45.07)` | Toner low again. Third request this month. |
+| `f03_calls` | `(55.39, 0.92, 26.33)` | Don't forward my calls. Back after lunch. |
+| `f03_review` | `(81.07, 0.92, 39.39)` | Thursday review. Bring the Q3 notes. |
+| `f03_folders` | `(49.65, 0.92, 43.31)` | Left cabinet is empty. Order more folders. |
+| `f03_badge_hours` | `(73.01, 0.92, 15.25)` | Badge office closes at 17:00. Temporary cards at reception. |
+| `f03_standup` | `(89.37, 0.96, 34.74)`, meeting table | Standup moved to 10:15. Same room. |
+| `f03_copier` | `(94.74, 0.96, 16.53)`, meeting table | East copier jams. Use the other one. |
+| `f03_lunch` | `(13.93, 0.96, 28.38)`, break table | Leftovers in the fridge are labeled. They are not yours. |
+
+Contradictory records, six:
+
+| Id | Center | Face |
+|---|---|---|
+| `f03_memory` | `(45.67, 0.92, 23.39)` | I remember a meeting that never happened. |
+| `f03_repeat` | `(13.65, 0.92, 15.31)` | I have already been in this room. |
+| `f03_workday` | `(58.33, 0.92, 0.61)` | Monday. Again. |
+| `f03_floor_numbers` | `(13.65, 0.92, 71.31)` | Don't trust the floor numbers. |
+| `f03_directory` | `(22.08, 1.10, 41.01)`, terminal | EMPLOYEE DIRECTORY / Service unavailable. |
+| `f03_missing_room` | `(33.89, 1.10, 58.92)`, terminal | Room listed in directory. Physical location unverified. |
+
+Unsettling, six:
+
+| Id | Center | Face |
+|---|---|---|
+| `f03_warm_chairs` | `(39.39, 0.92, 38.88)` | The chairs were warm. Nobody was here. |
+| `f03_lamps` | `(95.39, 0.92, 30.33)` | Every lamp is on. Every desk is empty. |
+| `f03_identity` | `(32.51, 0.92, 38.34)` | If you find this, how do you know I wrote it? |
+| `f03_watchers` | `(37.92, 1.10, 82.99)`, terminal | There is nobody watching. That's the problem. |
+| `f03_active_users` | `(34.08, 1.10, 69.01)`, terminal | ACTIVE USERS: 1 |
+| `f03_memory_error` | `(10.08, 1.10, 57.01)`, terminal | RECORD INCONSISTENCY DETECTED |
+
+Philosophical or technical, two. These are the farthest placed terminals. The citation is a bibliography line on a desk, not a statement that the building is a simulation.
+
+| Id | Center | Face |
+|---|---|---|
+| `f03_observer` | `(1.01, 1.10, 62.47)`, terminal | OBSERVER 404 / STATUS UNKNOWN |
+| `f03_research` | `(5.32, 1.10, 70.99)`, terminal | Bostrom, N. (2003). Are You Living in a Computer Simulation? |
+
+The five ordinary sticky desks also carry one existing desk prop on the other side of the monitor. The rest of the floor keeps the furniture the generator already placed. Rendered close-ups are in `docs/screenshots/phase3/`.

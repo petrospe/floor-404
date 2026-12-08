@@ -117,7 +117,7 @@ Phase 2C — Atmospheric Audio and Lighting is in. See `docs/AUDIO_AND_ATMOSPHER
 ## Phase 2 — Expand and refine
 Not started. Do not start it on the strength of the headless run.
 
-1. Add a smaller set of entries to Floor 3 without editing its generator's layout.
+1. Floor 3's story set is in. See Phase 3. Do not add another batch unless a later pass asks for it.
 2. Measure furnishing cost and navigation on the existing floors before adding props.
 3. Redesign Floor 5 only after choosing whether it stays a normal two-panel floor or becomes the broken-elevator / stairwell floor.
 
@@ -138,9 +138,26 @@ Implemented 1 Dec 2026. Floor 4 only.
 - The music loop is generated: eight seconds of a low drone, eight seconds of silence. Ellis's office keeps that player at −80 dB. There is no licensed music file.
 - Building sound is one HVAC loop and one electrical loop, crossfaded across eleven zones, plus eight grouped spatial sources (two cubicle bays, the server racks, both panel closets, both elevators, one far corridor). Story CRT hums are unchanged. No per-desk players.
 - Footsteps play the Pixabay recording `step_sound.wav` (id 14903), walking hits only. Doors still have no open/close clips. The locked beep and the panel relay are unchanged.
-- Floor 4 glow is lower (intensity 0.26, bloom 0.05, HDR threshold 1.15). Flicker no longer drops a tube to 8%, and the private office is not on the flicker list. Panel lamps and elevator indicators were not edited. Floors 3 and 5 were not edited.
+- Floor 4 glow is lower (intensity 0.26, bloom 0.05, HDR threshold 1.15). Flicker no longer drops a tube to 8%, and the private office is not on the flicker list. Panel lamps and elevator indicators were not edited. Floor 3 and Floor 5 were not edited in this phase. Phase 3 later gave Floor 3 its own lights and ambience.
 
 Headless check, Godot 4.7.2: 0 failures. Office music stayed down, the electrical bed rose in the server room and fell back in the office, a second Floor 4 load did not add a second music player, and Floors 3 and 5 had no Floor 4 atmosphere. Catalog size stayed 19. The Ellis desk was still at `(10.969, 0, 1.527)`. `user://savegame.json` hash matched the copy taken before the run. Rendered frames are in `docs/screenshots/phase2c/`. No windowed listen and no gameplay recording.
 
+Still outstanding, and not a reason to stop later floors: recorded HVAC, fluorescent, fan, and door clips; a licensed music recording in place of the drone; and a subjective mix judged in a window. Walking already uses the approved Pixabay step recording.
+
+## Phase 3 — Floor 3 environmental storytelling
+Implemented 8 Dec 2026. The labyrinth was not regenerated. Rooms stayed at 85, halls at 203, and reachability at 506 / 506. Doors, both elevators, both panels, `ContinueSpawn`, `FromF04`, and `FromF02` are the same markers.
+
+Twenty-two new ids, all prefixed `f03_`, use the existing catalog, reader, and discovery list. The nineteen Floor 4 ids and their bodies are unchanged, including `LOCAL TIME: 18:07` and `BUILD 2003.04 — FAILED`. Notes sit on desks, meeting tables, and one break table that were already in the rooms. Stronger lines are farther from all three arrivals. Many rooms have no new text. The list, wording, and measured centers are in `docs/ENVIRONMENTAL_STORYTELLING.md`.
+
+Five of the ordinary desks also got one existing prop on the side opposite the note: a pencil cup, a folder, or a short stack of books. No new models were downloaded. Empty rooms were left empty.
+
+Floor 3 audio is a separate node, `scripts/audio/floor_03_atmosphere.gd`. It claims `"F03"` and releases that id when the scene is freed. The arrival halls hold the stand-in drone at −80 dB. Electrical hum is the two panel closets, not a constant bed. Six spatial sources cover the panels, a mid-floor utility hum, the server bay, one distant vent, and one break-room vent. There is no player per room, and no voice, whisper, or extra footstep. The drone is still not the final score. Zones are written up in `docs/AUDIO_AND_ATMOSPHERE.md`.
+
+Floor 3 glow is intensity 0.16, strength 0.7, bloom 0.03, HDR threshold 1.2. The old flicker that dropped a tube to 8% now dips to 72%. Meeting rooms sit at energy 0.92, offices at 1.12, break rooms at 1.35. Storage and utility tubes stay dimmer. Panel lamps and elevator indicators were not retouched. Floor 4 and Floor 5 scenes were not edited.
+
+Headless check, Godot 4.7.2: 0 failures. All 22 faces answered a ray. None sits within 0.7 m of a door, panel, or elevator button. Text matches the catalog. Scale is not mirrored. Both panel ids and both elevator ids are present. Freeing Floor 3 cleared `active_floor` and the spatial sources. Floor 4 then claimed `"F04"` with its eight sources, the Ellis plant, and the north shelf, and no `f03_` node. A second Floor 3 load still had one music player. The player's `user://savegame.json` hash matched the copy taken before the run. Rendered frames are in `docs/screenshots/phase3/`.
+
+Not done in a window: walking the notes, listening to the mix, riding both Floor 3 elevators, and opening both Floor 3 wire boards.
+
 ## Suggested next task
-Phase 2C is in. Do not start Phase 3 — Floor 3 Environmental Storytelling until it is approved. The open checks are still a windowed listen of Floor 4, the wire boards, and one elevator round trip each way. Do not edit `floor_03_level.gd` for that look.
+Phase 3 is in. Do not start Phase 4 — Floor 5: Broken Elevator and Stairwell until it is approved. The open playtest is still a windowed walk of the new notes, a listen on Floor 3 and Floor 4, the wire boards, and one elevator round trip each way.
