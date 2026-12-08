@@ -159,5 +159,8 @@ Headless check, Godot 4.7.2: 0 failures. All 22 faces answered a ray. None sits 
 
 Not done in a window: walking the notes, listening to the mix, riding both Floor 3 elevators, and opening both Floor 3 wire boards.
 
+## Phase 4A — Floor 5 design
+Drafted 8 Dec 2026. No gameplay, scene, or save file was changed. The plate, the stair puzzle, the save-field proposal, and the approval list are in `docs/FLOOR_5_DETOUR.md`. The live Floor 5 scene is still the 22-cell prototype.
+
 ## Suggested next task
-Phase 3 is in. Do not start Phase 4 — Floor 5: Broken Elevator and Stairwell until it is approved. The open playtest is still a windowed walk of the new notes, a listen on Floor 3 and Floor 4, the wire boards, and one elevator round trip each way.
+Phase 4A is drafted. Do not start Phase 4B until the approval list in `docs/FLOOR_5_DETOUR.md` is accepted. Do not build Floor 6. The open playtest is still a windowed walk of the Floor 3 notes, a listen on Floors 3 and 4, the wire boards, and one elevator round trip each way.
