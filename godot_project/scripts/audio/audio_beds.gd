@@ -9,7 +9,6 @@ static var _electric: AudioStreamWAV
 static var _fan: AudioStreamWAV
 static var _machine: AudioStreamWAV
 static var _drone: AudioStreamWAV
-static var _step: AudioStreamWAV
 
 
 static func hvac() -> AudioStreamWAV:
@@ -40,12 +39,6 @@ static func drone() -> AudioStreamWAV:
 	if _drone == null:
 		_drone = _loop(_drone_body(16.0), 16.0)
 	return _drone
-
-
-static func step() -> AudioStreamWAV:
-	if _step == null:
-		_step = _once(_step_body(), 0.09)
-	return _step
 
 
 static func _air(seconds: float, tone: float, rate: float) -> PackedFloat32Array:
@@ -111,30 +104,11 @@ static func _drone_body(seconds: float) -> PackedFloat32Array:
 	return out
 
 
-static func _step_body() -> PackedFloat32Array:
-	var count := int(0.09 * 22050.0)
-	var out := PackedFloat32Array()
-	out.resize(count)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4044
-	var low := 0.0
-	for i in count:
-		var time := float(i) / 22050.0
-		var white := rng.randf() * 2.0 - 1.0
-		low += (white - low) * 0.18
-		out[i] = low * exp(-time * 28.0) * 0.7
-	return out
-
-
 static func _loop(samples: PackedFloat32Array, seconds: float) -> AudioStreamWAV:
 	var stream := _pack(samples, MIX)
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_end = int(seconds * MIX)
 	return stream
-
-
-static func _once(samples: PackedFloat32Array, _seconds: float) -> AudioStreamWAV:
-	return _pack(samples, 22050)
 
 
 static func _pack(samples: PackedFloat32Array, mix: int) -> AudioStreamWAV:

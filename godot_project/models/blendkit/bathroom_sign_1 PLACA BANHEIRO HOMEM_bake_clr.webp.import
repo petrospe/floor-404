@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://damq6m15bqbe8"
-path="res://.godot/imported/bathroom_sign_1 PLACA BANHEIRO HOMEM_bake_clr.webp-6aeba6fc0e21a166f922062ee536fca5.ctex"
+path.s3tc="res://.godot/imported/bathroom_sign_1 PLACA BANHEIRO HOMEM_bake_clr.webp-6aeba6fc0e21a166f922062ee536fca5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "255be35b745adf8e0d4f6757819cb05d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/blendkit/bathroom_sign_1 PLACA BANHEIRO HOMEM_bake_clr.webp"
-dest_files=["res://.godot/imported/bathroom_sign_1 PLACA BANHEIRO HOMEM_bake_clr.webp-6aeba6fc0e21a166f922062ee536fca5.ctex"]
+dest_files=["res://.godot/imported/bathroom_sign_1 PLACA BANHEIRO HOMEM_bake_clr.webp-6aeba6fc0e21a166f922062ee536fca5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

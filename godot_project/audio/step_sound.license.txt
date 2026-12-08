@@ -1,0 +1,7 @@
+step_sound.mp3
+Source: https://pixabay.com/sound-effects/step-soundwav-14903/
+Title: step_sound.wav
+Pixabay id: 14903
+Artist: TheOnlyPKMNmaster, via freesound_community
+License: Pixabay Content License (free to use, no attribution required)
+The file is walking followed by running. The game plays only the walking hits.

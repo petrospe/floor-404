@@ -137,7 +137,7 @@ Implemented 1 Dec 2026. Floor 4 only.
 - Buses: Master, Music (−6 dB), Ambience (−2 dB), SFX (0 dB). The autoload `Atmosphere` holds one music player. `FloorAtmosphere` is a child of Floor 4 and is freed with the scene.
 - The music loop is generated: eight seconds of a low drone, eight seconds of silence. Ellis's office keeps that player at −80 dB. There is no licensed music file.
 - Building sound is one HVAC loop and one electrical loop, crossfaded across eleven zones, plus eight grouped spatial sources (two cubicle bays, the server racks, both panel closets, both elevators, one far corridor). Story CRT hums are unchanged. No per-desk players.
-- Footsteps now play the existing step signal. Doors still have no open/close clips. The locked beep and the panel relay are unchanged.
+- Footsteps play the Pixabay recording `step_sound.wav` (id 14903), walking hits only. Doors still have no open/close clips. The locked beep and the panel relay are unchanged.
 - Floor 4 glow is lower (intensity 0.26, bloom 0.05, HDR threshold 1.15). Flicker no longer drops a tube to 8%, and the private office is not on the flicker list. Panel lamps and elevator indicators were not edited. Floors 3 and 5 were not edited.
 
 Headless check, Godot 4.7.2: 0 failures. Office music stayed down, the electrical bed rose in the server room and fell back in the office, a second Floor 4 load did not add a second music player, and Floors 3 and 5 had no Floor 4 atmosphere. Catalog size stayed 19. The Ellis desk was still at `(10.969, 0, 1.527)`. `user://savegame.json` hash matched the copy taken before the run. Rendered frames are in `docs/screenshots/phase2c/`. No windowed listen and no gameplay recording.

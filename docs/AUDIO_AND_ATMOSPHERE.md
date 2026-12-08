@@ -77,7 +77,7 @@ The meeting room and the private office have no extra spatial source. The office
 
 ## Footsteps, doors, elevators, panels
 
-Footsteps already measured speed and stopped when the player stopped. They only emitted a signal. They now play one short synthesized thud on the SFX bus, pitch between 0.94 and 1.06, and they do not play while input is suspended. The floor is not marked `carpet`, `tile`, `marble`, `concrete`, `water`, or `metal`, so every step uses that one thud.
+Footsteps already measured speed and stopped when the player stopped. They only emitted a signal. They now play `audio/step_sound.mp3` on the SFX bus. That file is the Pixabay recording `step_sound.wav` (id 14903), Pixabay Content License, originally `step_sound.wav` by TheOnlyPKMNmaster. It is about 15.5 seconds of walking and then running. Only eleven walking hits, from 0.32 s through 7.12 s, are used, each cut to 0.46 s. The running half is never played. A step starts with movement and the slice ends on its own, so stopping stops the steps. Pitch varies only from 0.97 to 1.03. The floor is not marked by surface, so this hard-floor recording is used everywhere.
 
 Door open, close, and locked streams on `Door` are still empty. Doors stay silent. The locked red EXIT and the elevator button keep `FeedbackBeep`. The panel relay is unchanged. No voices, whispers, extra footsteps, or stingers were added.
 
@@ -100,7 +100,7 @@ Do not download these without approval.
 
 - A licensed, non-rhythmic ambient piece for the Music bus.
 - Recorded HVAC, fluorescent ballast, computer fans, and elevator machinery to replace the loops.
-- Footsteps per surface, after the floor bodies are actually put in those groups.
+- Footsteps per surface, after the floor bodies are actually put in those groups. Walking already uses the Pixabay recording above.
 - Door open, close, and locked clips for `Door.open_sound`, `close_sound`, and `locked_sound`.
 - Rain and thunder, if a later phase wants the windows to carry weather. Not part of Phase 2C.
 

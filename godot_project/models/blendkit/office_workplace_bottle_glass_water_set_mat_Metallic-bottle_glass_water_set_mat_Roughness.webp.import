@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfkp5ptlt8amm"
-path="res://.godot/imported/office_workplace_bottle_glass_water_set_mat_Metallic-bottle_glass_water_set_mat_Roughness.webp-81cbecabad72965bf25c3367a0d866d2.ctex"
+path.s3tc="res://.godot/imported/office_workplace_bottle_glass_water_set_mat_Metallic-bottle_glass_water_set_mat_Roughness.webp-81cbecabad72965bf25c3367a0d866d2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3345e99979f37a6535f4478e8fdb2043"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/blendkit/office_workplace_bottle_glass_water_set_mat_Metallic-bottle_glass_water_set_mat_Roughness.webp"
-dest_files=["res://.godot/imported/office_workplace_bottle_glass_water_set_mat_Metallic-bottle_glass_water_set_mat_Roughness.webp-81cbecabad72965bf25c3367a0d866d2.ctex"]
+dest_files=["res://.godot/imported/office_workplace_bottle_glass_water_set_mat_Metallic-bottle_glass_water_set_mat_Roughness.webp-81cbecabad72965bf25c3367a0d866d2.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

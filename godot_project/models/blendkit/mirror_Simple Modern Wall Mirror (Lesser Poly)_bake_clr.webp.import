@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jnurk4uur6hx"
-path="res://.godot/imported/mirror_Simple Modern Wall Mirror (Lesser Poly)_bake_clr.webp-c335c155b3aa936a976f87d1f98df795.ctex"
+path.s3tc="res://.godot/imported/mirror_Simple Modern Wall Mirror (Lesser Poly)_bake_clr.webp-c335c155b3aa936a976f87d1f98df795.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "29441f05264fc7752eba474bd1896ebd"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/blendkit/mirror_Simple Modern Wall Mirror (Lesser Poly)_bake_clr.webp"
-dest_files=["res://.godot/imported/mirror_Simple Modern Wall Mirror (Lesser Poly)_bake_clr.webp-c335c155b3aa936a976f87d1f98df795.ctex"]
+dest_files=["res://.godot/imported/mirror_Simple Modern Wall Mirror (Lesser Poly)_bake_clr.webp-c335c155b3aa936a976f87d1f98df795.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

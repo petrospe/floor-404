@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddwvo7p6y51av"
-path="res://.godot/imported/office_workplace_bottle_glass_water_set_mat_BaseColor.webp-44bb1bd1c3c58eded82f8c741469a158.ctex"
+path.s3tc="res://.godot/imported/office_workplace_bottle_glass_water_set_mat_BaseColor.webp-44bb1bd1c3c58eded82f8c741469a158.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "37bb489fafde8826ca64c26e41c601d4"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/blendkit/office_workplace_bottle_glass_water_set_mat_BaseColor.webp"
-dest_files=["res://.godot/imported/office_workplace_bottle_glass_water_set_mat_BaseColor.webp-44bb1bd1c3c58eded82f8c741469a158.ctex"]
+dest_files=["res://.godot/imported/office_workplace_bottle_glass_water_set_mat_BaseColor.webp-44bb1bd1c3c58eded82f8c741469a158.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

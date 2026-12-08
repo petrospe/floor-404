@@ -54,8 +54,13 @@ var _respawning: bool = false
 var _input_suspended: bool = false
 var _last_safe_camera_pitch: float = 0.0
 var _step_audio: AudioStreamPlayer
+var _step_index := 0
+var _step_until := 0.0
 
-const BEDS := preload("res://scripts/audio/audio_beds.gd")
+const STEP_SOUND := preload("res://audio/step_sound.mp3")
+## Walking hits in step_sound.mp3. The later half of that file is running, so it is not used.
+const STEP_STARTS: Array[float] = [0.32, 1.76, 2.42, 3.02, 3.62, 4.22, 4.82, 5.36, 5.92, 6.56, 7.12]
+const STEP_SLICE := 0.46
 const _SURFACE_GROUPS: Array[StringName] = [
 	&"carpet", &"tile", &"marble", &"concrete", &"water", &"metal",
 ]
@@ -155,7 +160,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_trim_footstep()
 	if _respawning or _input_suspended:
+		if _step_audio != null:
+			_step_audio.stop()
 		_halt_motion()
 		return
 
@@ -271,16 +279,26 @@ func _ensure_footstep() -> void:
 	_step_audio = AudioStreamPlayer.new()
 	_step_audio.name = "Footstep"
 	_step_audio.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
-	_step_audio.volume_db = -16.0
-	_step_audio.stream = BEDS.step()
+	_step_audio.volume_db = -8.0
+	_step_audio.stream = STEP_SOUND
 	add_child(_step_audio)
 
 
 func _play_footstep() -> void:
 	if _input_suspended or _step_audio == null or _step_audio.stream == null:
 		return
-	_step_audio.pitch_scale = randf_range(0.94, 1.06)
-	_step_audio.play()
+	var start := STEP_STARTS[_step_index]
+	_step_index = (_step_index + 1) % STEP_STARTS.size()
+	_step_until = start + STEP_SLICE
+	_step_audio.pitch_scale = randf_range(0.97, 1.03)
+	_step_audio.play(start)
+
+
+func _trim_footstep() -> void:
+	if _step_audio == null or not _step_audio.playing:
+		return
+	if _step_audio.get_playback_position() >= _step_until:
+		_step_audio.stop()
 
 
 func _surface_name(collider: Object) -> StringName:

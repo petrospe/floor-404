@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cx862vlclxrlu"
-path="res://.godot/imported/office_workplace_stack_paper_mat_BaseColor.webp-d7d07d60cd5ac76f4e6829860278a0d7.ctex"
+path.s3tc="res://.godot/imported/office_workplace_stack_paper_mat_BaseColor.webp-d7d07d60cd5ac76f4e6829860278a0d7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e72861f860dfcad3c11a24b6d96db86c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/blendkit/office_workplace_stack_paper_mat_BaseColor.webp"
-dest_files=["res://.godot/imported/office_workplace_stack_paper_mat_BaseColor.webp-d7d07d60cd5ac76f4e6829860278a0d7.ctex"]
+dest_files=["res://.godot/imported/office_workplace_stack_paper_mat_BaseColor.webp-d7d07d60cd5ac76f4e6829860278a0d7.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
