@@ -13,13 +13,13 @@ Audit date: 21 Nov 2026. Engine features in `project.godot`: Godot 4.7, Forward 
 | Area | Status | Evidence |
 |---|---|---|
 | Title, New Game, Continue | Verified in code. Headless run 23 Nov 2026. Not windowed. | `scripts/title_screen.gd`. New Game resets state, erases `user://savegame.json`, loads `scenes/office_level.tscn`. Continue loads that save and travels to `current_floor` at `ContinueSpawn`. An older save without `current_floor` uses `last_activation_floor`. |
-| Save format | Verified in code. Headless run 23 Nov 2026. Not windowed. | `scripts/save_manager.gd`, `scripts/game_state.gd`. Schema version 1. Atomic write through `savegame.tmp`. Unknown panel/elevator IDs are dropped. Partial wire state is not written. `game_completed` is stored and never set. |
+| Save format | Verified in code. Headless run 14 Dec 2026 for the new field. | `scripts/save_manager.gd`, `scripts/game_state.gd`. Schema version 1. Atomic write through `savegame.tmp`. Unknown panel, elevator, story, and `world_flags` ids are dropped. Optional `world_flags` may list `f05_stair_key` and `f05_stair_unlocked`. An older file without that field still loads. Partial wire state is not written. `game_completed` is stored and never set. |
 | Floor graph | Verified in code. | `scripts/floor_registry.gd`. IDs `F01`–`F15`, `B1`, `B2`, `G`. Only `F03`, `F04`, and `F05` have scene paths. Other travel attempts log an error and do not change floors. |
 | Electrical panel | Verified in code. Headless run 23 Nov 2026. Not windowed. | Eight wires. Pairing is a stable shuffle of `panel_id`. A correct seat stays while the UI is open. A wrong seat does not clear earlier seats. Esc discards an unfinished board. Completion calls `GameState.complete_panel`, turns the wall lamp green, activates the mapped elevator, and writes the save. A finished panel reopens read-only. |
 | Floor 4 panels and elevators | Verified in code. | `F04_DOWN_PANEL` / `F04_DOWN` toward Floor 3, `F04_UP_PANEL` / `F04_UP` toward Floor 5. The imported cabinet forwards E to the nearest panel. The 3D node is the status lamp. The puzzle is `scenes/ui/electrical_panel_ui.tscn`. |
 | Floor 3 | Verified by generator report from the current script. Arrival and return exercised headless on 23 Nov 2026. Rooms not walked. | `scenes/floors/floor_03.tscn` runs `scripts/floor_03_level.gd`. Report written 18 Nov 2026, after that script's last edit: 85 rooms, 203 hall cells, 506/506 cells reachable, 2 non-panel one-door rooms. Both panels and both elevators are present. Storage and utility ladders use the Blendkit ladder at its native size, the same as Floor 4 (1.84 m tall, 1.15 m deep). |
 | Floor 4 layout | Verified by reading the builder. Not a stored room count. | `scenes/office_level.tscn` runs `scripts/office_level.gd`. Static reconstruction of its cell and wall marks: 676 walkable cells (66 in the original south wing, 610 in the expansion), two elevator cars, one long corridor, and about 82 doorway-separated volumes. This is larger than the 65-room design target. Do not rebuild it to match that target. |
-| Floor 5 | Verified in code. It is a small prototype. | `scenes/floors/floor_05.tscn` uses `scripts/standard_floor.gd` with `floor_id = F05`. About 22 cells, two working elevators, two panels, one locked red EXIT. This is not the broken-elevator / stairwell floor in the new design. |
+| Floor 5 | Built 14 Dec 2026. Headless capsule climb and save checks passed. Not a mouse walk of every room. | `scenes/floors/floor_05.tscn` runs `scripts/floor_05_level.gd`. 55 rooms, all reachable. Down car `F05_DOWN` still uses the eight-wire panel. Up car `F05_UP` stays out of service. The S5 card opens stair S5. The upper landing does not travel. |
 | Movement and interaction | Verified in code. | `scripts/player.gd`. WASD, mouse look, E, no jump, no body mesh. Ray length 2.5 m. No general interaction prompt. `E — Read` appears only while the ray is on a story entry. No InputMap `interact` action. |
 | Door knobs | Measured in Godot 4.7.2 and shown in a rendered close-up of both door faces. Not walked in play. | `models/blendkit/spherical_handle.glb` is the free Blendkit spherical handle. `scenes/modular/door_frame.tscn` uses it on both faces of the shared door (floors 3, 4, and 5). Stall bars and the red EXIT bars on floors 3 and 4 use the same mesh at the old handle's width. Leaf size, collision, and swing are unchanged. Floor 5's locked EXIT had no handle mesh. |
 | Environmental storytelling | Verified by a Godot 4.7.2 load of Floor 4 and rendered close-ups of all ten entries. | `scripts/story/`. Ten catalog ids, reader, prompt, and placements. Two story CRTs are opaque black with green text. The other 57 CRTs keep their original emission. |
@@ -160,7 +160,24 @@ Headless check, Godot 4.7.2: 0 failures. All 22 faces answered a ray. None sits 
 Not done in a window: walking the notes, listening to the mix, riding both Floor 3 elevators, and opening both Floor 3 wire boards.
 
 ## Phase 4A — Floor 5 design
-Drafted 8 Dec 2026. No gameplay, scene, or save file was changed. The plate, the stair puzzle, the save-field proposal, and the approval list are in `docs/FLOOR_5_DETOUR.md`. The live Floor 5 scene is still the 22-cell prototype.
+Drafted 8 Dec 2026 and approved before Phase 4B. The plate, the stair puzzle, and the save-field decision are in `docs/FLOOR_5_DETOUR.md`.
+
+## Phase 4B — Floor 5 construction
+Built 14 Dec 2026. The 22-cell prototype is no longer the live scene. `standard_floor.gd`, Floor 3, and Floor 4 were not edited. The wire puzzle was not edited.
+
+The floor has 55 rooms on 95 cells. All 55 are reachable from the down lobby. Service and corporate bands meet at the south, middle, and north. Eleven rooms are single-neighbor dead ends, including the sealed upper landing. Corporate rooms are carpeted, with the existing desks and CRTs and warmer lights. Service rooms are concrete, with racks, cabinets, and shelves, and cooler lights.
+
+`F05_DOWN` still returns to Floor 4 at the existing `FromF05` marker after the eight-wire repair. `F05_UP` keeps its id and sets `hold_out_of_service`. The north cabinet does not open the wire UI. A save that already activated `F05_UP` still leaves that car red and unmoving.
+
+The S5 card hangs on the facilities hook in the maintenance office. Taking it writes `f05_stair_key`. The stair then writes `f05_stair_unlocked` and stays unlocked. A failed save leaves the card in place. New Game clears both flags. The upper door never changes `current_floor` and never marks the game complete. Floor 6 is not built.
+
+Three story ids were added: `f05_car_tag`, `f05_facilities_log`, `f05_stair_plate`. The catalog is 44. The nineteen Floor 4 bodies and the twenty-two Floor 3 bodies are unchanged.
+
+Floor 5 audio claims `"F05"` and releases it when the scene is freed. Four spatial sources. The drone is still a stand-in.
+
+Headless check, Godot 4.7.2: 0 failures. The player capsule climbed to y 3.22 and walked back out of the stair. Rays hit all three new notes. Legacy saves without `world_flags` loaded. An unknown flag was dropped. A blocked temp file left the card on the hook. Floor 4 still had the Ellis plant, the shelf, `FromF05` at `(-18.2, 0.05, 202.0)`, and eight spatial sources. Floor 3 was still 506/506. One music player throughout. The live save hash matched the copy taken before the run.
+
+Rendered frames are in `docs/screenshots/phase4b/`. A person has not yet walked the floor with the mouse, listened to the mix, or ridden the down car in a window. A headless call into `FloorTransition.go_to` from the test harness did not return, so that ride was not repeated there. The registry still sends `F05_DOWN` to Floor 4 at `FromF05` and `F04_UP` to Floor 5 at `FromF04`.
 
 ## Suggested next task
-Phase 4A is drafted. Do not start Phase 4B until the approval list in `docs/FLOOR_5_DETOUR.md` is accepted. Do not build Floor 6. The open playtest is still a windowed walk of the Floor 3 notes, a listen on Floors 3 and 4, the wire boards, and one elevator round trip each way.
+Phase 4B is built. Do not start Phase 4C, Floor 5 environmental storytelling, until that pass is approved. Do not build Floor 6. The open playtest is a windowed walk of the new floor: the card, the stair, both elevators, and the three notes.

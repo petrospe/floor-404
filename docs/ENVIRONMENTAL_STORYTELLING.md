@@ -106,3 +106,15 @@ Philosophical or technical, two. These are the farthest placed terminals. The ci
 | `f03_research` | `(5.32, 1.10, 70.99)`, terminal | Bostrom, N. (2003). Are You Living in a Computer Simulation? |
 
 The five ordinary sticky desks also carry one existing desk prop on the other side of the monitor. The rest of the floor keeps the furniture the generator already placed. Rendered close-ups are in `docs/screenshots/phase3/`.
+
+## Floor 5 canon
+
+Three entries, added in Phase 4B. They are the only new Floor 5 text. More notes wait for a later pass. None of them has to be read before the card can be taken. The card is on the hook either way.
+
+| Id | Center | Text |
+|---|---|---|
+| `f05_car_tag` | `(24.39, 1.50, 51.89)`, beige wall east of car 5-up | CAR 5-UP OUT OF SERVICE. Do not reseat the board. Stair S5. Key on the facilities hook, night desk. |
+| `f05_facilities_log` | `(1.52, 0.90, 30.02)`, night desk | INSPECTION 5-UP. 12 MAR — car held. 14 MAR — car released. The dates do not agree. S5 card is on the hook by the door. |
+| `f05_stair_plate` | `(0.22, 1.46, 50.45)`, west of the locked stair door | S5. Facilities holds the card. |
+
+Local +Z on each plate faces the reader. Rendered views are in `docs/screenshots/phase4b/`. The draft line `Don't trust the floor numbers.` in the table above is still only an example. It is not one of these three.

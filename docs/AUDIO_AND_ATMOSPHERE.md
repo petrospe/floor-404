@@ -1,6 +1,6 @@
 # Floor 404 — Audio and Atmosphere
 
-Phase 2C, 1 Dec 2026, built the shared buses and the Floor 4 layer. Phase 3, 8 Dec 2026, added a separate Floor 3 layer on the same autoload. Floor 5 still has neither ambience nor a music claim. The drone is still a development stand-in, not a licensed score.
+Phase 2C, 1 Dec 2026, built the shared buses and the Floor 4 layer. Phase 3, 8 Dec 2026, added a separate Floor 3 layer on the same autoload. Phase 4B, 14 Dec 2026, added a Floor 5 layer the same way. The drone is still a development stand-in, not a licensed score.
 
 The project contains no `.ogg`, `.wav`, or `.mp3` files. Every tone that already existed (CRT hum, locked-door beep, panel relay) is synthesized in code. Phase 2C uses the same method for the building beds. None of this is a licensed recording, and none of it was judged by ear in a windowed session.
 
@@ -130,6 +130,23 @@ No source sits on an elevator. No story terminal on this floor adds its own hum.
 Floor 3 lighting, in `floor_03_level.gd` only: glow intensity 0.16, strength 0.7, bloom 0.03, HDR threshold 1.2. Flicker is slow and no longer falls to 8%; the dimmest dip is 72%. Meeting lights are 0.92, offices 1.12, break rooms 1.35. The filing-cabinet pull on this floor is less metallic (0.22). Panel lamps and elevator indicators were not edited.
 
 A headless load freed Floor 3, loaded Floor 4, freed that, and loaded Floor 3 again. One music player the whole time. `active_floor` was `"F03"`, then empty, then `"F04"`, then empty, then `"F03"`. Floor 4 still had its eight sources. This was not a windowed listen.
+
+## Floor 5
+
+`scripts/audio/floor_05_atmosphere.gd` claims `"F05"` and releases that id from `_exit_tree`. It does not use the Floor 3 or Floor 4 scripts.
+
+Corporate lobbies and the corporate hall stay at about −36 to −38 dB HVAC, −50 dB electrical, and −80 dB music. The service hall is louder on the electrical bed, about −34 dB. The mechanical room is the loudest local zone, about −28 dB HVAC and −24 dB electrical, with the music player only to −74 dB. The stairwell is the quiet end: HVAC about −44 dB, electrical about −54 dB, music −80 dB.
+
+Four spatial sources, all on the Ambience bus:
+
+| Source | Position | Loop | Level | Reach |
+|---|---|---|---|---|
+| `DownPanelHum` | `(18.0, 1.5, 10.5)` | electrical | −24 dB | 7 m |
+| `ServiceHum` | `(2.2, 1.6, 14.0)` | electrical | −22 dB | 8 m |
+| `MechBay` | `(2.2, 1.5, 18.2)` | machine | −20 dB | 9 m |
+| `StairHush` | `(2.0, 3.2, 57.0)` | fan | −32 dB | 6 m |
+
+A headless load of Floor 5, then Floor 4, then Floor 3 kept one music player. `active_floor` moved from `"F05"` to `"F04"` to `"F03"`. Floor 5's spatial players were gone after the scene change. This was not a windowed listen. The drone is still not the final score.
 
 ## Later floors
 

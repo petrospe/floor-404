@@ -250,6 +250,24 @@ const ENTRIES: Dictionary = {
 		"title": "Reference",
 		"body": "Bostrom, N. (2003)\nAre You Living in a\nComputer Simulation?",
 	},
+	"f05_car_tag": {
+		"floor": "F05",
+		"medium": "sheet",
+		"title": "Car tag",
+		"body": "CAR 5-UP OUT OF SERVICE.\nDo not reseat the board.\nStair S5.\nKey on the facilities hook, night desk.",
+	},
+	"f05_facilities_log": {
+		"floor": "F05",
+		"medium": "sheet",
+		"title": "Facilities log",
+		"body": "INSPECTION 5-UP\n12 MAR — car held\n14 MAR — car released\n\nThe dates do not agree.\nS5 card is on the hook by the door.",
+	},
+	"f05_stair_plate": {
+		"floor": "F05",
+		"medium": "sheet",
+		"title": "Stair plate",
+		"body": "S5.\nFacilities holds the card.",
+	},
 }
 
 

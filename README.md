@@ -49,7 +49,7 @@ floor-404/
       title.tscn
       office_level.tscn         # Floor 4
       floors/floor_03.tscn
-      floors/floor_05.tscn      # Small two-panel prototype
+      floors/floor_05.tscn      # Floor 5, corporate wing and service wing
       player.tscn
       ui/electrical_panel_ui.tscn
       modular/
@@ -71,7 +71,7 @@ Godot's `.godot/` cache should not be committed.
 2. The main scene is `scenes/title.tscn`.
 3. Press **F5**. New Game loads Floor 4. Continue loads `user://savegame.json` when that file exists.
 4. Controls: **WASD** move, **Mouse** look, **E** interact, **Esc** release/recapture mouse. No jump or crouch. Looking at a note, terminal, or wall line shows `E — Read`.
-5. `scripts/office_level.gd` builds Floor 4. `scripts/floor_03_level.gd` builds Floor 3. Do not regenerate either layout to match a target room count.
+5. `scripts/office_level.gd` builds Floor 4. `scripts/floor_03_level.gd` builds Floor 3. `scripts/floor_05_level.gd` builds Floor 5. Do not regenerate Floor 3 or Floor 4 to match a target room count.
 
 ## What exists vs. what must change
 
@@ -79,11 +79,11 @@ Godot's `.godot/` cache should not be committed.
 |---|---|---|
 | Floor 4 office | Playable. Story entries are added after the builder finishes | Keep the layout |
 | Floor 3 labyrinth | Built in code. 85 rooms, fully reachable. 22 story notes and its own quiet ambience layer | Do not regenerate it |
-| Floor 5 | Small two-elevator prototype | Broken elevator and stairwell are a later phase |
+| Floor 5 | 55 rooms. Down car still uses the eight-wire panel. Up car is out of service. An S5 card opens the maintenance stair, which stops at a sealed landing | More Floor 5 notes are a later pass. Floor 6 is not built |
 | Movement and E ray | In `player.gd` | — |
 | Eight-wire panel | In the cabinet UI. Correct seats stay until Esc. Completion autosaves | In-editor playtest of every wire case is still worth doing |
 | Elevator travel | A repaired button loads the destination scene | Floor 4's two shafts still share one "car is here" lamp |
-| Save / Continue | `user://savegame.json`, version 1, plus optional `discovered_entries` | — |
+| Save / Continue | `user://savegame.json`, version 1, plus optional `discovered_entries` and `world_flags` | — |
 | Floors 1–2, 6–15, basements | Registry ids only. Travel is refused | Build one floor at a time |
 | Ending | Not built. The old white-light Ground Floor ending is not the current story | Decide later |
 | Journal UI | Discovery ids are saved for it | Do not build the journal yet |
@@ -152,7 +152,7 @@ The registry still describes a Basement 2 master panel and a ground-floor trip. 
 
 1. Walk the Floor 3 notes and listen to Floor 3 and Floor 4 in a window. The rendered close-ups are not a substitute for pressing E on each note.
 2. Walk both Floor 4 wire boards and one elevator trip, and the two Floor 3 boards the same way.
-3. Leave Floor 5 as the small prototype until Phase 4 is approved. Do not start the broken-elevator stairwell before that.
+3. Walk Floor 5 in a window: take the S5 card, climb the stair and come back down, and try both elevators. Do not start the next Floor 5 writing pass, or Floor 6, until that walk is accepted.
 4. Build later floors one at a time. Give them their own puzzles. Do not copy the wire board onto every floor. Recorded ambience, licensed music, and a subjective mix are still outstanding and do not block that work.
 
 Do not mark a feature implemented until it has been tested in Godot. A headless scene load is not a playtest.

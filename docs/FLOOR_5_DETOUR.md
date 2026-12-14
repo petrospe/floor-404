@@ -1,12 +1,44 @@
 # Floor 5 — The Detour
 
-Phase 4A design. Nothing in this document is built. Phase 4B waits for approval.
+Phase 4B built this floor on 14 Dec 2026. The design below is the approved plan. The measured plate replaces the 22-cell prototype.
+
+## Built
+
+`scenes/floors/floor_05.tscn` runs `scripts/floor_05_level.gd`. `scripts/standard_floor.gd` is unchanged and is no longer used by this scene.
+
+The plate is 95 cells of 4 m. 55 rooms are reachable from the down lobby. Halls and the two cars are not counted as rooms. Eleven rooms have a single neighbor: fan room, phone room, valve room, pipe room, gallery, one storage room, restroom, the up-panel alcove, the tool room, the fire alcove, and the sealed upper landing. The other rooms open into each other or into a hall, and the three cross halls join the service band to the corporate band.
+
+Service rooms and the service hall use the concrete tile. Corporate rooms, the cross halls, and both lobbies use carpet. East outside walls of corporate rooms are windows. Service rooms hold racks, wall cabinets, and shelves. Offices hold the existing desk, chair, and CRT.
+
+| Marker | Position | Facing |
+|---|---|---|
+| `FromF04` | `(22.0, 0.05, 6.4)`, down lobby | North, into the floor |
+| `ContinueSpawn` | `(14.0, 0.05, 10.0)`, south vestibule | North |
+| Floor 4 `FromF05` | `(-18.2, 0.05, 202.0)` | Unchanged |
+
+`F05_DOWN` and `F05_DOWN_PANEL` are the existing eight-wire pair. The down cabinet forwards E to that panel. After repair, the car still loads Floor 4 at `FromF05`.
+
+`F05_UP` and `F05_UP_PANEL` are kept. The up car sets `hold_out_of_service` on `ElevatorPanel`. The default of that export is false, so other floors are unchanged. The north cabinet is `condemned_panel.gd`. It beeps and does not open the wire UI or call `complete_panel`. An old save that already lists `F05_UP` still loads. The lamp stays red and the button does not travel.
+
+The S5 card is a small box on a hook in the maintenance office at `(3.48, 1.28, 28.62)`, local +Z facing into the room, letters `S5` on that face. E takes it only after `f05_stair_key` is written. A failed write leaves the card on the hook. There is no inventory screen. The beep is the existing one.
+
+The stair door stays open once `f05_stair_unlocked` is written. New Game clears both flags. A save that has the unlock without the key is given the key on load. The upper door beeps and never calls `FloorTransition.go_to`. The climb is two ramps under 30 degrees, a mid landing at 1.62 m, and an upper landing at 3.22 m. Visual treads have no collision. A headless capsule climbed to the landing and walked back out.
+
+Save version stays 1. Optional `world_flags` holds only `f05_stair_key` and `f05_stair_unlocked`. Missing or unknown flags are ignored. The three new story ids are `f05_car_tag`, `f05_facilities_log`, and `f05_stair_plate`. The catalog is 44 entries. Further Floor 5 notes wait for Phase 4C.
+
+Atmosphere claims `"F05"` from `scripts/audio/floor_05_atmosphere.gd` and releases it on exit. Four spatial sources: down-panel hum, service-room hum, the mechanical bay, and a quiet stair fan. The drone stays at −80 dB in the lobbies and is not the final score.
+
+Rendered frames are in `docs/screenshots/phase4b/`.
+
+## Design (approved 14 Dec 2026)
 
 Working title: Floor 5 — The Detour. The floor is the first break in the eight-wire elevator chain. The car back to Floor 4 still uses that puzzle. The car toward Floor 6 cannot be repaired that way. A maintenance stair is the forward route. Floor 6 does not exist yet, so the stair ends on a sealed landing that stays on Floor 5.
 
 ## 1. Current prototype
 
-`scenes/floors/floor_05.tscn` is a `Node3D` whose script is `scripts/standard_floor.gd` with `floor_id = F05`. That script also contains an unused Floor 3 spec. The live Floor 3 does not use it. Floor 5 is the only scene that does.
+This section describes the 22-cell prototype that Phase 4B replaced. The live scene is the plate in the Built section.
+
+`scenes/floors/floor_05.tscn` was a `Node3D` whose script was `scripts/standard_floor.gd` with `floor_id = F05`. That script also contains an unused Floor 3 spec. The live Floor 3 does not use it. After Phase 4B, no scene uses it.
 
 The F05 spec is 22 cells of 4 m, all carpet. There is no `WorldEnvironment` on this floor (`_environment` runs only for the unused Floor 3 spec). The flicker routine is the old harsh one, and Floor 5 never adds lights to it. Every fifth lamp is simply dim.
 
@@ -176,6 +208,8 @@ Headless, without starting a session and without calling `complete_panel` or `no
 Window, after that: walk the tag, the log, and the card; open the stair; confirm the upper door stays put; repair the down board and ride back to Floor 4; ride Floor 4 up again and land on `FromF04`.
 
 ## 9. Approval needed before 4B
+
+Approved 14 Dec 2026, including the five decisions in this section. Phase 4C is not started.
 
 1. Add optional `world_flags` at save version 1. Do not bump the version.
 2. Add `hold_out_of_service` to `ElevatorPanel`, default false.

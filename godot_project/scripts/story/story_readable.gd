@@ -96,6 +96,8 @@ func _build_label() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(label)
+	if not terminal_layout:
+		_seat_label(label)
 
 
 func _layout_terminal(label: Label3D) -> void:
@@ -127,6 +129,22 @@ func _fit_terminal(text: String, font: Font, font_size: int, spacing: int, pixel
 			return pixel
 		pixel *= 0.9
 	return pixel
+
+
+## Shrink from the glyph mesh so the ink stays inside the sheet. A font estimate can stop short.
+func _seat_label(label: Label3D) -> void:
+	var bounds := label.get_aabb()
+	if bounds.size.x <= 0.001 or bounds.size.y <= 0.001:
+		return
+	var limit_x := _plate.x * 0.84
+	var limit_y := _plate.y * 0.80
+	var fit := minf(limit_x / bounds.size.x, limit_y / bounds.size.y)
+	if fit < 1.0:
+		# Wrap width in meters stays put, so the line breaks do not change.
+		label.pixel_size *= fit
+		label.width = limit_x / label.pixel_size
+	label.position.x -= bounds.get_center().x
+	label.position.y -= bounds.get_center().y
 
 
 func _fit_block(text: String, font_size: int, pixel: float) -> float:

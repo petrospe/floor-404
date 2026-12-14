@@ -10,6 +10,8 @@ var partner_marker: Node3D
 var partner_doors: Node
 var home_doors: Node
 var elevator_id := ""
+## When set, the car never travels and the lamp stays red. Default leaves every other car alone.
+@export var hold_out_of_service: bool = false
 var lamp_material: StandardMaterial3D
 var _busy := false
 var _listening := false
@@ -18,7 +20,7 @@ var _listening := false
 func configure(id: String, material: StandardMaterial3D) -> void:
 	elevator_id = id
 	lamp_material = material
-	_paint(GameState.is_elevator_active(elevator_id))
+	_paint(_in_service())
 	if not _listening:
 		_listening = true
 		GameState.elevator_activated.connect(_on_elevator_activated)
@@ -33,6 +35,10 @@ func interact(interactor: Node = null) -> void:
 
 func _travel(interactor: Node) -> void:
 	if _busy or interactor is not Player:
+		return
+	if hold_out_of_service:
+		_paint(false)
+		BEEP.play(self)
 		return
 	if not GameState.is_elevator_active(elevator_id):
 		_paint(false)
@@ -52,7 +58,13 @@ func _travel(interactor: Node) -> void:
 
 func _on_elevator_activated(id: String) -> void:
 	if id == elevator_id:
-		_paint(true)
+		_paint(_in_service())
+
+
+func _in_service() -> bool:
+	if hold_out_of_service:
+		return false
+	return GameState.is_elevator_active(elevator_id)
 
 
 func _paint(active: bool) -> void:

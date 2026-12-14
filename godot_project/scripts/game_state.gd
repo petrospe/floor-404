@@ -8,6 +8,9 @@ signal discovery_recorded(entry_id: String)
 var completed_panels: Array[String] = []
 var activated_elevators: Array[String] = []
 var discovered_entries: Array[String] = []
+## Optional progression that is not a panel or an elevator. Absent on older saves.
+var world_flags: Array[String] = []
+const KNOWN_FLAGS: Array[String] = ["f05_stair_key", "f05_stair_unlocked"]
 var last_activation_floor := "F04"
 var last_activation_panel := ""
 ## Floor the player was on when the session last saved. Continue uses this.
@@ -24,10 +27,30 @@ func is_elevator_active(elevator_id: String) -> bool:
 	return activated_elevators.has(elevator_id)
 
 
+func has_flag(flag_id: String) -> bool:
+	return world_flags.has(flag_id)
+
+
+## Persist one known flag. A failed write leaves the previous state in place.
+func set_flag(flag_id: String) -> bool:
+	if not KNOWN_FLAGS.has(flag_id):
+		push_warning("Floor 404 ignored unknown flag %s" % flag_id)
+		return false
+	if world_flags.has(flag_id):
+		return true
+	world_flags.append(flag_id)
+	if not SaveManager.write_save():
+		world_flags.erase(flag_id)
+		push_error("Floor 404 could not save flag %s" % flag_id)
+		return false
+	return true
+
+
 func reset() -> void:
 	completed_panels.clear()
 	activated_elevators.clear()
 	discovered_entries.clear()
+	world_flags.clear()
 	last_activation_floor = "F04"
 	last_activation_panel = ""
 	current_floor = "F04"
@@ -101,6 +124,7 @@ func to_dictionary() -> Dictionary:
 		"current_floor": current_floor,
 		"game_completed": game_completed,
 		"discovered_entries": discovered_entries.duplicate(),
+		"world_flags": world_flags.duplicate(),
 	}
 
 
@@ -146,6 +170,18 @@ func apply_dictionary(data: Dictionary) -> void:
 			if discovered_entries.has(entry_id):
 				continue
 			discovered_entries.append(entry_id)
+	var flags: Variant = data.get("world_flags", [])
+	if flags is Array:
+		for item in flags:
+			var flag_id := str(item)
+			if not KNOWN_FLAGS.has(flag_id):
+				push_warning("Floor 404 ignored unknown flag %s" % flag_id)
+				continue
+			if world_flags.has(flag_id):
+				continue
+			world_flags.append(flag_id)
+	if world_flags.has("f05_stair_unlocked") and not world_flags.has("f05_stair_key"):
+		world_flags.append("f05_stair_key")
 
 
 func _notification(what: int) -> void:
