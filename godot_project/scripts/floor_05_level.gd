@@ -16,6 +16,7 @@ const PLAYER := preload("res://scenes/player.tscn")
 const CABIN := preload("res://scripts/elevator_cabin.gd")
 const PANEL := preload("res://scripts/electrical_panel.gd")
 const STAIR := preload("res://scripts/stair_door.gd")
+const STALL_DOOR := preload("res://scripts/door.gd")
 const CARD := preload("res://scripts/access_card.gd")
 const CONDEMNED := preload("res://scripts/condemned_panel.gd")
 const CABINET_LINK := preload("res://scripts/cabinet_panel_link.gd")
@@ -34,6 +35,8 @@ const COPIER := preload("res://models/blendkit/copier.glb")
 const FRIDGE := preload("res://models/blendkit/fridge.glb")
 const TOILET_MODEL := preload("res://models/blendkit/toilet.glb")
 const SINK := preload("res://models/blendkit/sink.glb")
+const BATHROOM_SIGN := preload("res://models/blendkit/bathroom_sign.glb")
+const SEALED_DOOR := preload("res://scripts/sealed_fire_door.gd")
 const LADDER := preload("res://models/blendkit/ladder.glb")
 const BIN := preload("res://models/blendkit/pedal_bin.glb")
 const CONTROL_PANEL := preload("res://models/blendkit/electrical_control_panel.glb")
@@ -285,7 +288,11 @@ func _shell() -> void:
 				"window":
 					_lift(_place(WINDOW, cell, edge))
 				"door":
-					_above_opening(_place(DOOR, cell, edge))
+					var frame := _place(DOOR, cell, edge)
+					_above_opening(frame)
+					# This leaf otherwise swings into the reception desk.
+					if _between(cell, edge, "reception", "copy"):
+						frame.get_node(^"Door").set("open_angle_degrees", -90.0)
 				"elevator":
 					_shaft_doors(cell, edge)
 				_:
@@ -336,35 +343,41 @@ func _finish_car(cell: Vector2i, edge: String, elevator_id: String, lit_floor: i
 
 
 func _service_panels() -> void:
+	# North wall of the down closet, where the black plate was. Face south, into the room.
+	var closet := _wall_cabinet(Vector3(18.0, 0.0, 11.88), PI, "DownPanelCabinet")
 	var panel := PANEL.new()
 	panel.name = "F05DownElectrical"
 	panel.panel_id = "F05_DOWN_PANEL"
 	panel.show_plate = false
-	panel.position = Vector3(18.0, 1.25, 11.7)
-	add_child(panel)
-	# North wall of the down closet, where the black plate was. Face south, into the room.
-	_wall_cabinet(Vector3(18.0, 0.0, 11.88), PI, "DownPanelCabinet")
+	# The cabinet face is local +Z. The lamp sits on that face, proud of the door.
+	panel.position = Vector3(0.16, 1.38, float(closet.get_meta(&"face_z")))
+	panel.rotation.y = PI
+	closet.add_child(panel)
 	var cabinet := CONDEMNED.new()
 	cabinet.name = "F05UpCabinet"
 	cabinet.panel_id = "F05_UP_PANEL"
-	cabinet.position = Vector3(30.0, 0.0, 51.35)
-	cabinet.rotation.y = PI
-	add_child(cabinet)
-	var face := CONTROL_PANEL.instantiate() as Node3D
-	face.rotation.x = PI * 0.5
-	cabinet.add_child(face)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(0.9, 1.9, 0.45)
-	shape.shape = box
-	shape.position = Vector3(0.0, 0.95, 0.15)
-	cabinet.add_child(shape)
+	# North wall of the up-panel room. Same mount as the down cabinet.
+	_mount_control(cabinet, Vector3(30.2, 0.0, 51.88), PI)
 
 
-func _wall_cabinet(at: Vector3, yaw: float, node_name: String) -> void:
+func _wall_cabinet(at: Vector3, yaw: float, node_name: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = node_name
 	root.set_script(CABINET_LINK)
+	var box := _mount_control(root, at, yaw)
+	var body := StaticBody3D.new()
+	body.position = box.get_center()
+	var shape := CollisionShape3D.new()
+	var collision := BoxShape3D.new()
+	collision.size = box.size
+	shape.shape = collision
+	body.add_child(shape)
+	root.add_child(body)
+	return root
+
+
+## Floor-standing cabinet. Local +Z points into the room and the back sits on the wall.
+func _mount_control(root: Node3D, at: Vector3, yaw: float) -> AABB:
 	root.position = at
 	root.rotation.y = yaw
 	add_child(root)
@@ -374,17 +387,17 @@ func _wall_cabinet(at: Vector3, yaw: float, node_name: String) -> void:
 	var box := _bounds_in(root, mesh)
 	mesh.position.y -= box.position.y
 	box = _bounds_in(root, mesh)
-	# Local +Z points into the room, so the back of the box sits on the wall.
 	mesh.position.z -= box.position.z
 	box = _bounds_in(root, mesh)
-	var body := StaticBody3D.new()
-	body.position = box.get_center()
-	var shape := CollisionShape3D.new()
-	var collision := BoxShape3D.new()
-	collision.size = box.size
-	shape.shape = collision
-	body.add_child(shape)
-	root.add_child(body)
+	root.set_meta(&"face_z", box.end.z + 0.01)
+	if root is StaticBody3D:
+		var shape := CollisionShape3D.new()
+		var collision := BoxShape3D.new()
+		collision.size = box.size
+		shape.shape = collision
+		shape.position = box.get_center()
+		root.add_child(shape)
+	return box
 
 
 func _bounds_in(root: Node3D, mesh: Node3D) -> AABB:
@@ -415,15 +428,17 @@ func _bounds_in(root: Node3D, mesh: Node3D) -> AABB:
 
 
 func _card() -> void:
+	# East jamb of the office door, on the wall. The peg points into the room.
 	var hook := Node3D.new()
 	hook.name = "FacilitiesHook"
-	hook.position = Vector3(3.72, 1.48, 28.62)
+	hook.position = Vector3(3.90, 1.48, 31.15)
+	hook.rotation.y = PI
 	add_child(hook)
-	_peg(hook, Vector3(0.08, 0.0, 0.0), Vector3(0.16, 0.03, 0.04))
-	_peg(hook, Vector3(-0.02, -0.04, 0.0), Vector3(0.03, 0.1, 0.03))
+	_peg(hook, Vector3(0.06, 0.0, 0.0), Vector3(0.12, 0.025, 0.03))
+	_peg(hook, Vector3(0.0, -0.03, 0.0), Vector3(0.025, 0.08, 0.025))
 	var card := CARD.new()
 	card.name = "S5Card"
-	card.position = Vector3(3.48, 1.28, 28.62)
+	card.position = Vector3(3.882, 1.36, 31.15)
 	# Local +Z points west, into the maintenance office.
 	card.rotation.y = -PI * 0.5
 	add_child(card)
@@ -444,9 +459,55 @@ func _peg(parent: Node3D, at: Vector3, size: Vector3) -> void:
 
 
 func _signs() -> void:
-	_label("UpServiceSign", "OUT OF SERVICE", Vector3(22.0, 2.08, 51.42), PI, Color(0.75, 0.14, 0.1), 0.0017)
-	_label("StairSign", "STAIR S5", Vector3(2.0, 2.32, 51.7), PI, Color(0.9, 0.88, 0.8), 0.0028)
-	_label("UpperSign", "FLOOR 6\nSHAFT NOT IN SERVICE", Vector3(2.0, 4.62, 63.58), PI, Color(0.82, 0.18, 0.14), 0.00105)
+	var doors := _car_doors.get(Vector2i(5, 13)) as Node3D
+	# On the right leaf, so the notice rides with the door.
+	_paper(_door_leaf(doors), "UpServiceSign", "OUT OF SERVICE", Vector3(0.0, 0.42, -0.046), Vector2(0.46, 0.13), Color(0.55, 0.08, 0.06))
+	# Gray header of the stair casing, just above the leaf.
+	_paper(self, "StairSign", "STAIR S5", Vector3(2.0, 2.42, 51.862), Vector2(0.50, 0.12), Color(0.12, 0.1, 0.08))
+
+
+func _door_leaf(doors: Node3D) -> Node3D:
+	var best: Node3D = doors
+	var best_distance := 10.0
+	var want := Vector3(2.4, 1.26, 0.02)
+	for child in doors.get_children():
+		if not child is MeshInstance3D:
+			continue
+		var distance := (child as Node3D).position.distance_to(want)
+		if distance < best_distance:
+			best = child as Node3D
+			best_distance = distance
+	return best
+
+
+func _paper(parent: Node3D, node_name: String, text: String, at: Vector3, size: Vector2, ink: Color) -> void:
+	var root := Node3D.new()
+	root.name = node_name
+	root.position = at
+	# Label3D reads on local +Z. Yaw PI turns that face toward the reader.
+	root.rotation.y = PI
+	parent.add_child(root)
+	var sheet := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(size.x, size.y, 0.006)
+	sheet.mesh = box
+	var paper := StandardMaterial3D.new()
+	paper.albedo_color = Color(0.90, 0.88, 0.80)
+	paper.roughness = 0.84
+	sheet.material_override = paper
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(sheet)
+	var label := Label3D.new()
+	label.text = text
+	label.position = Vector3(0.0, 0.0, 0.004)
+	label.font_size = 32
+	label.pixel_size = 0.00105
+	label.width = size.x * 0.86 / label.pixel_size
+	label.modulate = ink
+	label.outline_size = 0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	root.add_child(label)
 
 
 func _label(node_name: String, text: String, at: Vector3, yaw: float, color: Color, pixel: float) -> void:
@@ -481,8 +542,8 @@ func _shots() -> void:
 	_shot("ShotCard", Vector3(2.55, 1.38, 28.62), Vector3(3.5, 1.28, 28.62))
 	_shot("ShotUpCar", Vector3(22.0, 1.58, 49.2), Vector3(22.0, 1.45, 52.4))
 	_shot("ShotStairDoor", Vector3(2.0, 1.55, 49.6), Vector3(2.0, 1.4, 52.2))
-	_shot("ShotStairs", Vector3(2.0, 1.15, 53.2), Vector3(2.0, 1.9, 56.2))
-	_shot("ShotLanding", Vector3(2.0, 4.75, 61.2), Vector3(2.0, 4.55, 63.8))
+	_shot("ShotStairs", Vector3(0.95, 1.58, 53.2), Vector3(0.9, 2.1, 56.2))
+	_shot("ShotLanding", Vector3(2.96, 4.98, 53.35), Vector3(2.96, 4.6, 52.3))
 
 
 func _shot(node_name: String, at: Vector3, look: Vector3) -> void:
@@ -493,45 +554,434 @@ func _shot(node_name: String, at: Vector3, look: Vector3) -> void:
 	marker.look_at(look, Vector3.UP)
 
 
+## Two flights, ten risers each. Rise 0.17 m, tread 0.29 m, total 3.40 m.
+## The west flight climbs north. The east flight returns south to the fire door.
 func _build_stair() -> void:
-	var concrete := _paint(Color(0.42, 0.43, 0.45), 0.86)
-	var rail := _paint(Color(0.62, 0.63, 0.66), 0.4)
-	rail.metallic = 0.7
-	# Threshold, first flight, mid landing, second flight, upper landing.
-	_slab(1.2, 2.8, 52.02, 52.45, 0.04, concrete)
-	_ramp("FlightLower", 1.2, 2.8, 52.3, 56.15, 0.04, 1.62, concrete, 0.55)
-	_flat("MidLanding", 1.2, 2.8, 56.5, 57.35, 1.62, concrete)
-	_ramp("FlightUpper", 1.2, 2.8, 57.15, 60.15, 1.62, 3.22, concrete, 0.55)
-	_flat("UpperLanding", 1.2, 2.8, 60.5, 63.82, 3.22, concrete)
-	_steps(1.2, 2.8, 52.45, 56.2, 0.08, 1.55, concrete)
-	_steps(1.2, 2.8, 57.2, 60.25, 1.68, 3.16, concrete)
-	_rail(1.28, 52.45, 56.3, 0.95, 2.52, rail)
-	_rail(2.72, 52.45, 56.3, 0.95, 2.52, rail)
-	_rail(1.28, 57.15, 60.35, 2.52, 4.12, rail)
-	_rail(2.72, 57.15, 60.35, 2.52, 4.12, rail)
-	_wall_box(Vector3(1.12, 3.2, 58.0), Vector3(0.16, 6.4, 11.5), concrete)
-	_wall_box(Vector3(2.88, 3.2, 58.0), Vector3(0.16, 6.4, 11.5), concrete)
-	_wall_box(Vector3(0.08, 3.2, 58.0), Vector3(0.16, 6.4, 12.0), concrete)
-	_wall_box(Vector3(3.92, 3.2, 58.0), Vector3(0.16, 6.4, 12.0), concrete)
-	_wall_box(Vector3(2.0, 1.55, 63.94), Vector3(4.0, 3.1, 0.16), concrete)
-	_wall_box(Vector3(0.7, 4.85, 63.94), Vector3(1.4, 3.5, 0.16), concrete)
-	_wall_box(Vector3(3.3, 4.85, 63.94), Vector3(1.4, 3.5, 0.16), concrete)
-	_wall_box(Vector3(2.0, 6.35, 58.0), Vector3(4.0, 0.2, 12.0), concrete)
-	var seal := _door_frame(Vector2i(0, 15), "n", true, "UpperSeal")
-	seal.position.y = 3.22
-	_stair_light(Vector3(2.0, 2.4, 54.0))
-	_stair_light(Vector3(2.0, 3.6, 57.4))
-	_stair_light(Vector3(2.0, 5.05, 61.4))
+	var wall := _paint(Color(0.70, 0.70, 0.67), 0.92)
+	var concrete := _paint(Color(0.50, 0.51, 0.49), 0.9)
+	concrete.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var nosing := _paint(Color(0.24, 0.25, 0.26), 0.48)
+	var steel := _paint(Color(0.16, 0.17, 0.18), 0.5)
+	steel.metallic = 0.4
+	var door_steel := _paint(Color(0.21, 0.22, 0.24), 0.42)
+	door_steel.metallic = 0.32
+	var frame_steel := _paint(Color(0.11, 0.11, 0.12), 0.46)
+	frame_steel.metallic = 0.35
+	# Shell. The shaft cells have no modular walls, so this box is the enclosure.
+	_wall_box(Vector3(2.0, -0.12, 58.0), Vector3(4.24, 0.24, 12.36), concrete)
+	_wall_box(Vector3(0.05, 2.95, 58.0), Vector3(0.2, 5.9, 12.36), wall)
+	_wall_box(Vector3(3.95, 2.95, 58.0), Vector3(0.2, 5.9, 12.36), wall)
+	_wall_box(Vector3(2.0, 2.95, 63.98), Vector3(4.24, 5.9, 0.2), wall)
+	_wall_box(Vector3(2.0, 5.98, 58.0), Vector3(4.24, 0.16, 12.36), wall)
+	_wall_box(Vector3(0.72, 2.95, 52.02), Vector3(1.48, 5.9, 0.2), wall)
+	_wall_box(Vector3(3.28, 2.95, 52.02), Vector3(1.48, 5.9, 0.2), wall)
+	_wall_box(Vector3(2.0, 4.45, 52.02), Vector3(1.28, 2.9, 0.2), wall)
+	# Lobby, flights, landings. Collision ramps stay under the treads.
+	_wall_box(Vector3(1.98, -0.1, 53.045), Vector3(3.56, 0.2, 1.81), concrete)
+	_flight(0.2, 1.64, 53.95, 1.0, 0.0, concrete, nosing)
+	_soffit(0.24, 1.6, 53.95, 0.0, 56.56, 1.53, concrete)
+	_flight(2.16, 3.76, 56.56, -1.0, 1.7, concrete, nosing)
+	_soffit(2.2, 3.72, 56.56, 1.7, 53.95, 3.23, concrete)
+	_visual(Vector3(1.98, 1.615, 57.56), Vector3(3.56, 0.17, 2.0), concrete)
+	_visual(Vector3(2.96, 3.315, 53.14), Vector3(1.6, 0.17, 1.62), concrete)
+	_wall_box(Vector3(1.9, 0.765, 56.56), Vector3(0.52, 1.53, 0.1), concrete)
+	_wall_box(Vector3(1.98, 2.95, 58.68), Vector3(3.6, 5.9, 0.16), wall)
+	_ramp("FlightLower", 0.34, 1.5, 53.7, 56.45, 0.0, 1.7, 0.55)
+	_flat("MidLanding", 0.28, 3.66, 56.5, 58.58, 1.7, 1.0)
+	_ramp("FlightUpper", 2.3, 3.62, 56.9, 54.05, 1.7, 3.4, 0.55)
+	_flat("UpperLanding", 2.3, 3.62, 53.9, 52.36, 3.4, -1.0)
+	_well_rails(steel)
+	_wall_handrail(0.26, 54.1, 1.17, 56.56, 2.7, steel)
+	_wall_handrail(3.74, 56.56, 2.7, 53.95, 4.4, steel)
+	_wall_handrail(3.74, 53.95, 4.4, 52.5, 4.4, steel)
+	_fixture(Vector3(0.95, 5.9, 53.35), 1.25)
+	_fixture(Vector3(2.0, 5.9, 57.45), 1.35)
+	_fixture(Vector3(2.96, 5.9, 53.15), 1.15)
+	_fire_door(door_steel, frame_steel, steel)
 
 
-func _stair_light(at: Vector3) -> void:
+func _flight(x0: float, x1: float, z_riser: float, direction: float, y_base: float, concrete: Material, nosing: Material) -> void:
+	for i in 9:
+		var y_top := y_base + float(i + 1) * 0.17
+		var front := z_riser + direction * float(i) * 0.29
+		var heel := front + direction * 0.29
+		_wedge(x0, x1, front, heel, y_top, 0.17, concrete)
+		_visual(Vector3((x0 + x1) * 0.5, y_top + 0.008, front + direction * 0.018), Vector3(x1 - x0, 0.016, 0.036), nosing)
+
+
+func _wedge(x0: float, x1: float, z_riser: float, z_heel: float, y_top: float, rise: float, paint: Material) -> void:
+	var y_riser := y_top - rise
+	var top_front_l := Vector3(x0, y_top, z_riser)
+	var top_front_r := Vector3(x1, y_top, z_riser)
+	var top_heel_l := Vector3(x0, y_top, z_heel)
+	var top_heel_r := Vector3(x1, y_top, z_heel)
+	var bot_l := Vector3(x0, y_riser, z_riser)
+	var bot_r := Vector3(x1, y_riser, z_riser)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_tri(tool, top_front_l, top_heel_l, top_heel_r)
+	_tri(tool, top_front_l, top_heel_r, top_front_r)
+	_tri(tool, bot_l, top_front_l, top_front_r)
+	_tri(tool, bot_l, top_front_r, bot_r)
+	_tri(tool, bot_l, top_heel_l, top_front_l)
+	_tri(tool, bot_r, top_front_r, top_heel_r)
+	tool.generate_normals()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = tool.commit()
+	mesh.material_override = paint
+	add_child(mesh)
+
+
+func _tri(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	tool.add_vertex(a)
+	tool.add_vertex(b)
+	tool.add_vertex(c)
+
+
+func _soffit(x0: float, x1: float, z0: float, y0: float, z1: float, y1: float, paint: Material) -> void:
+	var top := [Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1)]
+	var bot: Array[Vector3] = []
+	for corner in top:
+		bot.append(corner + Vector3(0.0, -0.14, 0.0))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_tri(tool, top[0], top[2], top[1])
+	_tri(tool, top[0], top[3], top[2])
+	_tri(tool, bot[0], bot[1], bot[2])
+	_tri(tool, bot[0], bot[2], bot[3])
+	_tri(tool, top[0], bot[0], bot[3])
+	_tri(tool, top[0], bot[3], top[3])
+	_tri(tool, top[1], top[2], bot[2])
+	_tri(tool, top[1], bot[2], bot[1])
+	_tri(tool, top[0], top[1], bot[1])
+	_tri(tool, top[0], bot[1], bot[0])
+	_tri(tool, top[3], bot[3], bot[2])
+	_tri(tool, top[3], bot[2], top[2])
+	tool.generate_normals()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = tool.commit()
+	mesh.material_override = paint
+	add_child(mesh)
+
+
+func _well_rails(steel: Material) -> void:
+	_sloped_guard(1.7, 53.95, 1.17, 56.56, 2.7, 0.0, steel)
+	_sloped_guard(2.1, 56.56, 2.7, 53.95, 4.4, 1.7, steel)
+	_level_guard(1.64, 2.16, 56.56, 2.7, true, steel)
+	_level_guard(2.1, 2.1, 53.95, 4.4, false, steel)
+	for z in [53.2, 52.55]:
+		_post(2.1, 3.4, 4.4, z, steel)
+	_rail(2.1, 53.95, 52.45, 4.4, 4.4, steel)
+	_rail(2.1, 53.95, 52.45, 3.9, 3.9, steel)
+	_barrier(Vector3(2.12, 3.92, 53.15), Vector3(0.08, 1.04, 1.5))
+
+
+func _sloped_guard(x: float, z0: float, y0: float, z1: float, y1: float, y_base: float, steel: Material) -> void:
+	var direction := signf(z1 - z0)
+	_rail(x, z0, z1, y0, y1, steel)
+	_rail(x, z0, z1, y0 - 0.5, y1 - 0.5, steel)
+	for i in 9:
+		var z := z0 + direction * (float(i) + 0.5) * 0.29
+		var foot := y_base + float(i + 1) * 0.17
+		var along := (z - z0) / (z1 - z0)
+		var rail_y := lerpf(y0, y1, along)
+		_post(x, foot, rail_y, z, steel)
+		_barrier(Vector3(x, (foot + rail_y) * 0.5, z), Vector3(0.07, rail_y - foot, 0.3))
+
+
+func _level_guard(x0: float, x1: float, z: float, y: float, across: bool, steel: Material) -> void:
+	if across:
+		_visual(Vector3((x0 + x1) * 0.5, y, z), Vector3(x1 - x0, 0.035, 0.035), steel)
+		_visual(Vector3((x0 + x1) * 0.5, y - 0.5, z), Vector3(x1 - x0, 0.028, 0.028), steel)
+		_post(x0, y - 1.0, y, z, steel)
+		_post(x1, y - 1.0, y, z, steel)
+		_barrier(Vector3((x0 + x1) * 0.5, y - 0.48, z), Vector3(x1 - x0, 1.04, 0.07))
+	else:
+		_post(x0, y - 1.0, y, z, steel)
+
+
+func _post(x: float, foot: float, top: float, z: float, steel: Material) -> void:
+	_visual(Vector3(x, (foot + top) * 0.5, z), Vector3(0.032, top - foot, 0.032), steel)
+
+
+func _wall_handrail(x: float, z0: float, y0: float, z1: float, y1: float, steel: Material) -> void:
+	_rail(x, z0, z1, y0, y1, steel)
+	var direction := signf(z1 - z0)
+	var span := absf(z1 - z0)
+	var count := maxi(int(span / 0.9), 1)
+	var wall_x := 0.14 if x < 2.0 else 3.86
+	var reach := absf(x - wall_x)
+	for i in count + 1:
+		var z := z0 + direction * span * float(i) / float(count)
+		var y := lerpf(y0, y1, float(i) / float(count))
+		_visual(Vector3((x + wall_x) * 0.5, y, z), Vector3(reach, 0.018, 0.022), steel)
+
+
+func _barrier(at: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = at
+	var shape := CollisionShape3D.new()
+	var collision := BoxShape3D.new()
+	collision.size = size
+	shape.shape = collision
+	body.add_child(shape)
+	add_child(body)
+
+
+func _fixture(at: Vector3, length: float) -> void:
+	var housing := _paint(Color(0.62, 0.63, 0.64), 0.4)
+	housing.metallic = 0.45
+	_visual(Vector3(at.x, at.y - 0.025, at.z), Vector3(0.18, 0.05, length), housing)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.9, 0.92, 0.88)
+	glow.emission_enabled = true
+	glow.emission = Color(0.85, 0.9, 0.82)
+	glow.emission_energy_multiplier = 1.15
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_visual(Vector3(at.x, at.y - 0.055, at.z), Vector3(0.07, 0.025, length - 0.12), glow)
 	var light := OmniLight3D.new()
-	light.position = at
-	light.light_color = Color(0.68, 0.76, 0.82)
-	light.light_energy = 0.75
-	light.omni_range = 6.0
-	light.shadow_enabled = false
+	light.position = Vector3(at.x, at.y - 0.2, at.z)
+	light.light_color = Color(0.96, 0.97, 0.93)
+	light.light_energy = 0.72
+	light.omni_range = 5.4
+	light.shadow_enabled = true
+	light.shadow_bias = 0.16
 	add_child(light)
+
+
+func _fire_door(door_steel: Material, frame_steel: Material, bar: Material) -> void:
+	var center := 2.96
+	var floor_y := 3.4
+	_wall_box(Vector3(2.3, 4.65, 52.38), Vector3(0.28, 2.5, 0.14), frame_steel)
+	_wall_box(Vector3(3.62, 4.65, 52.38), Vector3(0.28, 2.5, 0.14), frame_steel)
+	_wall_box(Vector3(center, 5.68, 52.38), Vector3(1.6, 0.44, 0.14), frame_steel)
+	var leaf := StaticBody3D.new()
+	leaf.name = "Floor6Door"
+	leaf.set_script(SEALED_DOOR)
+	leaf.position = Vector3(center, floor_y + 1.0, 52.4)
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.94, 2.0, 0.055)
+	mesh.mesh = box
+	mesh.material_override = door_steel
+	leaf.add_child(mesh)
+	var shape := CollisionShape3D.new()
+	var collision := BoxShape3D.new()
+	collision.size = Vector3(0.94, 2.0, 0.055)
+	shape.shape = collision
+	leaf.add_child(shape)
+	add_child(leaf)
+	_visual(Vector3(center, floor_y + 1.05, 52.47), Vector3(0.7, 0.04, 0.05), bar)
+	_plate(leaf, "FLOOR 6", Vector3(0.0, 0.55, 0.04), Vector2(0.42, 0.14))
+	_plate(leaf, "ACCESS RESTRICTED", Vector3(0.0, -0.42, 0.04), Vector2(0.5, 0.09))
+
+
+func _plate(parent: Node3D, text: String, at: Vector3, size: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = at
+	parent.add_child(root)
+	var board := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(size.x, size.y, 0.008)
+	board.mesh = box
+	board.position = Vector3(0.0, 0.0, -0.004)
+	board.material_override = _paint(Color(0.86, 0.84, 0.76), 0.7)
+	root.add_child(board)
+	var label := Label3D.new()
+	label.text = text
+	label.position = Vector3(0.0, 0.0, 0.006)
+	label.font_size = 28
+	label.pixel_size = 0.001
+	label.width = size.x * 0.86 / label.pixel_size
+	label.modulate = Color(0.12, 0.1, 0.08)
+	label.outline_size = 0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	root.add_child(label)
+
+
+## One stall and a wall sink, matching the Floor 3 bowl: back to the wall, scaled, with a stall door.
+func _restroom() -> void:
+	var wall_z := 47.90
+	var scale := 1.48
+	var gap := 0.250 * scale + 0.06
+	var toilet := TOILET_MODEL.instantiate() as Node3D
+	toilet.name = "RestroomToilet"
+	toilet.position = Vector3(30.60, 0.0, wall_z - gap)
+	toilet.rotation.y = PI
+	toilet.scale = Vector3(scale, scale, scale)
+	add_child(toilet)
+	var bay0 := 30.05
+	var bay1 := 31.15
+	var front_z := wall_z - (gap + 0.369 * scale + 0.42)
+	_stall_side(bay0, wall_z, front_z)
+	_stall_side(bay1, wall_z, front_z)
+	var door_w := 0.72
+	var flank := (bay1 - bay0 - door_w) * 0.5
+	_stall_fill(bay0 + flank * 0.5, front_z, flank)
+	_stall_fill(bay1 - flank * 0.5, front_z, flank)
+	_stall_door(Vector3(bay1 - flank, 0.0, front_z), door_w)
+	var sink := SINK.instantiate() as Node3D
+	sink.name = "RestroomSink"
+	# South wall. Local +Z faces into the room, the same way Floor 3 hangs a sink.
+	sink.position = Vector3(29.30, 0.0, 44.40)
+	sink.rotation.y = 0.0
+	add_child(sink)
+	_mirror(Vector3(29.30, 1.55, 44.12))
+	_wc_signs()
+
+
+## Same three plates as Floor 3, on the break-room side of the restroom door.
+func _wc_signs() -> void:
+	var corridor := Vector3(-1.0, 0.0, 0.0)
+	var yaw := atan2(corridor.x, corridor.z)
+	var tokens: Array[String] = ["DEFICIENTE", "MULHER", "HOMEM"]
+	var alongs: Array[float] = [0.28, 0.72, 1.16]
+	for i in tokens.size():
+		var at := Vector3(28.1, 1.55, 44.0 + alongs[i]) + corridor * 0.24
+		_wc_plate(at, yaw, tokens[i])
+
+
+func _wc_plate(at: Vector3, yaw: float, token: String) -> void:
+	var mount := Node3D.new()
+	mount.name = "WcSymbol"
+	mount.position = at
+	mount.rotation.y = yaw
+	add_child(mount)
+	var sign := BATHROOM_SIGN.instantiate() as Node3D
+	mount.add_child(sign)
+	var plate := _find_plate(sign, token)
+	if plate == null:
+		mount.queue_free()
+		return
+	_keep_plate(sign, plate)
+	_cull_sign_back(plate)
+	sign.rotation.x = PI * 0.5
+	sign.scale = Vector3(1.35, 1.35, 1.35)
+	sign.position = -mount.to_local(plate.global_position)
+
+
+func _find_plate(root: Node, token: String) -> MeshInstance3D:
+	var pending: Array[Node] = [root]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		if node is MeshInstance3D and str(node.name).to_upper().contains(token):
+			return node as MeshInstance3D
+		for child in node.get_children():
+			pending.append(child)
+	return null
+
+
+func _keep_plate(root: Node, plate: MeshInstance3D) -> void:
+	var pending: Array[Node] = [root]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		if node is MeshInstance3D and node != plate:
+			node.visible = false
+		for child in node.get_children():
+			pending.append(child)
+
+
+func _cull_sign_back(plate: MeshInstance3D) -> void:
+	var source := plate.mesh
+	if source == null:
+		return
+	var cleaned := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var tool := MeshDataTool.new()
+		if tool.create_from_surface(source, surface) != OK:
+			continue
+		var builder := SurfaceTool.new()
+		builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var format: int = source.surface_get_format(surface)
+		var has_uv := (format & Mesh.ARRAY_FORMAT_TEX_UV) != 0
+		var has_uv2 := (format & Mesh.ARRAY_FORMAT_TEX_UV2) != 0
+		var has_tangent := (format & Mesh.ARRAY_FORMAT_TANGENT) != 0
+		var has_color := (format & Mesh.ARRAY_FORMAT_COLOR) != 0
+		for face in tool.get_face_count():
+			if tool.get_face_normal(face).z < 0.5:
+				continue
+			for corner in 3:
+				var idx := tool.get_face_vertex(face, corner)
+				builder.set_normal(tool.get_vertex_normal(idx))
+				if has_uv:
+					builder.set_uv(tool.get_vertex_uv(idx))
+				if has_uv2:
+					builder.set_uv2(tool.get_vertex_uv2(idx))
+				if has_tangent:
+					builder.set_tangent(tool.get_vertex_tangent(idx))
+				if has_color:
+					builder.set_color(tool.get_vertex_color(idx))
+				builder.add_vertex(tool.get_vertex(idx))
+		var material := plate.get_active_material(surface)
+		if material is BaseMaterial3D:
+			var front := material.duplicate() as BaseMaterial3D
+			front.cull_mode = BaseMaterial3D.CULL_BACK
+			builder.set_material(front)
+		elif material != null:
+			builder.set_material(material)
+		builder.commit(cleaned)
+	plate.mesh = cleaned
+
+
+func _stall_paint() -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.86, 0.87, 0.86)
+	paint.roughness = 0.55
+	return paint
+
+
+func _stall_side(x: float, z0: float, z1: float) -> void:
+	_wall_box(Vector3(x, 1.06, (z0 + z1) * 0.5), Vector3(0.04, 1.92, absf(z1 - z0)), _stall_paint())
+
+
+func _stall_fill(x: float, z: float, width: float) -> void:
+	if width < 0.04:
+		return
+	_wall_box(Vector3(x, 1.02, z), Vector3(width, 1.80, 0.04), _stall_paint())
+
+
+func _stall_door(hinge: Vector3, width: float) -> void:
+	var body := AnimatableBody3D.new()
+	body.name = "StallDoor"
+	body.position = hinge
+	body.rotation.y = PI
+	body.sync_to_physics = true
+	body.set_script(STALL_DOOR)
+	body.set("open_angle_degrees", -85.0)
+	body.set("duration", 0.4)
+	add_child(body)
+	var height := 1.80
+	var thick := 0.04
+	var mesh_node := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(width, height, thick)
+	mesh_node.mesh = box
+	mesh_node.position = Vector3(width * 0.5, 0.12 + height * 0.5, 0.0)
+	mesh_node.material_override = _stall_paint()
+	body.add_child(mesh_node)
+	var shape := CollisionShape3D.new()
+	var collision := BoxShape3D.new()
+	collision.size = box.size
+	shape.shape = collision
+	shape.position = mesh_node.position
+	body.add_child(shape)
+	DoorKnob.attach(body, Vector3(width - 0.09, 0.98, thick * 0.5), false, 0.11)
+
+
+func _mirror(at: Vector3) -> void:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.46, 0.62, 0.015)
+	mesh.mesh = box
+	mesh.position = at
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.55, 0.62, 0.66)
+	glass.metallic = 0.65
+	glass.roughness = 0.08
+	mesh.material_override = glass
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
 
 
 func _furnish() -> void:
@@ -545,13 +995,14 @@ func _furnish() -> void:
 	_prop(TABLE, Vector3(28.0, 0.0, 42.0), PI * 0.5, "ConferenceTable")
 	_prop(CHAIR, Vector3(26.6, 0.0, 42.0), -PI * 0.5, "")
 	_prop(CHAIR, Vector3(29.4, 0.0, 42.0), PI * 0.5, "")
-	_prop(TABLE, Vector3(26.6, 0.0, 6.2), 0.0, "ReceptionDesk")
-	_prop(CHAIR, Vector3(26.6, 0.0, 5.35), 0.0, "")
+	# Clear of the east door. That leaf opens into the copy room.
+	_prop(TABLE, Vector3(26.3, 0.0, 6.2), 0.0, "ReceptionDesk")
+	_prop(CHAIR, Vector3(26.3, 0.0, 5.35), 0.0, "")
 	_prop(PLANT, Vector3(27.4, 0.0, 7.35), 0.2, "")
 	_prop(COPIER, Vector3(29.15, 0.0, 5.35), PI * 0.5, "")
-	_prop(FRIDGE, Vector3(26.8, 0.0, 46.6), 0.0, "")
-	_prop(TOILET_MODEL, Vector3(30.5, 0.0, 46.2), -PI * 0.5, "")
-	_prop(SINK, Vector3(30.6, 0.0, 44.6), -PI * 0.5, "")
+	# North wall of the break room, clear of both door swings.
+	_prop(FRIDGE, Vector3(25.9, 0.0, 47.52), PI, "BreakFridge")
+	_restroom()
 	_prop(RACK, Vector3(0.85, 0.0, 17.2), PI * 0.5, "MechanicalBay")
 	_prop(RACK, Vector3(0.85, 0.0, 18.8), PI * 0.5, "")
 	_prop(RACK, Vector3(0.85, 0.0, 37.4), PI * 0.5, "")
@@ -566,8 +1017,9 @@ func _furnish() -> void:
 	_prop(CABINET, Vector3(0.85, 0.0, 34.6), PI * 0.5, "")
 	_prop(LADDER, Vector3(2.5, 0.0, 34.7), 0.4, "")
 	_prop(BIN, Vector3(6.4, 0.0, 13.4), 0.2, "")
-	_prop(TABLE, Vector3(1.55, 0.0, 30.45), 0.0, "NightDesk")
-	_prop(CHAIR, Vector3(1.55, 0.0, 29.45), 0.0, "")
+	# South wall. The north door used to swing through the old desk.
+	_prop(TABLE, Vector3(1.74, 0.0, 28.73), PI, "NightDesk")
+	_prop(CHAIR, Vector3(1.74, 0.0, 29.58), PI, "")
 	_prop(EXTINGUISHER, Vector3(24.6, 0.0, 48.6), 0.0, "")
 	_prop(EXTINGUISHER, Vector3(26.5, 0.0, 54.4), 0.2, "")
 	_prop(CABINET, Vector3(9.2, 0.0, 53.2), PI, "")
@@ -708,6 +1160,13 @@ func _shaft_cell(cell: Vector2i) -> bool:
 	return _cells.has(cell) and _shaft_room(str(_rooms[cell]))
 
 
+func _between(cell: Vector2i, edge: String, left: String, right: String) -> bool:
+	var other := cell + _delta(edge)
+	var here := str(_rooms.get(cell, ""))
+	var there := str(_rooms.get(other, ""))
+	return (here == left and there == right) or (here == right and there == left)
+
+
 func _stair_entrance(a: Vector2i, b: Vector2i) -> bool:
 	if not _cells.has(a) or not _cells.has(b):
 		return false
@@ -755,76 +1214,49 @@ func _car_beside(cell: Vector2i, edge: String) -> Vector2i:
 	return cell
 
 
-func _ramp(node_name: String, x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, paint: Material, tail: float = 0.0) -> void:
+## Invisible climb. z0/y0 is the low end. The high end may be toward -Z.
+## Both ends are pulled under so the capsule does not meet a vertical riser.
+func _ramp(node_name: String, x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, tail: float = 0.0) -> void:
 	var body := StaticBody3D.new()
 	body.name = node_name
+	body.add_to_group(&"concrete")
 	var shape := ConvexPolygonShape3D.new()
 	var pts := PackedVector3Array()
-	# The underside is inset so neither end of the flight presents a riser to the capsule.
 	var drop := 0.45
 	var inset := 0.4
-	var end_z := z1 + tail
+	var direction := signf(z1 - z0)
+	var end_z := z1 + direction * tail
 	for x in [x0, x1]:
 		pts.append(Vector3(x, y0, z0))
-		pts.append(Vector3(x, y0 - drop, z0 + inset))
+		pts.append(Vector3(x, y0 - drop, z0 + direction * inset))
 		pts.append(Vector3(x, y1, z1))
 		pts.append(Vector3(x, y1, end_z))
-		pts.append(Vector3(x, y1 - drop, end_z - inset))
+		pts.append(Vector3(x, y1 - drop, end_z - direction * inset))
 	shape.points = pts
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	body.add_child(collision)
 	add_child(body)
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var a := Vector3(x0, y0, z0)
-	var b := Vector3(x1, y0, z0)
-	var c := Vector3(x1, y1, z1)
-	var d := Vector3(x0, y1, z1)
-	tool.add_vertex(a)
-	tool.add_vertex(b)
-	tool.add_vertex(c)
-	tool.add_vertex(a)
-	tool.add_vertex(c)
-	tool.add_vertex(d)
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = tool.commit()
-	mesh.material_override = paint
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mesh)
 
 
-func _steps(x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, paint: Material) -> void:
-	var count := 8
-	for i in count:
-		var t := (float(i) + 0.5) / float(count)
-		var z := lerpf(z0, z1, t)
-		var y := lerpf(y0, y1, t)
-		_visual(Vector3((x0 + x1) * 0.5, y, z), Vector3(x1 - x0 - 0.08, 0.035, 0.22), paint)
-
-
-func _slab(x0: float, x1: float, z0: float, z1: float, top: float, paint: Material) -> void:
-	_wall_box(Vector3((x0 + x1) * 0.5, top - 0.08, (z0 + z1) * 0.5), Vector3(x1 - x0, 0.12, z1 - z0), paint)
-
-
-## Flat tread whose near edge slopes back under the flight, so the capsule does not hit a riser.
-func _flat(node_name: String, x0: float, x1: float, z0: float, z1: float, top: float, paint: Material) -> void:
+## Landing. direction is +1 when the player arrives walking north, -1 when walking south.
+func _flat(node_name: String, x0: float, x1: float, z_near: float, z_far: float, top: float, direction: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = node_name
+	body.add_to_group(&"concrete")
 	var shape := ConvexPolygonShape3D.new()
 	var pts := PackedVector3Array()
-	var inset := 0.34
+	var inset := 0.34 * direction
 	for x in [x0, x1]:
-		pts.append(Vector3(x, top, z0))
-		pts.append(Vector3(x, top - 0.4, z0 + inset))
-		pts.append(Vector3(x, top, z1))
-		pts.append(Vector3(x, top - 0.4, z1))
+		pts.append(Vector3(x, top, z_near))
+		pts.append(Vector3(x, top - 0.4, z_near + inset))
+		pts.append(Vector3(x, top, z_far))
+		pts.append(Vector3(x, top - 0.4, z_far))
 	shape.points = pts
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	body.add_child(collision)
 	add_child(body)
-	_visual(Vector3((x0 + x1) * 0.5, top - 0.02, (z0 + z1) * 0.5), Vector3(x1 - x0, 0.04, z1 - z0), paint)
 
 
 func _rail(x: float, z0: float, z1: float, y0: float, y1: float, paint: Material) -> void:

@@ -169,6 +169,8 @@ The floor has 55 rooms on 95 cells. All 55 are reachable from the down lobby. Se
 
 `F05_DOWN` still returns to Floor 4 at the existing `FromF05` marker after the eight-wire repair. `F05_UP` keeps its id and sets `hold_out_of_service`. The north cabinet does not open the wire UI. A save that already activated `F05_UP` still leaves that car red and unmoving.
 
+The stair was rebuilt on 15 Dec 2026 as an enclosed switchback. Twenty risers of 0.17 m, treads of 0.29 m, landings at 1.70 m and 3.40 m. A windowed capsule climbed to the upper door and walked back to the lobby. The lowest measured headroom on that path was 2.50 m. Frames are in `docs/screenshots/phase4b/stairwell_fix/`. A person has not yet walked it with the mouse.
+
 The S5 card hangs on the facilities hook in the maintenance office. Taking it writes `f05_stair_key`. The stair then writes `f05_stair_unlocked` and stays unlocked. A failed save leaves the card in place. New Game clears both flags. The upper door never changes `current_floor` and never marks the game complete. Floor 6 is not built.
 
 Three story ids were added: `f05_car_tag`, `f05_facilities_log`, `f05_stair_plate`. The catalog is 44. The nineteen Floor 4 bodies and the twenty-two Floor 3 bodies are unchanged.

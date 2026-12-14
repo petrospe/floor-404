@@ -114,7 +114,7 @@ Three entries, added in Phase 4B. They are the only new Floor 5 text. More notes
 | Id | Center | Text |
 |---|---|---|
 | `f05_car_tag` | `(24.39, 1.50, 51.89)`, beige wall east of car 5-up | CAR 5-UP OUT OF SERVICE. Do not reseat the board. Stair S5. Key on the facilities hook, night desk. |
-| `f05_facilities_log` | `(1.52, 0.90, 30.02)`, night desk | INSPECTION 5-UP. 12 MAR — car held. 14 MAR — car released. The dates do not agree. S5 card is on the hook by the door. |
+| `f05_facilities_log` | `(1.32, 0.82, 28.69)`, flat on the night desk | INSPECTION 5-UP. 12 MAR — car held. 14 MAR — car released. The dates do not agree. S5 card is on the hook by the door. |
 | `f05_stair_plate` | `(0.22, 1.46, 50.45)`, west of the locked stair door | S5. Facilities holds the card. |
 
 Local +Z on each plate faces the reader. Rendered views are in `docs/screenshots/phase4b/`. The draft line `Don't trust the floor numbers.` in the table above is still only an example. It is not one of these three.

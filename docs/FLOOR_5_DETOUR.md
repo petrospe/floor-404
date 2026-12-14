@@ -20,9 +20,9 @@ Service rooms and the service hall use the concrete tile. Corporate rooms, the c
 
 `F05_UP` and `F05_UP_PANEL` are kept. The up car sets `hold_out_of_service` on `ElevatorPanel`. The default of that export is false, so other floors are unchanged. The north cabinet is `condemned_panel.gd`. It beeps and does not open the wire UI or call `complete_panel`. An old save that already lists `F05_UP` still loads. The lamp stays red and the button does not travel.
 
-The S5 card is a small box on a hook in the maintenance office at `(3.48, 1.28, 28.62)`, local +Z facing into the room, letters `S5` on that face. E takes it only after `f05_stair_key` is written. A failed write leaves the card on the hook. There is no inventory screen. The beep is the existing one.
+The S5 card is a small box on a hook on the east wall of the maintenance office, beside the door, at `(3.88, 1.36, 31.15)`, local +Z facing into the room, letters `S5` on that face. E takes it only after `f05_stair_key` is written. A failed write leaves the card on the hook. There is no inventory screen. The beep is the existing one.
 
-The stair door stays open once `f05_stair_unlocked` is written. New Game clears both flags. A save that has the unlock without the key is given the key on load. The upper door beeps and never calls `FloorTransition.go_to`. The climb is two ramps under 30 degrees, a mid landing at 1.62 m, and an upper landing at 3.22 m. Visual treads have no collision. A headless capsule climbed to the landing and walked back out.
+The stair door stays open once `f05_stair_unlocked` is written. New Game clears both flags. A save that has the unlock without the key is given the key on load. The upper door beeps and never calls `FloorTransition.go_to`. The climb is a switchback: ten risers of 0.17 m on each flight, treads of 0.29 m, a mid landing at 1.70 m, and an upper landing at 3.40 m. Closed concrete risers are visual. An invisible ramp carries the capsule. The upper door reads FLOOR 6 and ACCESS RESTRICTED.
 
 Save version stays 1. Optional `world_flags` holds only `f05_stair_key` and `f05_stair_unlocked`. Missing or unknown flags are ignored. The three new story ids are `f05_car_tag`, `f05_facilities_log`, and `f05_stair_plate`. The catalog is 44 entries. Further Floor 5 notes wait for Phase 4C.
 
@@ -123,7 +123,7 @@ The card is a small box and a label reading `S5`, hung in that office. `maintena
 
 `stair_door.gd` uses the existing door frame. It does not use `Door.required_key`, because the player has no key list. Locked use plays the existing beep. Unlocked use plays the door and sets the second flag.
 
-The sealed upper door is the same kind of plate with no flag. Its text can be the world label "FLOOR 6 — SHAFT NOT IN SERVICE." It must not call `FloorTransition.go_to`.
+The sealed upper door is a steel leaf in a frame, with a push bar. The plates read FLOOR 6 and ACCESS RESTRICTED. It must not call `FloorTransition.go_to`.
 
 When a Floor 6 scene exists, that door is the place that may call `go_to("F06", "FromStair")`, and only when `scene_path("F06")` is non-empty. The stair is not a third elevator. The registry rule is still two elevators on Floor 5.
 
