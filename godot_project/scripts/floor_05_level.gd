@@ -597,6 +597,10 @@ func _build_stair() -> void:
 	_fixture(Vector3(0.95, 5.9, 53.35), 1.25)
 	_fixture(Vector3(2.0, 5.9, 57.45), 1.35)
 	_fixture(Vector3(2.96, 5.9, 53.15), 1.15)
+	# Return the wall to the recessed frame and the underside of the upper landing.
+	_visual(Vector3(2.96, 4.565, 52.245), Vector3(1.59, 2.67, 0.27), wall)
+	# Steel stop behind the leaf covers the reveal between leaf and jambs.
+	_visual(Vector3(2.96, 4.44, 52.39), Vector3(1.08, 2.08, 0.02), frame_steel)
 	_fire_door(door_steel, frame_steel, steel)
 
 

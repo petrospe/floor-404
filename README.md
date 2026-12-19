@@ -4,7 +4,7 @@
 
 The older subtitle "The Null Pointer" is a retired working title. A luminous Ground Floor ending is also retired. The ending is intentionally undecided. Narrative direction lives in `docs/`. Panel, elevator, and save behavior that is already in the scenes stays as implemented until a change is explicitly approved.
 
-> **Current build:** New Game starts on Floor 4. Floors 3 and 5 have scenes. An eight-wire panel repairs one elevator and autosaves. Continue returns to the floor that was open when the game last closed. Floor 4 also has ten readable story entries. Floors 1, 2, 6–15, the basements, and any finale are not built. Floor 4 still pairs its two shafts for the door-present lamp. The cabin button itself loads the destination floor after that elevator's panel is repaired.
+> **Phase 4B** starts on Floor 4. The 44 readable entries include 22 on Floor 3, 19 on Floor 4 and three on Floor 5. Each working eight-wire board repairs one elevator and autosaves. Floor 5's up car remains out of service. The S5 card unlocks the switchback stair to a sealed fire door. Only Floors 3, 4 and 5 have playable scenes.
 
 ## Documentation map — read before implementing
 
@@ -140,13 +140,31 @@ Existing Blendkit props described in the original project include office and woo
 
 - New Game clears progression and starts on Floor 4.
 - Finishing an eight-wire panel activates its mapped elevator and writes the save.
-- Continue starts on the floor of the most recently completed panel, at that floor's `ContinueSpawn` marker.
+- Continue uses the saved `current_floor` and its `ContinueSpawn` marker. Older saves can fall back to `last_activation_floor`.
+- Version 1 accepts optional `world_flags` for the S5 card and stair unlock. Legacy activation of the condemned up car cannot restore service.
 - Wrong wires leave earlier correct seats in place while the board is open. Esc discards an unfinished board. Partial wires are not written.
 - Reading a story entry appends its id to `discovered_entries` and writes the same save. That write does not change the Continue floor, repaired panels, or an open puzzle board.
 - A save from before `discovered_entries` existed still loads. Unknown story ids are ignored.
 - Reading the same entry again does not store a second copy.
 
 The registry still describes a Basement 2 master panel and a ground-floor trip. Those scenes are not built, and the old white-light ending is not the current narrative plan.
+
+## Regression tests on Windows
+
+Use an imported Godot 4.7.2 checkout. From the repository root, run the first command for headless checks or the second for the same suite with six windowed screenshots.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File godot_project/tests/run.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File godot_project/tests/run.ps1 -Capture -TimeoutSeconds 300
+```
+
+The launcher defaults to the local Godot installation. Pass `-Godot 'C:\path\to\Godot.exe'` for another location. Use the engine executable directly so the timeout controls the engine process. The default limit is 180 seconds, with a 45-second transition watchdog and a 3,000-frame cap.
+
+Run through the launcher. It redirects child-process `APPDATA` to a new temporary directory and compares live save SHA-256 digests before and after. The test scene refuses to write unless Godot resolves the expected isolated path and no save exists there. Failed runs leave their temporary logs for diagnosis. A successful run prints `REGRESSION PASS` and exits with code zero.
+
+`-Capture` replaces the six PNGs in [final_acceptance](docs/screenshots/phase4b/final_acceptance/). Both modes use dummy audio. The tests drive the player capsule and call interaction methods directly. Manual input, discoverability and listening still need playtesting.
+
+Extend [regression.gd](godot_project/tests/regression.gd) with floor-specific checks. Keep transition observers outside the departing scene. Update the catalog baseline only when new entries are approved.
 
 ## What to build next
 

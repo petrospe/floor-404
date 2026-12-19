@@ -37,6 +37,7 @@ static func _dress(parent: Node3D, center: Vector3, forward: Vector3, side: Vect
 			var tone: Material = carpet_a if (ix + iz) % 2 == 0 else carpet_b
 			var offset := side * (-1.4 + float(ix) * 0.4) + forward * (-1.4 + float(iz) * 0.4)
 			_box(parent, center + offset + Vector3(0.0, 0.025, 0.0), side, forward, Vector3(0.38, 0.03, 0.38), tone)
+	_threshold(parent, center, side, forward)
 	# Side walls: brushed steel with one cream insert and a waist rail.
 	var sides: Array[float] = [-1.0, 1.0]
 	for sign in sides:
@@ -63,6 +64,24 @@ static func _dress(parent: Node3D, center: Vector3, forward: Vector3, side: Vect
 		lamp.omni_range = 3.2
 		lamp.shadow_enabled = false
 		parent.add_child(lamp)
+
+
+## The tiles end at 1.59 m and the sliding leaves run at 2 m.
+## Recess the dark joint between the two sills. Keep the existing floor collider.
+static func _threshold(parent: Node3D, center: Vector3, side: Vector3, forward: Vector3) -> void:
+	var steel := _mat(Color(0.58, 0.59, 0.60), 0.44, 0.55)
+	var shadow := _mat(Color(0.018, 0.019, 0.022), 1.0, 0.0)
+	const GAP := 0.035
+	const JOINT := 1.88
+	const WIDTH := 1.68
+	_box(parent, center + forward * JOINT + Vector3.UP * 0.004, side, forward, Vector3(WIDTH, 0.008, GAP), shadow)
+	for span: Vector2 in [Vector2(1.59, JOINT - GAP / 2), Vector2(JOINT + GAP / 2, 2.08)]:
+		var depth := span.y - span.x
+		var at := center + forward * (span.x + depth * 0.5)
+		_box(parent, at + Vector3.UP * 0.009, side, forward, Vector3(WIDTH, 0.018, depth), steel)
+	# Shallow guide slots below the sliding leaves.
+	for z: float in [1.98, 2.02]:
+		_box(parent, center + forward * z + Vector3.UP * 0.0185, side, forward, Vector3(WIDTH, 0.001, 0.009), shadow)
 
 
 static func _panel(lit_floor: int) -> Array:

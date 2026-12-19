@@ -181,5 +181,26 @@ Headless check, Godot 4.7.2: 0 failures. The player capsule climbed to y 3.22 an
 
 Rendered frames are in `docs/screenshots/phase4b/`. A person has not yet walked the floor with the mouse, listened to the mix, or ridden the down car in a window. A headless call into `FloorTransition.go_to` from the test harness did not return, so that ride was not repeated there. The registry still sends `F05_DOWN` to Floor 4 at `FromF05` and `F04_UP` to Floor 5 at `FromF04`.
 
+## Phase 4B technical acceptance — 19 Dec 2026
+
+Godot 4.7.2 passed 61 headless checks and 67 windowed checks with zero failed assertions. See the [Windows regression instructions](../README.md#regression-tests-on-windows). The tests used a fresh temporary user directory for each run. The live save SHA-256 matched before and after. No production scripts, story IDs or schema fields changed.
+
+- Loaded Floors 3, 4 and 5, checked their arrival markers for built routes, and verified the 22 / 19 / 3 story catalog counts. Floor 5's builder reported 55 of 55 rooms connected. This graph treats doors as passable. A capsule settled safely at both Floor 5 spawn points.
+- Eye-height rays reached the three clues and the card. The stair stayed locked until pickup. Both flags survived disk reload, and the card stayed hidden and the stair open on return. A version 1 save without flags or current floor retained its old up-car activation while the car stayed red and unavailable.
+- The player capsule crossed the entrance, climbed both flights, turned on the intermediate landing and returned to the vestibule. Lateral collision probes met the guards on both flights and at the top. The upper door blocked the capsule and left the scene, progression and saved bytes unchanged.
+- The down board kept a correct wire after a wrong attempt. All eight correct sockets activated the car and persisted. Both cabin calls worked in sequence, arriving at Floor 4's `FromF05` then Floor 5's `FromF04`. The test activated the Floor 4 return panel through GameState. Floor audio ownership changed and released, and the shared music player survived.
+- The earlier missing return is reproducible with a caller attached to the departing scene. Scene replacement frees that caller before the final fade finishes. A persistent observer saw the transition finish and input resume in both modes. The original harness is unavailable for direct comparison. No transition change was needed.
+- Reviewed [six player-camera captures](screenshots/phase4b/final_acceptance/) at 1280 × 720 using Direct3D 12 Forward+. The lower flight is dim. The stair and fire-door signs face the player, with small restriction text legible up close.
+
+Some runs reported 12 ObjectDB instances at shutdown. Verbose reruns did not consistently reproduce this, so the cause remains open. The sandbox also denied Windows root certificate store access. The launcher tolerates that specific startup diagnostic for these offline tests.
+
+## Elevator thresholds — 19 Dec 2026
+
+The shared cabin now has two metal sills with a 35 mm recessed joint and two door guides. Walking collision is unchanged. All 61 headless checks passed. A windowed test opened all six elevators on Floors 3–5 and drove the player capsule across each threshold. [Eye-height views](screenshots/phase4b/thresholds/) show both cars per floor. The live save hash stayed unchanged. Godot reported seven texture RIDs and two ObjectDB instances at shutdown.
+
+## S5 upper fire door — 19 Dec 2026
+
+Closed the 19 cm gap behind the frame with a wall return and steel stop. [Views from below and the landing](screenshots/phase4b/door_frame/) checked in Godot. All 61 headless checks passed and the live save hash matched. Room layout, collision and sealed-door behavior are unchanged.
+
 ## Suggested next task
-Phase 4B is built. Do not start Phase 4C, Floor 5 environmental storytelling, until that pass is approved. Do not build Floor 6. The open playtest is a windowed walk of the new floor: the card, the stair, both elevators, and the three notes.
+Human acceptance remains open. Check navigation and clue discovery with mouse and keyboard, use E, try both elevators and listen to the mix. Automated movement sampled the stair route, not every furnished room or every guard segment. Phase 4C requires separate approval. Floor 6 remains unbuilt.
