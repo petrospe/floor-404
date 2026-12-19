@@ -226,7 +226,9 @@ Centered the status lamp on the wall at 2.10 m, matching Floor 4. Verified the c
 
 Five of six desks have pencil cups and three have books. The facilities log desk stays clear. One meeting table also has both props. Each of four shelving units carries three stacks. A placement probe checked all four footprint corners of all 22 new objects against the supporting meshes and checked separation from other props and the log. Reviewed [rendered examples](screenshots/phase4b/furnishing/). All 70 regression checks passed. Live save hash unchanged.
 
-## Floor 5 plan
+## Floor plans
+
+[Floor 3](../floor_03_layout.png), [Floor 4](../floor_plan.png) and [Floor 5](../floor_05_layout.png) use the player's view facing project north (+Z). Increasing X runs left. Earlier versions showed +X on the right, reversing the player's left and right. Each square spans 4 m. Floor 3 office numbers are map references only.
 
 [Floor 5 layout](../floor_05_layout.png) maps the 95 cells and 72 room doors defined in `floor_05_level.gd`. North is +Z. Door symbols mark openings only. The stairwell is schematic.
 
