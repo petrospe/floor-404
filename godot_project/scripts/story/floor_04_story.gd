@@ -141,7 +141,7 @@ static func _disappearance(level: Node3D, host: Node3D) -> void:
 		_nudge_away(level, table.global_position, 1.8)
 	# Far rooms. Each is a different wing, and none replaces the badge log or the server rack.
 	_terminal(level, "f04_internal_chat", Vector2(-8.0, 151.05))
-	_terminal(level, "f04_security_exits", Vector2(-22.0, 80.91))
+	_terminal(level, "f04_security_exits", Vector2(-14.0, 80.91))
 	_terminal(level, "f04_interrupted_log", Vector2(21.9, 97.88))
 	var held := _anchored(level, Vector3(22.0, 0.0, 98.0))
 	if held != null:

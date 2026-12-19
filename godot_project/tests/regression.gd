@@ -42,7 +42,7 @@ func run() -> void:
 	await floor_five()
 	await solve_panel()
 	await travel("F04", "FromF05", "F05_DOWN")
-	await open_room_doors()
+	await check_furnished_routes()
 	check_doorways()
 	check(GameState.complete_panel("F04_UP_PANEL"), "activate return car")
 	await travel("F05", "FromF04", "F04_UP")
@@ -111,9 +111,29 @@ func travel(id: String, marker: String, car := "") -> void:
 	check(not player.is_input_suspended() and FloorTransition.pending_marker.is_empty() and player.position.distance_to(level.find_child(marker, true, false).global_position) < 0.15, id + " arrival " + marker)
 	check(level.find_child("ContinueSpawn", true, false) != null, id + " ContinueSpawn")
 	check_furniture(id)
+	if id in ["F03", "F04"]:
+		check_board_ink(id)
 	for route in FloorRegistry._elevators.values():
 		if route.destination == id and FloorRegistry.scene_path(route.source) != "":
 			check(level.find_child(route.arrival, true, false) != null, id + " " + route.arrival)
+
+func check_board_ink(id: String) -> void:
+	var count := 0
+	var invalid := []
+	for board in level.find_children("*", "Node3D", true, false):
+		if board.scene_file_path != "res://scenes/modular/glass_board.tscn":
+			continue
+		count += 1
+		var glass := board.find_child("White Board_001", true, false) as MeshInstance3D
+		var ink := board.find_child("White Board_002", true, false) as MeshInstance3D
+		if glass == null or ink == null:
+			invalid.append(board.global_position)
+			continue
+		var gap := ink.position.y + ink.get_aabb().position.y - glass.position.y - glass.get_aabb().end.y
+		if gap < 0.0009 or gap > 0.0011:
+			invalid.append(board.global_position)
+	check(count > 0 and invalid.is_empty(), "%s ink clearance on %d boards, invalid %s" % [id, count, invalid])
+
 
 func capsule_query() -> PhysicsShapeQueryParameters3D:
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -173,7 +193,7 @@ func check_doorways() -> void:
 			if not space.intersect_shape(query, 1).is_empty() or space.cast_motion(query)[0] < 1.0:
 				blocked.append([start, end])
 				break
-	var expected := {"F03":152, "F04":77, "F05":72}
+	var expected := {"F03":152, "F04":108, "F05":72}
 	check(tested == expected[id] and locked == int(id == "F04") and blocked.is_empty(),
 		"%s doorways tested: %d, locked: %d, blocked: %s" % [id, tested, locked, blocked])
 
@@ -191,16 +211,28 @@ func check_furnished_routes() -> void:
 	await open_room_doors()
 	var space := player.get_world_3d().direct_space_state
 	var query := capsule_query()
-	var rooms: Dictionary = level._rooms
+	var floor_id: String = GameState.current_floor
+	var rooms := {}
+	var marker := "FromF04"
+	var target_ids := ["f05_car_tag", "f05_facilities_log", "f05_stair_plate", "S5Card"]
+	if floor_id == "F04":
+		marker = "FromF05"
+		target_ids = ["f04_security_exits", "f04_server_log"]
+		# Require a reachable sample in each floor-level tile except lifts and raised landings.
+		for tile in level._cells:
+			if tile not in [Vector2i(6, 2), Vector2i(-6, 50), Vector2i(0, 18), Vector2i(5, 42)]:
+				rooms[tile] = str(tile)
+	else:
+		rooms = level._rooms
 	var missing := {}
 	for room in rooms.values():
 		if not room.ends_with("car") and room not in ["stair_well", "upper_landing"]:
 			missing[room] = true
 	const STEP := 0.2
-	var arrival: Vector3 = level.get_node("FromF04").global_position
+	var arrival: Vector3 = level.find_child(marker, true, false).global_position
 	var start := Vector2i(roundi(arrival.x / STEP), roundi(arrival.z / STEP))
 	var targets := {}
-	for id in ["f05_car_tag", "f05_facilities_log", "f05_stair_plate", "S5Card"]:
+	for id in target_ids:
 		targets[id] = level.find_child(id, true, false)
 	var queue: Array[Vector2i] = [start]
 	var visited := {start: true}
@@ -217,7 +249,7 @@ func check_furnished_routes() -> void:
 		var eye := Vector3(at.x, Player.EYE_HEIGHT, at.z)
 		for id in targets.keys():
 			var target: Node3D = targets[id]
-			if eye.distance_to(target.global_position) > player.interaction_distance:
+			if target == null or eye.distance_to(target.global_position) > player.interaction_distance:
 				continue
 			var ray := PhysicsRayQueryParameters3D.create(eye, target.global_position)
 			ray.exclude = query.exclude
@@ -228,8 +260,8 @@ func check_furnished_routes() -> void:
 			if not visited.has(neighbor):
 				visited[neighbor] = true
 				queue.append(neighbor)
-	check(missing.is_empty(), "F05 furnished rooms and halls, unreachable: " + str(missing.keys()))
-	check(targets.is_empty(), "F05 targets without reachable interaction point: " + str(targets.keys()))
+	check(missing.is_empty(), floor_id + " furnished rooms and halls, unreachable: " + str(missing.keys()))
+	check(targets.is_empty(), floor_id + " targets without reachable interaction point: " + str(targets.keys()))
 
 
 func floor_five() -> void:

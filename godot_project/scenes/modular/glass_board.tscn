@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://models/blendkit/glass_board.glb" id="1_board"]
+
+[node name="glass_board" instance=ExtResource("1_board")]
+
+; Local +Y faces the reader. Keep ink 1 mm above glass and below the fasteners.
+[node name="White Board_002" parent="Glass Writing Board (Wall Mount)" index="2"]
+position = Vector3(-0.00015, 0.206534, 0.00015)

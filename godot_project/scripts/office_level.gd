@@ -47,7 +47,7 @@ const BK_FOLDER := preload("res://models/blendkit/folder.glb")
 const BK_PANEL := preload("res://models/blendkit/panel.glb")
 const BK_PANEL_CABINET := preload("res://models/blendkit/panel_cabinet.glb")
 const BK_WALL_TV := preload("res://models/blendkit/wall_tv.glb")
-const BK_GLASS_BOARD := preload("res://models/blendkit/glass_board.glb")
+const BK_GLASS_BOARD := preload("res://scenes/modular/glass_board.tscn")
 const BK_WHITEBOARD := preload("res://models/blendkit/whiteboard.glb")
 const BK_NOTES := preload("res://models/blendkit/sticky_notes.glb")
 const BK_TOILET := preload("res://models/blendkit/toilet.glb")
@@ -176,6 +176,7 @@ func _define_rooms() -> void:
 
 
 func _mark_openings() -> void:
+	_mark_wing_links()
 	_mark_door(Vector2i(0, 5), "n")
 	_mark(Vector2i(0, 5), "e", "wall")
 	_mark(Vector2i(-1, 5), "e", "wall")
@@ -200,6 +201,48 @@ func _mark_openings() -> void:
 		_mark(Vector2i(-1, z), "w", "window")
 	_mark(Vector2i(-1, 11), "w", "window")
 	_mark(Vector2i(-1, 12), "w", "window")
+
+
+func _mark_wing_links() -> void:
+	# Partitions across the wings.
+	for cell in [
+		Vector2i(5, 56),
+		Vector2i(4, 56),
+		Vector2i(3, 56),
+		Vector2i(1, 56),
+		Vector2i(-1, 56),
+		Vector2i(-4, 56),
+		Vector2i(5, 43),
+		Vector2i(5, 38),
+		Vector2i(-4, 19),
+		Vector2i(2, 4),
+		Vector2i(4, 50),
+	]:
+		_mark_door(cell, "e")
+	# Links between successive room bands.
+	for cell in [
+		Vector2i(7, 55),
+		Vector2i(3, 55),
+		Vector2i(-2, 55),
+		Vector2i(-5, 55),
+		Vector2i(7, 43),
+		Vector2i(-5, 43),
+		Vector2i(7, 39),
+		Vector2i(7, 35),
+		Vector2i(-6, 35),
+		Vector2i(7, 31),
+		Vector2i(7, 27),
+		Vector2i(-6, 27),
+		Vector2i(-6, 23),
+		Vector2i(7, 19),
+		Vector2i(-6, 19),
+		Vector2i(7, 17),
+		Vector2i(7, 14),
+		Vector2i(7, 8),
+		Vector2i(4, 3),
+		Vector2i(3, 1),
+	]:
+		_mark_door(cell, "n")
 
 
 func _build_shell() -> void:
@@ -330,8 +373,26 @@ func _build_props() -> void:
 	_electrical_rooms()
 	_build_restrooms()
 	_place_towers()
+	_wing_archives()
 	OVERLAP.resolve(get_tree(), Callable(self, "_inside_wall"))
 	_clear_private_office_seating()
+
+
+func _wing_archives() -> void:
+	# Keep the middle of the two-door records room clear.
+	_metal_shelf(Vector3(21.1, 0, 224.4), 0.0)
+	_metal_shelf(Vector3(22.5, 0, 224.4), 0.0)
+	_ladder(Vector3(22.0, 0, 227.2))
+	_filing_cabinet(Vector3(20.6, 0, 227.5), PI)
+	# Long bays beside the stairs and the pantry.
+	for z in [148.4, 150.0, 151.6]:
+		_metal_shelf(Vector3(24.4, 0, z), PI * 0.5)
+	_ladder(Vector3(25.6, 0, 149.4))
+	_filing_cabinet(Vector3(24.55, 0, 157.0), PI * 0.5)
+	for z in [117.0, 118.6, 120.2]:
+		_metal_shelf(Vector3(-23.6, 0, z), PI * 0.5)
+	_ladder(Vector3(-22.2, 0, 119.5))
+	_filing_cabinet(Vector3(-23.45, 0, 122.0), PI * 0.5)
 
 
 func _break_room() -> void:
@@ -485,7 +546,7 @@ func _security_room() -> void:
 	screen_light.light_energy = 1.2
 	screen_light.omni_range = 4.5
 	_geometry.add_child(screen_light)
-	_exit_sign(Vector3(-14.0, 2.45, 71.7))
+	_exit_sign(Vector3(-14.0, 2.82, 71.9))
 
 
 func _stair() -> void:
@@ -1627,12 +1688,15 @@ func _office_chair(parent: Node3D, at: Vector3, yaw: float) -> void:
 
 func _server_room() -> void:
 	# Each Blendkit row is 2.31 m wide and 0.66 m deep, with the faces on local +Z.
-	# Five lines pack the west room. The door is the north-east wall, so that bay stays open.
+	# Move the first pair beside the east wall to open the south entrance.
 	var xs: Array[float] = [-23.511, -21.705, -21.037, -19.231, -18.563]
 	var yaws: Array[float] = [PI * 0.5, -PI * 0.5, PI * 0.5, -PI * 0.5, PI * 0.5]
 	var zs: Array[float] = [97.385, 100.025, 102.665]
 	for i in xs.size():
 		for j in zs.size():
+			if j == 0 and i in [1, 2]:
+				_bk(BK_RACK, _geometry, Vector3(-16.55, 0, 98.0 + (i - 1) * 2.64), -PI * 0.5)
+				continue
 			_bk(BK_RACK, _geometry, Vector3(xs[i], 0.0, zs[j]), yaws[i])
 		if i < 2:
 			_bk(BK_RACK, _geometry, Vector3(xs[i], 0.0, 105.12), yaws[i])
@@ -2403,6 +2467,9 @@ func _workplace_pose(cell: Vector2i) -> Dictionary:
 	var yaw := _workplace_yaw(entry)
 	var at := Vector3(float(cell.x) * CELL + 2.0, 0.0, float(cell.y) * CELL + 2.0)
 	at += _edge_dir(_opposite(entry)) * 0.35
+	if cell == Vector2i(5, 43):
+		at.x = 21.1
+		yaw = PI * 0.5
 	return {"at": at, "yaw": yaw, "foot": _workplace_foot(at, yaw)}
 
 
@@ -2514,6 +2581,10 @@ func _is_solid_edge(kind: String) -> bool:
 
 
 func _furnish_room(room: Array, variant: int) -> void:
+	if room.has(Vector2i(5, 56)):
+		# The eight seats now fit in the larger south office.
+		_small_conference(Vector3(18, 0, 5))
+		return
 	var cell := _anchor_cell(room)
 	var pos := _anchor_pos(cell)
 	if variant == 6:
@@ -3379,14 +3450,19 @@ func _conference_eight(at: Vector3, west_chair_offset := 0.0) -> void:
 		spot.z -= 0.45
 	elif _is_solid_edge(_kind_on(cell, "s")) and _kind_on(cell, "n") == "none":
 		spot.z += 0.45
+	# In the narrow end bays leave a side aisle past the long seating rows.
+	var narrow := cell in [Vector2i(5, 14), Vector2i(5, 36)]
+	if narrow:
+		spot.x += 0.45
 	_conference_table(spot)
 	# Grey top from the reference photo, centred on spot. Chairs that meet a wall are dropped.
 	var alongs: Array[float] = [-0.9, 0.0, 0.9]
 	for along in alongs:
 		_seat_photo(spot, "n", along)
 		_seat_photo(spot, "s", along)
-	_seat_photo(spot, "e", 0.0)
-	_seat_photo(spot, "w", west_chair_offset)
+	if not narrow:
+		_seat_photo(spot, "e", 0.0)
+		_seat_photo(spot, "w", west_chair_offset)
 
 
 func _small_conference(at: Vector3) -> void:
@@ -3558,25 +3634,11 @@ func _upside_down_exit(at: Vector3) -> void:
 
 
 func _exit_sign(at: Vector3) -> void:
-	var sign := Label3D.new()
+	var sign := preload("res://scripts/exit_sign.gd").new()
 	sign.name = "ExitSign"
-	sign.text = "EXIT"
 	sign.position = at
-	sign.pixel_size = 0.004
-	sign.font_size = 96
-	sign.modulate = Color(1.0, 0.18, 0.12)
-	sign.outline_modulate = Color(0.2, 0.0, 0.0)
-	sign.outline_size = 12
-	# Face back into the room. The other way reads EXIT backwards, as TIXE.
 	sign.rotation.y = PI
-	sign.position.y = 3.12
 	_geometry.add_child(sign)
-	var glow := OmniLight3D.new()
-	glow.position = sign.position
-	glow.light_color = Color(1.0, 0.2, 0.12)
-	glow.light_energy = 0.6
-	glow.omni_range = 1.6
-	_geometry.add_child(glow)
 
 
 func _spot(at: Vector3, angles: Vector3, energy: float, color: Color, shadows: bool) -> void:

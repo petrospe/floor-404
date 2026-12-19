@@ -226,7 +226,17 @@ Centered the status lamp on the wall at 2.10 m, matching Floor 4. Verified the c
 
 Five of six desks have pencil cups and three have books. The facilities log desk stays clear. One meeting table also has both props. Each of four shelving units carries three stacks. A placement probe checked all four footprint corners of all 22 new objects against the supporting meshes and checked separation from other props and the log. Reviewed [rendered examples](screenshots/phase4b/furnishing/). All 70 regression checks passed. Live save hash unchanged.
 
+## TASK board lettering
+
+The shared glass board scene sets the writing 1 mm above the face. Regression checks measured the gap on 3 boards on Floor 3 and 10 on Floor 4. All 74 checks passed with the live save hash unchanged. [Player-height views](screenshots/phase4b/boards/) show the lettering and the existing meeting note. Some oblique views are obstructed by furniture or plants.
+
+## Wall-mounted EXIT signs
+
+The three Floor 3 exits and the Floor 4 security door share a metal channel and edge-lit acrylic sign. Verified mounting and lettering in [front and side views](screenshots/phase4b/exit_signs/) at player eye height. All 72 regression checks passed with the live save hash unchanged.
+
 ## Floor plans
+
+Floor 4 now has 30 marked connections and one additional corridor door beside the cubicles. The 108 unlocked room doors passed capsule sweeps. One security door remains locked. A 0.2 m flood fill from FromF05 reached all 672 floor-level tiles tested (excluding two lift cars and two raised landings), with interaction rays to the relocated security terminal and server log. The 72-check suite passed with isolated user data. [Windowed views](screenshots/phase4b/f04_links/) cover the records room, shelves, terminal and server entrance.
 
 [Floor 3](../floor_03_layout.png), [Floor 4](../floor_plan.png) and [Floor 5](../floor_05_layout.png) use the player's view facing project north (+Z). Increasing X runs left. Earlier versions showed +X on the right, reversing the player's left and right. Each square spans 4 m. Floor 3 office numbers are map references only.
 

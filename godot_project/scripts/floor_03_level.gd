@@ -43,7 +43,7 @@ const BOARD := preload("res://models/blendkit/whiteboard.glb")
 const TV := preload("res://models/blendkit/wall_tv.glb")
 const PENCIL := preload("res://models/blendkit/pencil_cup.glb")
 const CAM_MODEL := preload("res://models/blendkit/camera.glb")
-const GLASS := preload("res://models/blendkit/glass_board.glb")
+const GLASS := preload("res://scenes/modular/glass_board.tscn")
 const NOTES := preload("res://models/blendkit/sticky_notes.glb")
 const TOILET_MODEL := preload("res://models/blendkit/toilet.glb")
 const SINK := preload("res://models/blendkit/sink.glb")
@@ -2091,16 +2091,9 @@ func _red_exit_leaf(body: Node3D) -> void:
 
 
 func _exit_label(body: Node3D) -> void:
-	var sign := Label3D.new()
+	var sign := preload("res://scripts/exit_sign.gd").new()
 	sign.name = "ExitSign"
-	sign.text = "EXIT"
-	# Above the leaf, matching Floor 4. +Z is the readable face and already points into the room.
-	sign.position = Vector3(0.0, 2.62, 0.06)
-	sign.pixel_size = 0.004
-	sign.font_size = 96
-	sign.modulate = Color(1.0, 0.18, 0.12)
-	sign.outline_modulate = Color(0.2, 0.0, 0.0)
-	sign.outline_size = 12
+	sign.position.y = 2.82
 	body.add_child(sign)
 
 
