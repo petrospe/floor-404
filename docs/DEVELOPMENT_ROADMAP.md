@@ -202,5 +202,35 @@ The shared cabin now has two metal sills with a 35 mm recessed joint and two doo
 
 Closed the 19 cm gap behind the frame with a wall return and steel stop. [Views from below and the landing](screenshots/phase4b/door_frame/) checked in Godot. All 61 headless checks passed and the live save hash matched. Room layout, collision and sealed-door behavior are unchanged.
 
+## Floor 5 furniture collision — 19 Dec 2026
+
+Added static boxes from local mesh bounds for freestanding furniture and restroom fixtures. Desktop accessories and wall panels remain clear of interaction rays. No changes to Floors 3 or 4. Godot 4.7.2 passed 67 headless checks with the live save hash unchanged. Player-sized probes hit the tables, office chairs, shelves and copiers on all three floors (247 on F03, 181 on F04, 22 on F05). On F05 a 20 cm grid search from FromF04 with ordinary doors open reached all non-stair room and hall IDs outside the cars, including standing positions within interaction range of the three clues and S5 card. The stair traversal is tested separately. Manual checks of tight turns remain useful.
+
+## Floor 5 doorway clearance — 19 Dec 2026
+
+Room connectivity missed individual obstructions where another entrance was usable. Moved the reception desk, chair and copier, manager workstation, supply shelf, workshop ladder and bin. All 72 modular doorways now pass three player capsule sweeps across the threshold, extending 1.2 m into each side. All 68 headless checks passed. A windowed capsule crossed [reception](screenshots/phase4b/reception/desk.png) to the copier and [back](screenshots/phase4b/reception/return.png). The live save hash matched.
+
+## Floors 3 and 4 doorway clearance — 19 Dec 2026
+
+Adjusted three computer stations, three manager desks and the restroom divider depth on Floor 3. Moved the west meeting chair and two cubicles on Floor 4. Floor 3 retained all 22 story positions. A headless player capsule crossed all ten affected thresholds in both directions. The permanent suite now sweeps three lanes through 152 unlocked modular doorways on Floor 3, 77 on Floor 4 and 72 on Floor 5. One locked Floor 4 door is excluded. All 70 checks passed with the live save hash unchanged. The existing certificate-store and shutdown diagnostics recurred.
+
+## S5 entrance wall
+
+Recessed the stair enclosure behind the modular doorway to remove coplanar faces at z 51.92 and 52.12. Reviewed [four rendered views](screenshots/phase4b/s5_wall/) with the door closed and open. No stippling was visible. All 70 headless checks passed and the live save hash matched.
+
+## Floor 5 down-panel lamp
+
+Centered the status lamp on the wall at 2.10 m, matching Floor 4. Verified the cabinet link, [red](screenshots/phase4b/panel_lamps/F05_DOWN_PANEL.png) and [green](screenshots/phase4b/panel_lamps/F05_repaired.png) states and [side view](screenshots/phase4b/panel_lamps/side.png) in Godot. All 70 headless checks passed. Live save hash unchanged.
+
+## Floor 5 desk and shelf details
+
+Five of six desks have pencil cups and three have books. The facilities log desk stays clear. One meeting table also has both props. Each of four shelving units carries three stacks. A placement probe checked all four footprint corners of all 22 new objects against the supporting meshes and checked separation from other props and the log. Reviewed [rendered examples](screenshots/phase4b/furnishing/). All 70 regression checks passed. Live save hash unchanged.
+
+## Floor 5 stairwell threshold
+
+Removed 5 cm of overlap beneath the sealed upper door. Added a [view from below](screenshots/phase4b/s5_upper/07_upper_landing_underside.png) to the capture run. The joint looks clean. All 77 windowed checks passed, including landing support and door blocking. Live save hash unchanged.
+
+Trimmed the stairwell slab to meet the vestibule floor and removed the duplicate lobby slab. Both surfaces remain level. [Windowed captures](screenshots/phase4b/s5_floor/) show a clean threshold with the door open and closed. Verified crossing in both directions. All 70 regression checks passed and the live save hash was unchanged.
+
 ## Suggested next task
 Human acceptance remains open. Check navigation and clue discovery with mouse and keyboard, use E, try both elevators and listen to the mix. Automated movement sampled the stair route, not every furnished room or every guard segment. Phase 4C requires separate approval. Floor 6 remains unbuilt.

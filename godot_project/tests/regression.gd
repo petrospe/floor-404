@@ -36,10 +36,14 @@ func run() -> void:
 	var music := Atmosphere.get_node("MusicBed")
 	GameState.begin_session()
 	await travel("F03", "ContinueSpawn")
+	await open_room_doors()
+	check_doorways()
 	await travel("F05", "FromF04")
 	await floor_five()
 	await solve_panel()
 	await travel("F04", "FromF05", "F05_DOWN")
+	await open_room_doors()
+	check_doorways()
 	check(GameState.complete_panel("F04_UP_PANEL"), "activate return car")
 	await travel("F05", "FromF04", "F04_UP")
 	check(not level.get_node("S5Card").visible and level.get_node("StairDoor/Door").is_open(), "card absent and door open on revisit")
@@ -106,9 +110,127 @@ func travel(id: String, marker: String, car := "") -> void:
 	check(Atmosphere.active_floor == id and GameState.current_floor == id, id + " audio and current floor")
 	check(not player.is_input_suspended() and FloorTransition.pending_marker.is_empty() and player.position.distance_to(level.find_child(marker, true, false).global_position) < 0.15, id + " arrival " + marker)
 	check(level.find_child("ContinueSpawn", true, false) != null, id + " ContinueSpawn")
+	check_furniture(id)
 	for route in FloorRegistry._elevators.values():
 		if route.destination == id and FloorRegistry.scene_path(route.source) != "":
 			check(level.find_child(route.arrival, true, false) != null, id + " " + route.arrival)
+
+func capsule_query() -> PhysicsShapeQueryParameters3D:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = Player.BODY_RADIUS
+	capsule.height = Player.BODY_HEIGHT
+	query.shape = capsule
+	query.collision_mask = player.collision_mask
+	query.exclude = [player.get_rid()]
+	return query
+
+
+func check_furniture(id: String) -> void:
+	var space := player.get_world_3d().direct_space_state
+	var query := capsule_query()
+	var counts := {}
+	var missed := []
+	for prop in level.find_children("*", "Node3D", true, false):
+		var model := prop.scene_file_path.get_file()
+		if model not in ["conference.glb", "shelf.glb", "copier.glb", "office_chair.glb"]:
+			continue
+		counts[model] = counts.get(model, 0) + 1
+		var center: Vector3 = prop.global_position
+		center.y = Player.BODY_HEIGHT * 0.5 + 0.05
+		query.transform = Transform3D(Basis.IDENTITY, center)
+		var blocked := false
+		for hit in space.intersect_shape(query):
+			if prop.is_ancestor_of(hit.collider):
+				blocked = true
+				break
+		if not blocked:
+			missed.append([model, center])
+	check(counts.has("conference.glb") and counts.has("shelf.glb") and missed.is_empty(), "%s capsule overlaps %s missing %s" % [id, counts, missed])
+
+
+# A second entrance can hide a blocked doorway from the room flood fill.
+func check_doorways() -> void:
+	var space := player.get_world_3d().direct_space_state
+	var query := capsule_query()
+	var blocked := []
+	var tested := 0
+	var id := GameState.current_floor
+	var locked := 0
+	for frame in level.find_children("*", "Node3D", true, false):
+		if frame.scene_file_path != "res://scenes/modular/door_frame.tscn":
+			continue
+		if frame.get_node("Door").locked:
+			locked += 1
+			continue
+		tested += 1
+		# Sweep a player-sized capsule across both approaches with steering room.
+		for x: float in [1.88, 2.0, 2.12]:
+			var start: Vector3 = frame.to_global(Vector3(x, 0.9, -1.2))
+			var end: Vector3 = frame.to_global(Vector3(x, 0.9, 1.2))
+			query.transform = Transform3D(Basis.IDENTITY, start)
+			query.motion = end - start
+			if not space.intersect_shape(query, 1).is_empty() or space.cast_motion(query)[0] < 1.0:
+				blocked.append([start, end])
+				break
+	var expected := {"F03":152, "F04":77, "F05":72}
+	check(tested == expected[id] and locked == int(id == "F04") and blocked.is_empty(),
+		"%s doorways tested: %d, locked: %d, blocked: %s" % [id, tested, locked, blocked])
+
+
+func open_room_doors() -> void:
+	for door in level.find_children("*", "Node3D", true, false):
+		if door is Door and not door.locked and not door.is_open():
+			door.interact(player)
+	await get_tree().create_timer(0.8).timeout
+	await get_tree().physics_frame
+
+
+# Sample the furnished plate with doors open. The stair climb is separate.
+func check_furnished_routes() -> void:
+	await open_room_doors()
+	var space := player.get_world_3d().direct_space_state
+	var query := capsule_query()
+	var rooms: Dictionary = level._rooms
+	var missing := {}
+	for room in rooms.values():
+		if not room.ends_with("car") and room not in ["stair_well", "upper_landing"]:
+			missing[room] = true
+	const STEP := 0.2
+	var arrival: Vector3 = level.get_node("FromF04").global_position
+	var start := Vector2i(roundi(arrival.x / STEP), roundi(arrival.z / STEP))
+	var targets := {}
+	for id in ["f05_car_tag", "f05_facilities_log", "f05_stair_plate", "S5Card"]:
+		targets[id] = level.find_child(id, true, false)
+	var queue: Array[Vector2i] = [start]
+	var visited := {start: true}
+	while not queue.is_empty():
+		var point := queue.pop_back() as Vector2i
+		var at := Vector3(point.x * STEP, Player.BODY_HEIGHT * 0.5 + 0.05, point.y * STEP)
+		var cell := Vector2i(floori(at.x / level.CELL), floori(at.z / level.CELL))
+		if not rooms.has(cell):
+			continue
+		query.transform = Transform3D(Basis.IDENTITY, at)
+		if not space.intersect_shape(query, 1).is_empty():
+			continue
+		missing.erase(rooms[cell])
+		var eye := Vector3(at.x, Player.EYE_HEIGHT, at.z)
+		for id in targets.keys():
+			var target: Node3D = targets[id]
+			if eye.distance_to(target.global_position) > player.interaction_distance:
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(eye, target.global_position)
+			ray.exclude = query.exclude
+			if space.intersect_ray(ray).get("collider") == target:
+				targets.erase(id)
+		for direction: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var neighbor := point + direction
+			if not visited.has(neighbor):
+				visited[neighbor] = true
+				queue.append(neighbor)
+	check(missing.is_empty(), "F05 furnished rooms and halls, unreachable: " + str(missing.keys()))
+	check(targets.is_empty(), "F05 targets without reachable interaction point: " + str(targets.keys()))
+
 
 func floor_five() -> void:
 	var survey: Dictionary = level.survey()
@@ -129,6 +251,7 @@ func floor_five() -> void:
 	check(SaveManager.load_save() and GameState.continue_floor() == "F05" and GameState.world_flags.is_empty() and GameState.is_elevator_active("F05_UP"), "legacy v1 load without flags or current floor")
 	up.interact(player)
 	check(not up._in_service() and not FloorTransition.arriving and up.lamp_material.emission.r > up.lamp_material.emission.g, "legacy up activation blocked and red")
+	await check_furnished_routes()
 	var eyes := {"f05_car_tag":Vector3(24.39,1.58,50.7), "f05_facilities_log":Vector3(1.32,1.58,29.7), "f05_stair_plate":Vector3(1.3,1.58,50.45), "S5Card":Vector3(2.8,1.58,31.15)}
 	for id in eyes:
 		var target := level.find_child(id, true, false) as Node3D
@@ -172,10 +295,12 @@ func stairs(door: Node) -> void:
 
 	player.travel_to(Transform3D(Basis.IDENTITY, Vector3(2, 0.02, 50.3)))
 	await get_tree().create_timer(0.9).timeout
+	check_doorways()
 	player.set_physics_process(false)
 	await shot("01_entrance", Vector3(1.7, 1.24, 53.8))
 	await walk(2, 53.14)
 	await walk(0.94, 53.14)
+	await shot("07_upper_landing_underside", Vector3(2.96, 3.23, 52.38))
 	await shot("02_first_flight", Vector3(0.94, 1.98, 57))
 	await walk(0.94, 55.2)
 	check(player.test_move(player.global_transform, Vector3.RIGHT), "lower flight guard")

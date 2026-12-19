@@ -724,6 +724,9 @@ func _furnish_office(id: String, _small: bool) -> void:
 			manager_along = 2.75 if (side == "w" or side == "s") else 1.25
 		_settle_against(manager_node, back, far, manager_along, 0.16)
 		_nudge_off_door(manager_node, far, door_cell, door_edge)
+		# Leave 1.5 m clear at the secondary west entrance in these narrow offices.
+		if id in ["r43", "r48", "r79"]:
+			manager_node.position.x += 0.1
 		blockers.append(manager_node)
 	# The floating computer gets its own full-size desk, off the doorway.
 	var desk_edge := side if shared else _desk_wall(computer_cell, door_edge, far)
@@ -913,9 +916,22 @@ func _furnish_open(id: String) -> void:
 		if cell == door_cell:
 			continue
 		var edge := _outer_edge(cell)
+		# Secondary entrances also need clearance. Keep the south workstation
+		# facing inward and set it back to preserve the CRT story selection order.
+		var along := 2.0
+		var gap := 0.16
+		if _is_door_edge(cell, edge):
+			if edge == "s":
+				along = 2.25
+				gap = 2.0
+			else:
+				along = 1.35
+				edge = _any_wall(cell)
+				if edge.is_empty():
+					continue
 		var desk := _raw(TABLE, _face_into(edge))
 		desk.name = "ComputerDesk"
-		_settle_against(desk, cell, edge, 2.0, 0.16)
+		_settle_against(desk, cell, edge, along, gap)
 		blockers.append(desk)
 		var sitter := _seat(desk, _into(edge), CHAIR if n % 2 == 0 else SWIVEL, id, door_cell, door_edge, blockers, true)
 		var aim := _into(edge)
@@ -1128,7 +1144,8 @@ func _place_toilets(id: String, edge: String, cells: Array[Vector2i]) -> Array[N
 	var wall_clear := 0.06
 	var origin_gap := back + wall_clear
 	var door_from_wall := origin_gap + front + 0.42
-	var stall_depth := door_from_wall + 0.08
+	# Stop just beyond the stall fronts so the end panel clears the room entrance.
+	var stall_depth := door_from_wall - wall_clear + 0.035
 	var box := _wall_bounds(cells)
 	var span0 := box.x
 	var span1 := box.y

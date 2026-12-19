@@ -23,6 +23,9 @@ const CABINET_LINK := preload("res://scripts/cabinet_panel_link.gd")
 const STORY := preload("res://scripts/story/floor_05_story.gd")
 const ATMOSPHERE := preload("res://scripts/audio/floor_05_atmosphere.gd")
 const TABLE := preload("res://models/blendkit/conference.glb")
+const BOOKS := preload("res://models/blendkit/books.glb")
+const PENCIL_CUP := preload("res://models/blendkit/pencil_cup.glb")
+const DESK_TOP := 0.815
 const CHAIR := preload("res://models/blendkit/office_chair.glb")
 const CRT := preload("res://models/blendkit/crt.glb")
 const KEYBOARD := preload("res://models/blendkit/keyboard.glb")
@@ -349,8 +352,9 @@ func _service_panels() -> void:
 	panel.name = "F05DownElectrical"
 	panel.panel_id = "F05_DOWN_PANEL"
 	panel.show_plate = false
-	# The cabinet face is local +Z. The lamp sits on that face, proud of the door.
-	panel.position = Vector3(0.16, 1.38, float(closet.get_meta(&"face_z")))
+	# Match Floor 4. The wall is 20 mm behind the cabinet origin and the
+	# housing starts 4 mm forward of the lamp origin.
+	panel.position = Vector3(0.0, 2.10, -0.024)
 	panel.rotation.y = PI
 	closet.add_child(panel)
 	var cabinet := CONDEMNED.new()
@@ -389,7 +393,6 @@ func _mount_control(root: Node3D, at: Vector3, yaw: float) -> AABB:
 	box = _bounds_in(root, mesh)
 	mesh.position.z -= box.position.z
 	box = _bounds_in(root, mesh)
-	root.set_meta(&"face_z", box.end.z + 0.01)
 	if root is StaticBody3D:
 		var shape := CollisionShape3D.new()
 		var collision := BoxShape3D.new()
@@ -568,22 +571,26 @@ func _build_stair() -> void:
 	var frame_steel := _paint(Color(0.11, 0.11, 0.12), 0.46)
 	frame_steel.metallic = 0.35
 	# Shell. The shaft cells have no modular walls, so this box is the enclosure.
-	_wall_box(Vector3(2.0, -0.12, 58.0), Vector3(4.24, 0.24, 12.36), concrete)
+	# One slab for the three shaft cells. Meet the vestibule at z = 52
+	# without overlapping its tile or doubling up the floor below the stairs.
+	_wall_box(Vector3(2.0, -0.12, 58.0), Vector3(CELL, 0.24, 3.0 * CELL), concrete)
 	_wall_box(Vector3(0.05, 2.95, 58.0), Vector3(0.2, 5.9, 12.36), wall)
 	_wall_box(Vector3(3.95, 2.95, 58.0), Vector3(0.2, 5.9, 12.36), wall)
 	_wall_box(Vector3(2.0, 2.95, 63.98), Vector3(4.24, 5.9, 0.2), wall)
 	_wall_box(Vector3(2.0, 5.98, 58.0), Vector3(4.24, 0.16, 12.36), wall)
-	_wall_box(Vector3(0.72, 2.95, 52.02), Vector3(1.48, 5.9, 0.2), wall)
-	_wall_box(Vector3(3.28, 2.95, 52.02), Vector3(1.48, 5.9, 0.2), wall)
-	_wall_box(Vector3(2.0, 4.45, 52.02), Vector3(1.28, 2.9, 0.2), wall)
-	# Lobby, flights, landings. Collision ramps stay under the treads.
-	_wall_box(Vector3(1.98, -0.1, 53.045), Vector3(3.56, 0.2, 1.81), concrete)
+	# Keep the shell behind the vestibule finish (z 51.92) and inside the
+	# stair-side trim (z 52.12) so neither face competes with the door module.
+	_wall_box(Vector3(0.72, 2.95, 52.025), Vector3(1.48, 5.9, 0.17), wall)
+	_wall_box(Vector3(3.28, 2.95, 52.025), Vector3(1.48, 5.9, 0.17), wall)
+	_wall_box(Vector3(2.0, 4.45, 52.025), Vector3(1.28, 2.9, 0.17), wall)
+	# Flights and landings. Collision ramps stay under the treads.
 	_flight(0.2, 1.64, 53.95, 1.0, 0.0, concrete, nosing)
 	_soffit(0.24, 1.6, 53.95, 0.0, 56.56, 1.53, concrete)
 	_flight(2.16, 3.76, 56.56, -1.0, 1.7, concrete, nosing)
 	_soffit(2.2, 3.72, 56.56, 1.7, 53.95, 3.23, concrete)
 	_visual(Vector3(1.98, 1.615, 57.56), Vector3(3.56, 0.17, 2.0), concrete)
-	_visual(Vector3(2.96, 3.315, 53.14), Vector3(1.6, 0.17, 1.62), concrete)
+	# Meet the door wall at z = 52.38 without overlapping its underside at y = 3.23.
+	_visual(Vector3(2.96, 3.315, 53.165), Vector3(1.6, 0.17, 1.57), concrete)
 	_wall_box(Vector3(1.9, 0.765, 56.56), Vector3(0.52, 1.53, 0.1), concrete)
 	_wall_box(Vector3(1.98, 2.95, 58.68), Vector3(3.6, 5.9, 0.16), wall)
 	_ramp("FlightLower", 0.34, 1.5, 53.7, 56.45, 0.0, 1.7, 0.55)
@@ -815,6 +822,7 @@ func _restroom() -> void:
 	toilet.rotation.y = PI
 	toilet.scale = Vector3(scale, scale, scale)
 	add_child(toilet)
+	_block_prop(toilet)
 	var bay0 := 30.05
 	var bay1 := 31.15
 	var front_z := wall_z - (gap + 0.369 * scale + 0.42)
@@ -831,6 +839,7 @@ func _restroom() -> void:
 	sink.position = Vector3(29.30, 0.0, 44.40)
 	sink.rotation.y = 0.0
 	add_child(sink)
+	_block_prop(sink)
 	_mirror(Vector3(29.30, 1.55, 44.12))
 	_wc_signs()
 
@@ -989,21 +998,26 @@ func _mirror(at: Vector3) -> void:
 
 
 func _furnish() -> void:
-	_desk(Vector3(26.2, 0.0, 11.2), "CorporateDesk")
-	_desk(Vector3(26.2, 0.0, 19.2), "")
-	_desk(Vector3(26.2, 0.0, 31.2), "")
-	_desk(Vector3(26.4, 0.0, 35.3), "ManagerDesk")
-	_prop(TABLE, Vector3(26.2, 0.0, 27.15), 0.0, "MeetingTable")
+	# Five of six desks get cups, three get books. Keep NightDesk clear for the log.
+	_desk(Vector3(26.2, 0.0, 11.2), "CorporateDesk", -0.39, true)
+	_desk(Vector3(26.2, 0.0, 19.2), "", 0.41, false)
+	_desk(Vector3(26.2, 0.0, 31.2), "", -0.42, false)
+	_desk(Vector3(26.0, 0.0, 35.2), "ManagerDesk", 0.40, true)
+	var meeting := _prop(TABLE, Vector3(26.2, 0.0, 27.15), 0.0, "MeetingTable")
+	_on_surface(meeting, PENCIL_CUP, Vector3(0.39, DESK_TOP, 0.03), 0.4)
+	_on_surface(meeting, BOOKS, Vector3(-0.41, DESK_TOP, -0.12), -0.12)
 	_prop(CHAIR, Vector3(26.2, 0.0, 26.15), 0.0, "")
 	_prop(CRT, Vector3(26.2, 0.82, 27.35), PI, "")
 	_prop(TABLE, Vector3(28.0, 0.0, 42.0), PI * 0.5, "ConferenceTable")
 	_prop(CHAIR, Vector3(26.6, 0.0, 42.0), -PI * 0.5, "")
 	_prop(CHAIR, Vector3(29.4, 0.0, 42.0), PI * 0.5, "")
-	# Clear of the east door. That leaf opens into the copy room.
-	_prop(TABLE, Vector3(26.3, 0.0, 6.2), 0.0, "ReceptionDesk")
-	_prop(CHAIR, Vector3(26.3, 0.0, 5.35), 0.0, "")
+	# Keep the lobby-to-copy route straight across reception at z = 6.
+	var reception := _prop(TABLE, Vector3(25.3, 0.0, 4.75), 0.0, "ReceptionDesk")
+	_on_surface(reception, PENCIL_CUP, Vector3(0.34, DESK_TOP, -0.12), -0.3)
+	_on_surface(reception, BOOKS, Vector3(-0.26, DESK_TOP, 0.14), 0.24)
+	_prop(CHAIR, Vector3(27.5, 0.0, 4.75), -PI * 0.5, "")
 	_prop(PLANT, Vector3(27.4, 0.0, 7.35), 0.2, "")
-	_prop(COPIER, Vector3(29.15, 0.0, 5.35), PI * 0.5, "")
+	_prop(COPIER, Vector3(31.35, 0.0, 5.35), -PI * 0.5, "")
 	# North wall of the break room, clear of both door swings.
 	_prop(FRIDGE, Vector3(25.9, 0.0, 47.52), PI, "BreakFridge")
 	_restroom()
@@ -1014,13 +1028,13 @@ func _furnish() -> void:
 	_prop(WALL_PANEL, Vector3(0.70, 1.35, 15.896), PI, "ElecWallPanel")
 	_prop(WALL_PANEL, Vector3(2.0, 1.35, 43.82), PI, "")
 	_prop(WALL_PANEL, Vector3(14.2, 1.35, 15.82), PI, "")
-	_prop(SHELF, Vector3(0.7, 0.0, 9.2), PI * 0.5, "")
-	_prop(SHELF, Vector3(0.7, 0.0, 21.2), PI * 0.5, "")
-	_prop(SHELF, Vector3(0.7, 0.0, 41.2), PI * 0.5, "")
-	_prop(SHELF, Vector3(6.6, 0.0, 9.3), -PI * 0.5, "")
+	_stock_shelf(Vector3(0.7, 0.0, 9.2), [-0.26, 0.18, -0.08])
+	_stock_shelf(Vector3(0.7, 0.0, 21.2), [0.20, -0.24, 0.27])
+	_stock_shelf(Vector3(0.7, 0.0, 41.2), [0.06, 0.26, -0.22])
+	_stock_shelf(Vector3(8.55, 0.0, 8.95), [-0.18, -0.04, 0.23])
 	_prop(CABINET, Vector3(0.85, 0.0, 34.6), PI * 0.5, "")
-	_prop(LADDER, Vector3(2.5, 0.0, 34.7), 0.4, "")
-	_prop(BIN, Vector3(6.4, 0.0, 13.4), 0.2, "")
+	_prop(LADDER, Vector3(0.75, 0.0, 33.05), 0.0, "")
+	_prop(BIN, Vector3(8.65, 0.0, 12.65), 0.2, "")
 	# South wall. The north door used to swing through the old desk.
 	_prop(TABLE, Vector3(1.74, 0.0, 28.73), PI, "NightDesk")
 	_prop(CHAIR, Vector3(1.74, 0.0, 29.58), PI, "")
@@ -1029,20 +1043,55 @@ func _furnish() -> void:
 	_prop(CABINET, Vector3(9.2, 0.0, 53.2), PI, "")
 
 
-func _desk(at: Vector3, node_name: String) -> void:
-	_prop(TABLE, at, 0.0, node_name)
+func _desk(at: Vector3, node_name: String, cup_x: float, with_books: bool) -> void:
+	var desk := _prop(TABLE, at, 0.0, node_name)
+	_on_surface(desk, PENCIL_CUP, Vector3(cup_x, DESK_TOP, 0.12), cup_x)
+	if with_books:
+		_on_surface(desk, BOOKS, Vector3(-cup_x, DESK_TOP, -0.12), cup_x * 0.45)
 	_prop(CHAIR, at + Vector3(0.0, 0.0, -0.85), 0.0, "")
 	_prop(CRT, at + Vector3(0.0, 0.82, 0.18), PI, "")
 	_prop(KEYBOARD, at + Vector3(0.0, 0.82, -0.15), PI, "")
 
 
-func _prop(scene: PackedScene, at: Vector3, yaw: float, node_name: String) -> void:
+func _stock_shelf(at: Vector3, offsets: Array[float]) -> void:
+	var shelf := _prop(SHELF, at, PI * 0.5, "")
+	# Measured top faces of the lower three boards in shelf.glb.
+	for i in offsets.size():
+		_on_surface(shelf, BOOKS, Vector3(offsets[i], 0.5864 + i * 0.344, 0.0), offsets[i] * 0.35)
+
+
+func _on_surface(parent: Node3D, scene: PackedScene, at: Vector3, yaw: float) -> void:
+	var item := scene.instantiate() as Node3D
+	item.rotation.y = yaw
+	parent.add_child(item)
+	item.position = at - Vector3.UP * _bounds_in(parent, item).position.y
+
+
+func _prop(scene: PackedScene, at: Vector3, yaw: float, node_name: String) -> Node3D:
 	var node := scene.instantiate() as Node3D
 	node.position = at
 	node.rotation.y = yaw
 	if node_name != "":
 		node.name = node_name
 	add_child(node)
+	# Desktop accessories sit inside the desk footprint. Keep reader rays clear.
+	if scene != CRT and scene != KEYBOARD and scene != WALL_PANEL:
+		_block_prop(node)
+	return node
+
+
+func _block_prop(node: Node3D) -> void:
+	var bounds := _bounds_in(node, node)
+	if not bounds.has_volume():
+		return
+	var body := StaticBody3D.new()
+	body.position = bounds.get_center()
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = bounds.size
+	collision.shape = shape
+	body.add_child(collision)
+	node.add_child(body)
 
 
 func _lamp(cell: Vector2i, room: String) -> void:

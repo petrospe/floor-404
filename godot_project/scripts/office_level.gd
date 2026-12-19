@@ -1090,9 +1090,11 @@ func _extra_rooms() -> void:
 	var occupied := stall_front + stall_back
 	var aisle := (bay_north - bay_south - south_clear - north_clear - float(bay_rows) * occupied) / float(bay_rows - 1)
 	var z := bay_south + south_clear + stall_front
-	for _row in bay_rows:
+	for row in bay_rows:
 		for x in bay_x:
-			_cubicle(Vector3(x, 0.0, z), PI)
+			# Set back only the west cubicles beside the two corridor doors.
+			var inset := 0.25 if x == bay_x[0] and row in [1, 4] else 0.0
+			_cubicle(Vector3(x + inset, 0.0, z), PI)
 		z += occupied + aisle
 	# Southeast corner. Drawers face west. The cabinet is 0.45 m along the south
 	# wall, so the passage in front of it stays about 0.90 m.
@@ -1711,7 +1713,7 @@ func _beacon_ring(parent: Node3D, at: Vector3, material: Material) -> void:
 
 func _meeting_room() -> void:
 	var meet := Vector3(12.0, 0.0, 134.0)
-	_conference_eight(meet)
+	_conference_eight(meet, 1.65)
 	# East wall, screen facing the table. North wall, the glass project board.
 	_wall_hang(BK_WALL_TV, Vector3(15.9, 0.0, 134.0), -PI * 0.5, 1.55, 1.0)
 	_wall_hang(BK_GLASS_BOARD, Vector3(12.0, 0.0, 139.9), PI, 1.55, 1.5)
@@ -3365,7 +3367,7 @@ func _filing_cabinet(at: Vector3, yaw: float) -> void:
 	_bit(root, Vector3(0.16, 0.9, 0.3), Vector3(0.025, 0.018, 0.01), _metal_mat)
 
 
-func _conference_eight(at: Vector3) -> void:
+func _conference_eight(at: Vector3, west_chair_offset := 0.0) -> void:
 	var cell := Vector2i(int(floor(at.x / CELL)), int(floor(at.z / CELL)))
 	var spot := at
 	# The table sits in a corner. Slide it into the open floor so the chairs fit beside it.
@@ -3384,7 +3386,7 @@ func _conference_eight(at: Vector3) -> void:
 		_seat_photo(spot, "n", along)
 		_seat_photo(spot, "s", along)
 	_seat_photo(spot, "e", 0.0)
-	_seat_photo(spot, "w", 0.0)
+	_seat_photo(spot, "w", west_chair_offset)
 
 
 func _small_conference(at: Vector3) -> void:
