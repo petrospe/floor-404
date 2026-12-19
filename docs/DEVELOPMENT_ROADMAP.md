@@ -288,5 +288,13 @@ After listening feedback, raised WindowRain from −18 to −10 dB and rebuilt t
 
 F03–F05 share a single spatial rain loop from the player's local Pixabay 132614 recording. It follows the nearest point on a window and fades to silence at 5 m. The 36-second edit includes a one-second wrap crossfade. Isolated headless regression passed 106 checks, including 14/59/11 window modules respectively, active camera tracking and unloading. The live save hash was unchanged. Thunder clarity, loop seam and loudness still need listening in game.
 
+## F04 stairwell wall seam
+
+The four upper walls now start at the lifted shell height of 3.40 m, removing 0.40 m of overlap while retaining the 6 m top. Inspected rendered views in docs/screenshots/phase4b/f04_stair_wall. Motion verification remains open. Isolated regression passed 106 checks with the live save unchanged.
+
+## Screen placement
+
+Inset the visual plates and text on seven F03 CRTs, eight F04 CRTs and the F04 rack display while retaining the original ray targets. F05 has no story screen messages. Front and side renders are in docs/screenshots/phase4b/crt_fit. After restoring the interaction anchors, 106 checks passed with the live save unchanged.
+
 ## Suggested next task
 Human acceptance remains open. Check navigation and clue discovery with mouse and keyboard, use E, try both elevators and listen to the mix. Automated movement sampled the stair route, not every furnished room or every guard segment. Phase 4C requires separate approval. Floor 6 remains unbuilt.

@@ -92,8 +92,8 @@ static func _sticky(crt: Node3D, entry_id: String, dress: bool) -> void:
 
 static func _on_glass(crt: Node3D, entry_id: String) -> void:
 	_blank_tube(crt)
-	var node := _plate(crt, entry_id, "screen", Vector3(0.40, 0.304, 0.004), true)
-	node.position = Vector3(0.0, 0.281, 0.266)
+	var node := _plate(crt, entry_id, "screen", StoryReadable.CRT_SIZE, true)
+	node.position = StoryReadable.CRT_CENTER
 
 
 static func _on_table(table: Node3D, entry_id: String, side: float) -> void:

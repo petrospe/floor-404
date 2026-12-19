@@ -85,7 +85,7 @@ static func _world(host: Node3D) -> void:
 	# Front face of the east server rack in the aisle at z ≈ 102. The face is the rack's local +Z.
 	var rack := _nearest(host.get_parent(), Vector2(-18.563, 102.665), "Industrial Servers")
 	if rack != null:
-		_on_face(rack, "f04_server_log", "SESSIONS\n18:02:01\nCOUNT 0", Vector3(0.34, 0.2, 0.006), Vector3(0.0, 1.42, 0.362), 0.0, true)
+		_on_face(rack, "f04_server_log", "SESSIONS\n18:02:01\nCOUNT 0", Vector3(0.34, 0.2, 0.03), Vector3(0.0, 1.42, 0.362), 0.0, true)
 	else:
 		push_error("Floor 404 could not find the server rack display")
 		_readable(host, "f04_server_log", "screen", "SESSIONS\n18:02:01\nCOUNT 0", Vector3(0.34, 0.24, 0.016), Vector3(-16.22, 1.42, 102.0), -PI * 0.5, true)
@@ -221,11 +221,10 @@ static func _nudge_away(level: Node3D, origin: Vector3, reach: float) -> void:
 	best.global_position += Vector3(away.x, 0.0, away.y) * 0.4
 
 
-# The Blendkit CRT picture faces the model's +Z. The glass is x ±0.195, y 0.134–0.429.
-# The plate covers that rectangle and the desktop emission is switched off, so the tube reads as black.
+# The replacement display faces local +Z inside the CRT bezel.
 static func _on_glass(crt: Node3D, entry_id: String, text: String, hum: bool, terminal := false) -> void:
 	_blank_tube(crt)
-	_on_face(crt, entry_id, text, Vector3(0.40, 0.304, 0.004), Vector3(0.0, 0.281, 0.266), 0.0, hum, terminal)
+	_on_face(crt, entry_id, text, StoryReadable.CRT_SIZE, StoryReadable.CRT_CENTER, 0.0, hum, terminal)
 
 
 static func _blank_tube(host: Node3D) -> void:

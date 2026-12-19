@@ -1073,8 +1073,9 @@ func _stairwell() -> void:
 	_flight_balustrade(x1 - 0.07, z0, rail_z, count, rise, 1.10, rail_y, rail)
 	_solid("Handrail", Vector3((20.18 + x0 + 0.07) * 0.5, rail_y, rail_z), Vector3(x0 + 0.07 - 20.18, 0.045, 0.04), rail)
 	_landing_guard(x1 - 0.07, 27.55, rail_z, rise, rail_y, rail)
-	var band_h := 2.6 + CEILING_LIFT
-	var band_y := 3.0 + band_h * 0.5
+	# Meet the lifted wall modules at their top edge without overlapping their faces.
+	var band_h := 2.6
+	var band_y := 3.0 + CEILING_LIFT + band_h * 0.5
 	_solid("WellUpper", Vector3(24.0, band_y, 159.98), Vector3(8.0, band_h, 0.16), beige)
 	_solid("WellUpper", Vector3(24.0, band_y, 172.02), Vector3(8.0, band_h, 0.16), beige)
 	_solid("WellUpper", Vector3(20.08, band_y, 166.0), Vector3(0.16, band_h, 12.0), beige)

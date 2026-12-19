@@ -3,6 +3,11 @@ extends StaticBody3D
 ## One terminal, paper, or wall line. Local +Z is the face the player reads.
 ## Scale stays positive so Label3D is not mirrored.
 
+# crt.glb has curved glass. Embed the back in the tube and keep the
+# reading surface just beyond the glass crown, inside the bezel.
+const CRT_SIZE := Vector3(0.38, 0.284, 0.016)
+const CRT_CENTER := Vector3(0.0, 0.281, 0.266)
+
 @export var entry_id: String = ""
 @export var kind: String = "sheet"
 @export var world_text: String = ""
@@ -21,6 +26,12 @@ func _ready() -> void:
 	_plate = plate_size if plate_size != Vector3.ZERO else _default_plate()
 	_build_plate()
 	_build_label()
+	# Keep the interaction ray target clear of the furniture collider.
+	if kind == "screen":
+		var inset := 0.03 if _plate == CRT_SIZE else 0.053 if entry_id == "f04_server_log" else 0.0
+		for visual in get_children():
+			if visual is VisualInstance3D:
+				visual.position.z -= inset
 	if hum:
 		_build_hum()
 	var shape := CollisionShape3D.new()
