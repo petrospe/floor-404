@@ -15,6 +15,7 @@ const CEILING := preload("res://scenes/modular/ceiling_4x4.tscn")
 const WALL := preload("res://scenes/modular/wall_4x3.tscn")
 const WINDOW := preload("res://scenes/modular/window_wall.tscn")
 const DOOR := preload("res://scenes/modular/door_frame.tscn")
+const BALLAST := preload("res://scripts/audio/lamp_ballast.gd")
 const LIGHT := preload("res://scenes/modular/light_panel.tscn")
 const CUBICLE := preload("res://models/office/cubicle.glb")
 const COLUMN := preload("res://models/office/column.glb")
@@ -36,7 +37,7 @@ const BK_PLANT := preload("res://models/blendkit/plant.glb")
 const BK_TREE := preload("res://models/blendkit/tree.glb")
 const BK_SHELF := preload("res://models/blendkit/shelf.glb")
 const BK_COPIER := preload("res://models/blendkit/copier.glb")
-const BK_CABINET := preload("res://models/blendkit/cabinet.glb")
+const BK_CABINET := preload("res://scenes/modular/filing_cabinet.tscn")
 const BK_CAMERA := preload("res://models/blendkit/camera.glb")
 const BK_RACK := preload("res://models/blendkit/server_rack.glb")
 const BK_PAPER_BIN := preload("res://models/blendkit/paper_bin.glb")
@@ -74,6 +75,7 @@ var _tall: Dictionary = {}
 var _room_style: Dictionary = {}
 var _flicker_cells: Dictionary = {}
 var _flicker_lights: Array[OmniLight3D] = []
+var _ballasts: Array[BALLAST] = []
 var _flicker_energy: Array[float] = []
 var _overrides: Dictionary = {}
 var _door_flags: Dictionary = {}
@@ -121,10 +123,19 @@ func _ready() -> void:
 	add_child(air)
 
 
+func _register_flicker(glow: OmniLight3D) -> void:
+	_flicker_lights.append(glow)
+	_flicker_energy.append(glow.light_energy)
+	var buzz := BALLAST.new()
+	glow.get_parent().add_child(buzz)
+	_ballasts.append(buzz)
+
+
 func _process(_delta: float) -> void:
 	if _flicker_lights.is_empty():
 		return
 	var t := Time.get_ticks_msec() * 0.001
+	var camera := get_viewport().get_camera_3d()
 	for i in _flicker_lights.size():
 		# Slow and shallow. Fixtures keep their own phase, and none of them go dark.
 		var wave := sin(t * 1.7 + float(i) * 2.3) + sin(t * 0.45 + float(i) * 0.7)
@@ -134,13 +145,18 @@ func _process(_delta: float) -> void:
 		elif wave < -0.85:
 			factor = 0.86
 		_flicker_lights[i].light_energy = _flicker_energy[i] * factor
+		var buzz := _ballasts[i]
+		if camera:
+			buzz.update_listener(buzz.global_position.distance_to(camera.global_position))
+		if buzz.playing:
+			# These floors dip to 72% rather than going fully dark.
+			buzz.set_output(inverse_lerp(0.72, 1.0, factor))
 
 
 func _maybe_flicker(cell: Vector2i, glow: OmniLight3D) -> void:
 	if not _flicker_cells.has(cell) or not glow.visible:
 		return
-	_flicker_lights.append(glow)
-	_flicker_energy.append(glow.light_energy)
+	_register_flicker(glow)
 
 
 func _prepare_materials() -> void:
@@ -326,8 +342,7 @@ func _build_lights() -> void:
 			glow.omni_range = 7.0
 			# The private office stays steady. The approved desk light does not dip.
 			if not _is_private_office(cell):
-				_flicker_lights.append(glow)
-				_flicker_energy.append(glow.light_energy)
+				_register_flicker(glow)
 			continue
 		var corridor := _is_corridor_cell(cell) or _region_of(cell) == &"corridor"
 		glow.light_energy = 1.65 if corridor else 1.3
@@ -3355,87 +3370,8 @@ func _cabinet_wall(cell: Vector2i) -> String:
 	return ""
 
 
-func _paint_white_cabinet(root: Node3D) -> void:
-	var pending: Array[Node] = [root]
-	while not pending.is_empty():
-		var node: Node = pending.pop_back()
-		if node is MeshInstance3D:
-			var mesh_node := node as MeshInstance3D
-			var albedo := Color(0.75, 0.76, 0.77) if _is_drawer_face(root, mesh_node) else Color(0.94, 0.94, 0.95)
-			if mesh_node.mesh != null:
-				for surface in mesh_node.mesh.get_surface_count():
-					var current := mesh_node.get_active_material(surface)
-					if current is BaseMaterial3D:
-						mesh_node.set_surface_override_material(surface, _cabinet_finish(current as BaseMaterial3D, albedo))
-			if mesh_node.material_override is BaseMaterial3D:
-				mesh_node.material_override = _cabinet_finish(mesh_node.material_override as BaseMaterial3D, albedo)
-		for child in node.get_children():
-			pending.append(child)
-
-
-func _is_drawer_face(cabinet: Node3D, mesh_node: MeshInstance3D) -> bool:
-	if mesh_node.mesh == null:
-		return false
-	var ab := mesh_node.get_aabb()
-	var to_cabinet := cabinet.global_transform.affine_inverse() * mesh_node.global_transform
-	var min_z := 1000.0
-	var max_z := -1000.0
-	for i in 8:
-		var corner := Vector3(
-			ab.position.x if (i & 1) == 0 else ab.end.x,
-			ab.position.y if (i & 2) == 0 else ab.end.y,
-			ab.position.z if (i & 4) == 0 else ab.end.z
-		)
-		var z := (to_cabinet * corner).z
-		min_z = minf(min_z, z)
-		max_z = maxf(max_z, z)
-	# The drawer fronts are the thin sheets on the +Z side. The label texture on them is transparent.
-	return max_z - min_z < 0.05 and max_z > 0.25
-
-
-func _cabinet_finish(source: BaseMaterial3D, albedo: Color) -> BaseMaterial3D:
-	var copy := source.duplicate() as BaseMaterial3D
-	copy.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	copy.albedo_color = albedo
-	copy.albedo_texture = null
-	copy.metallic = 0.06
-	copy.roughness = 0.48
-	if copy is StandardMaterial3D:
-		var std := copy as StandardMaterial3D
-		std.metallic_texture = null
-		std.roughness_texture = null
-	return copy
-
-
-func _close_drawers(cabinet: Node3D) -> void:
-	# The cabinet front is an open frame. These sheets close the three drawers.
-	var face := _mat(Color(0.78, 0.79, 0.80), 0.52, 0.02)
-	var pull := _mat(Color(0.38, 0.39, 0.41), 0.35, 0.55)
-	var height := 0.385
-	var gap := 0.015
-	for i in 3:
-		var bottom := 0.09 + float(i) * (height + gap)
-		var y := bottom + height * 0.5
-		_bit(cabinet, Vector3(0.0, y, 0.382), Vector3(0.40, height - 0.008, 0.016), face)
-		_bit(cabinet, Vector3(0.0, bottom + height - 0.045, 0.394), Vector3(0.16, 0.016, 0.008), pull)
-
-
 func _filing_cabinet(at: Vector3, yaw: float) -> void:
-	var node := _bk(BK_CABINET, _geometry, at, yaw)
-	_paint_white_cabinet(node)
-	_close_drawers(node)
-	return
-	var root := Node3D.new()
-	root.name = "FilingCabinet"
-	root.position = at
-	root.rotation.y = yaw
-	_geometry.add_child(root)
-	var grey := _mat(Color(0.68, 0.69, 0.71), 0.38, 0.12)
-	var line := _mat(Color(0.32, 0.33, 0.35), 0.45)
-	_part(root, Vector3(0.0, 0.52, 0.0), Vector3(0.46, 1.02, 0.58), grey)
-	for i in 3:
-		_bit(root, Vector3(0.0, 0.28 + float(i) * 0.3, 0.3), Vector3(0.36, 0.012, 0.008), line)
-	_bit(root, Vector3(0.16, 0.9, 0.3), Vector3(0.025, 0.018, 0.01), _metal_mat)
+	_bk(BK_CABINET, _geometry, at, yaw)
 
 
 func _conference_eight(at: Vector3, west_chair_offset := 0.0) -> void:

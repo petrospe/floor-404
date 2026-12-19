@@ -226,6 +226,34 @@ Centered the status lamp on the wall at 2.10 m, matching Floor 4. Verified the c
 
 Five of six desks have pencil cups and three have books. The facilities log desk stays clear. One meeting table also has both props. Each of four shelving units carries three stacks. A placement probe checked all four footprint corners of all 22 new objects against the supporting meshes and checked separation from other props and the log. Reviewed [rendered examples](screenshots/phase4b/furnishing/). All 70 regression checks passed. Live save hash unchanged.
 
+## Shared lamp audio
+
+Floors 3, 4 and 5 share the four-second ignitor loop through the Ambience bus. The original shallow dips on Floors 3 and 4 drive the same volume range as the deeper Floor 5 outages. Verified 93/93 flickering panels on Floor 3 and 158/158 on Floor 4, with a near/far camera test on each floor. All 87 checks passed. Listening assessment remains pending.
+
+## Floor 5 lighting faults
+
+The 23 intermittent panels now use a four-second mono loop from the locally supplied Pixabay recording 16995. A 150 ms crossfade joins the ends. Verified playback wrapping, proximity gating and all 83 regression checks. In-game listening remains pending.
+
+Seven empty rooms have dead panels and reduced spill from adjacent fixtures. Thirteen of 26 furnished rooms and 10 of 34 corridor panels have independent outages with positional ballast buzz. The Ambience loop grows louder during each dip and stops outside the listener radius. [Player-height comparisons](screenshots/phase4b/f05_faults/) show the dark rooms and both lighting states. All 83 checks passed, including lamp counts, audio start/stop and recovery. Live save unchanged. Listening assessment remains pending.
+
+## Floor 5 ceiling lights
+
+All 90 standard ceiling bays now use the same visible light panel as Floors 3 and 4. Each panel replaces an existing light and retains its height, color, energy and falloff. The stairwell and lift cabins retain separate fixtures. Reviewed [four player-height views](screenshots/phase4b/f05_lights/). All 82 checks passed, including panel coverage, with an unchanged live save hash.
+
+## Floor 5 server racks
+
+Rotated the Parts rack 180 degrees in place. [Player-height views](screenshots/phase4b/f05_racks/) confirm all five racks face into their rooms. All 81 checks passed, including clearance at all 72 doors.
+
+## Filing cabinets
+
+The shared filing cabinet scene adds four opaque white fronts and steel pulls aligned with the imported labels. It replaces three-panel covers on Floors 3 and 4 and the open frame on Floor 5. All 81 checks passed, including 544 fronts across 136 cabinets. [Player-height views](screenshots/phase4b/cabinets/) supersede the earlier locker preview.
+
+## Floor 5 furnishing pass
+
+Of 47 rooms, 26 have full layouts and 14 have sparse layouts. Offices 04 and 07, the gallery, south vestibule, cage, pipe room and valve room remain bare. This count excludes circulation, stair and lift areas, panel closets and the fire alcove. Seven additional computer desks, four TASK boards, five stocked shelves, two copiers and a break table reuse existing assets. [Player-height examples](screenshots/phase4b/f05_rooms/) show both wings.
+
+All 77 checks passed, including open leaf clearance against furniture, 72 doorway sweeps, room access, board lettering, story and S5 interaction rays. The isolated test run preserved the live save hash.
+
 ## TASK board lettering
 
 The shared glass board scene sets the writing 1 mm above the face. Regression checks measured the gap on 3 boards on Floor 3 and 10 on Floor 4. All 74 checks passed with the live save hash unchanged. [Player-height views](screenshots/phase4b/boards/) show the lettering and the existing meeting note. Some oblique views are obstructed by furniture or plants.
@@ -247,6 +275,18 @@ Floor 4 now has 30 marked connections and one additional corridor door beside th
 Removed 5 cm of overlap beneath the sealed upper door. Added a [view from below](screenshots/phase4b/s5_upper/07_upper_landing_underside.png) to the capture run. The joint looks clean. All 77 windowed checks passed, including landing support and door blocking. Live save hash unchanged.
 
 Trimmed the stairwell slab to meet the vestibule floor and removed the duplicate lobby slab. Both surfaces remain level. [Windowed captures](screenshots/phase4b/s5_floor/) show a clean threshold with the door open and closed. Verified crossing in both directions. All 70 regression checks passed and the live save hash was unchanged.
+
+## Phase 4B audio mix verification
+
+Raised ambience by 8 dB, footsteps by 6 dB, electrical hum and flickering lamps by 5 dB, and music by 4 dB. The new Electrical bus separates hum and lamps from ambience. Feedback beep gain stays unchanged. Master uses a hard limiter at −1 dB.
+
+Isolated Godot regression passed 97 checks with the live save hash unchanged. Headless Master captures across F03–F05 measured ordinary beeps near −5.4 dBFS and four simultaneous beeps near −1 dBFS. Listening on the target device remains open.
+
+## Phase 4B window rain
+
+After listening feedback, raised WindowRain from −18 to −10 dB and rebuilt the loop from three storm passages with more low-mid detail. The 5 m range and other mix gains remain unchanged. All 106 checks passed again.
+
+F03–F05 share a single spatial rain loop from the player's local Pixabay 132614 recording. It follows the nearest point on a window and fades to silence at 5 m. The 36-second edit includes a one-second wrap crossfade. Isolated headless regression passed 106 checks, including 14/59/11 window modules respectively, active camera tracking and unloading. The live save hash was unchanged. Thunder clarity, loop seam and loudness still need listening in game.
 
 ## Suggested next task
 Human acceptance remains open. Check navigation and clue discovery with mouse and keyboard, use E, try both elevators and listen to the mix. Automated movement sampled the stair route, not every furnished room or every guard segment. Phase 4C requires separate approval. Floor 6 remains unbuilt.

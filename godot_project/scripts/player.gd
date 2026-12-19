@@ -279,7 +279,7 @@ func _ensure_footstep() -> void:
 	_step_audio = AudioStreamPlayer.new()
 	_step_audio.name = "Footstep"
 	_step_audio.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
-	_step_audio.volume_db = -8.0
+	_step_audio.volume_db = -2.0
 	_step_audio.stream = STEP_SOUND
 	add_child(_step_audio)
 

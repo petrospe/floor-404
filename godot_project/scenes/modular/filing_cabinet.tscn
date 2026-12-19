@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://models/blendkit/cabinet.glb" id="1_frame"]
+
+[sub_resource type="StandardMaterial3D" id="White"]
+albedo_color = Color(0.96, 0.96, 0.96, 1)
+roughness = 0.52
+
+[sub_resource type="BoxMesh" id="Front"]
+material = SubResource("White")
+size = Vector3(0.4, 0.302, 0.016)
+
+[sub_resource type="StandardMaterial3D" id="Steel"]
+albedo_color = Color(0.42, 0.43, 0.45, 1)
+metallic = 0.55
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="Pull"]
+material = SubResource("Steel")
+size = Vector3(0.15, 0.018, 0.029)
+
+[node name="FilingCabinet" instance=ExtResource("1_frame")]
+
+; Front faces stop behind the original paper labels at Z = 0.36854.
+[node name="Drawers" type="Node3D" parent="."]
+
+[node name="Drawer1" type="MeshInstance3D" parent="Drawers"]
+position = Vector3(0, 0.218, 0.3585)
+mesh = SubResource("Front")
+
+[node name="Pull" type="MeshInstance3D" parent="Drawers/Drawer1"]
+position = Vector3(0, -0.01, 0.022)
+mesh = SubResource("Pull")
+
+[node name="Drawer2" type="MeshInstance3D" parent="Drawers"]
+position = Vector3(0, 0.527, 0.3585)
+mesh = SubResource("Front")
+
+[node name="Pull" type="MeshInstance3D" parent="Drawers/Drawer2"]
+position = Vector3(0, -0.01, 0.022)
+mesh = SubResource("Pull")
+
+[node name="Drawer3" type="MeshInstance3D" parent="Drawers"]
+position = Vector3(0, 0.836, 0.3585)
+mesh = SubResource("Front")
+
+[node name="Pull" type="MeshInstance3D" parent="Drawers/Drawer3"]
+position = Vector3(0, -0.01, 0.022)
+mesh = SubResource("Pull")
+
+[node name="Drawer4" type="MeshInstance3D" parent="Drawers"]
+position = Vector3(0, 1.145, 0.3585)
+mesh = SubResource("Front")
+
+[node name="Pull" type="MeshInstance3D" parent="Drawers/Drawer4"]
+position = Vector3(0, -0.01, 0.022)
+mesh = SubResource("Pull")

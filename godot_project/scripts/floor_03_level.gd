@@ -12,6 +12,7 @@ const CEILING := preload("res://scenes/modular/ceiling_4x4.tscn")
 const WALL := preload("res://scenes/modular/wall_4x3.tscn")
 const WINDOW := preload("res://scenes/modular/window_wall.tscn")
 const DOOR := preload("res://scenes/modular/door_frame.tscn")
+const BALLAST := preload("res://scripts/audio/lamp_ballast.gd")
 const LIGHT := preload("res://scenes/modular/light_panel.tscn")
 const PLAYER := preload("res://scenes/player.tscn")
 const CABIN := preload("res://scripts/elevator_cabin.gd")
@@ -28,7 +29,7 @@ const TOWER := preload("res://models/blendkit/tower.glb")
 const FRIDGE := preload("res://models/blendkit/fridge.glb")
 const COOLER := preload("res://models/blendkit/cooler.glb")
 const SHELF := preload("res://models/blendkit/shelf.glb")
-const CABINET := preload("res://models/blendkit/cabinet.glb")
+const CABINET := preload("res://scenes/modular/filing_cabinet.tscn")
 const COPIER := preload("res://models/blendkit/copier.glb")
 const RACK := preload("res://models/blendkit/server_rack.glb")
 const PLANT := preload("res://models/blendkit/plant.glb")
@@ -66,6 +67,7 @@ var _size: Dictionary = {}
 var _overrides: Dictionary = {}
 var _campus: Dictionary = {}
 var _flicker_lights: Array[OmniLight3D] = []
+var _ballasts: Array[BALLAST] = []
 var _flicker_energy: Array[float] = []
 var _asset_counts: Dictionary = {}
 var _density_counts: Array[int] = [0, 0, 0, 0, 0]
@@ -74,9 +76,6 @@ var _multi_work := 0
 var _wall_paint: StandardMaterial3D
 var _grown := 0
 var _report: PackedStringArray = PackedStringArray()
-var _cab_body: StandardMaterial3D
-var _cab_drawer: StandardMaterial3D
-var _cab_pull: StandardMaterial3D
 var _exit_red: StandardMaterial3D
 var _exit_frame: StandardMaterial3D
 var _stall_white: StandardMaterial3D
@@ -111,10 +110,19 @@ func _ready() -> void:
 	add_child(air)
 
 
+func _register_flicker(glow: OmniLight3D) -> void:
+	_flicker_lights.append(glow)
+	_flicker_energy.append(glow.light_energy)
+	var buzz := BALLAST.new()
+	glow.get_parent().add_child(buzz)
+	_ballasts.append(buzz)
+
+
 func _process(_delta: float) -> void:
 	if _flicker_lights.is_empty():
 		return
 	var t := Time.get_ticks_msec() * 0.001
+	var camera := get_viewport().get_camera_3d()
 	for i in _flicker_lights.size():
 		var wave := sin(t * 1.4 + float(i) * 2.1) + sin(t * 0.35 + float(i) * 0.6)
 		var factor := 1.0
@@ -123,6 +131,12 @@ func _process(_delta: float) -> void:
 		elif wave < -0.55:
 			factor = 0.88
 		_flicker_lights[i].light_energy = _flicker_energy[i] * factor
+		var buzz := _ballasts[i]
+		if camera:
+			buzz.update_listener(buzz.global_position.distance_to(camera.global_position))
+		if buzz.playing:
+			# These floors dip to 72% rather than going fully dark.
+			buzz.set_output(inverse_lerp(0.72, 1.0, factor))
 
 
 func _segments() -> Array:
@@ -1977,8 +1991,7 @@ func _lamp(cell: Vector2i, id: String) -> void:
 	glow.distance_fade_length = 8.0
 	if kind == "utility" or kind == "storage" or _roll(cell.x, cell.y) % 9 == 0:
 		glow.light_energy = 0.45
-		_flicker_lights.append(glow)
-		_flicker_energy.append(glow.light_energy)
+		_register_flicker(glow)
 	elif kind == "break":
 		glow.light_color = Color(1.0, 0.94, 0.84)
 		glow.light_energy = 1.35
@@ -2111,8 +2124,6 @@ func _hang_on_real_wall(id: String, packed: PackedScene, prefer: String, lift: f
 func _kept_prop(node: Node3D, packed: PackedScene) -> void:
 	if packed == SHELF:
 		_stock_shelf(node)
-	elif packed == CABINET:
-		_finish_cabinet(node)
 
 
 func _stock_shelf(shelf: Node3D) -> void:
@@ -2130,63 +2141,6 @@ func _stock_shelf(shelf: Node3D) -> void:
 	folder.rotation.z = PI * 0.5
 	shelf.add_child(folder)
 	_tag(folder, FOLDER)
-
-
-func _finish_cabinet(cabinet: Node3D) -> void:
-	_ensure_cabinet_materials()
-	var pending: Array[Node] = [cabinet]
-	while not pending.is_empty():
-		var node: Node = pending.pop_back()
-		if node is MeshInstance3D:
-			var mesh_node := node as MeshInstance3D
-			mesh_node.material_override = _cab_drawer if _is_drawer_face(cabinet, mesh_node) else _cab_body
-		for child in node.get_children():
-			if child is StaticBody3D:
-				continue
-			pending.append(child)
-	var face_h := 0.385
-	var gap := 0.015
-	for i in 3:
-		var bottom := 0.09 + float(i) * (face_h + gap)
-		var y := bottom + face_h * 0.5
-		_local_box(cabinet, Vector3(0.0, y, 0.382), Vector3(0.40, face_h - 0.008, 0.016), _cab_drawer)
-		_local_box(cabinet, Vector3(0.0, bottom + face_h - 0.045, 0.394), Vector3(0.16, 0.016, 0.008), _cab_pull)
-
-
-func _is_drawer_face(cabinet: Node3D, mesh_node: MeshInstance3D) -> bool:
-	if mesh_node.mesh == null:
-		return false
-	var ab := mesh_node.get_aabb()
-	var to_cabinet := cabinet.global_transform.affine_inverse() * mesh_node.global_transform
-	var min_z := 1000.0
-	var max_z := -1000.0
-	for i in 8:
-		var corner := Vector3(
-			ab.position.x if (i & 1) == 0 else ab.end.x,
-			ab.position.y if (i & 2) == 0 else ab.end.y,
-			ab.position.z if (i & 4) == 0 else ab.end.z
-		)
-		var z := (to_cabinet * corner).z
-		min_z = minf(min_z, z)
-		max_z = maxf(max_z, z)
-	return max_z - min_z < 0.05 and max_z > 0.25
-
-
-func _ensure_cabinet_materials() -> void:
-	if _cab_body != null:
-		return
-	_cab_body = StandardMaterial3D.new()
-	_cab_body.albedo_color = Color(0.94, 0.94, 0.95)
-	_cab_body.metallic = 0.06
-	_cab_body.roughness = 0.48
-	_cab_drawer = StandardMaterial3D.new()
-	_cab_drawer.albedo_color = Color(0.78, 0.79, 0.8)
-	_cab_drawer.metallic = 0.02
-	_cab_drawer.roughness = 0.52
-	_cab_pull = StandardMaterial3D.new()
-	_cab_pull.albedo_color = Color(0.38, 0.39, 0.41)
-	_cab_pull.metallic = 0.22
-	_cab_pull.roughness = 0.48
 
 
 func _ensure_exit_materials() -> void:

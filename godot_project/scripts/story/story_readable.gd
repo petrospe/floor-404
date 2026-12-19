@@ -180,7 +180,7 @@ func _ink() -> Color:
 func _build_hum() -> void:
 	var player := AudioStreamPlayer3D.new()
 	player.stream = _hum_stream()
-	player.volume_db = -28.0
+	player.volume_db = -23.0
 	player.max_distance = 2.6
 	player.unit_size = 1.4
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE

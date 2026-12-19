@@ -9,6 +9,18 @@ const LIFT := 0.4
 const CARPET := preload("res://scenes/modular/carpet_4x4.tscn")
 const CONCRETE := preload("res://scenes/modular/concrete_4x4.tscn")
 const CEILING := preload("res://scenes/modular/ceiling_4x4.tscn")
+const LIGHT := preload("res://scenes/modular/light_panel.tscn")
+const FAULTY_LAMP := preload("res://scripts/floor_05_lamp.gd")
+const BURNT_ROOMS := ["south_vest", "off_04", "off_07", "gallery", "valve", "cage", "pipe_room"]
+const FLICKER_ROOMS := [
+	"store_a", "supply", "off_02", "off_03", "off_11", "it_closet", "off_08",
+	"meeting_a", "locker", "workshop", "manager_b", "store_d", "break",
+]
+const FLICKER_HALLS := [
+	Vector2i(3, 1), Vector2i(1, 3), Vector2i(5, 2), Vector2i(5, 5),
+	Vector2i(1, 6), Vector2i(4, 6), Vector2i(1, 9), Vector2i(5, 9),
+	Vector2i(2, 11), Vector2i(5, 11),
+]
 const WALL := preload("res://scenes/modular/wall_4x3.tscn")
 const WINDOW := preload("res://scenes/modular/window_wall.tscn")
 const DOOR := preload("res://scenes/modular/door_frame.tscn")
@@ -23,6 +35,7 @@ const CABINET_LINK := preload("res://scripts/cabinet_panel_link.gd")
 const STORY := preload("res://scripts/story/floor_05_story.gd")
 const ATMOSPHERE := preload("res://scripts/audio/floor_05_atmosphere.gd")
 const TABLE := preload("res://models/blendkit/conference.glb")
+const TASK_BOARD := preload("res://scenes/modular/glass_board.tscn")
 const BOOKS := preload("res://models/blendkit/books.glb")
 const PENCIL_CUP := preload("res://models/blendkit/pencil_cup.glb")
 const DESK_TOP := 0.815
@@ -30,7 +43,7 @@ const CHAIR := preload("res://models/blendkit/office_chair.glb")
 const CRT := preload("res://models/blendkit/crt.glb")
 const KEYBOARD := preload("res://models/blendkit/keyboard.glb")
 const SHELF := preload("res://models/blendkit/shelf.glb")
-const CABINET := preload("res://models/blendkit/cabinet.glb")
+const CABINET := preload("res://scenes/modular/filing_cabinet.tscn")
 const RACK := preload("res://models/blendkit/server_rack.glb")
 const PLANT := preload("res://models/blendkit/plant.glb")
 const EXTINGUISHER := preload("res://models/blendkit/extinguisher.glb")
@@ -293,13 +306,23 @@ func _shell() -> void:
 				"door":
 					var frame := _place(DOOR, cell, edge)
 					_above_opening(frame)
-					# This leaf otherwise swings into the reception desk.
-					if _between(cell, edge, "reception", "copy"):
+					if _reverse_swing(cell, edge):
 						frame.get_node(^"Door").set("open_angle_degrees", -90.0)
 				"elevator":
 					_shaft_doors(cell, edge)
 				_:
 					pass
+
+
+func _reverse_swing(cell: Vector2i, edge: String) -> bool:
+	# Swing away from the long side of the desks and the break table.
+	for pair in [["reception", "copy"], ["off_01", "off_02"], ["off_02", "off_11"],
+			["off_03", "off_04"], ["off_05", "off_06"], ["off_08", "phone"],
+			["off_09", "off_10"], ["manager_a", "manager_b"],
+			["meeting_a", "meeting_b"], ["break", "restroom"]]:
+		if _between(cell, edge, pair[0], pair[1]):
+			return true
+	return false
 
 
 func _environment() -> void:
@@ -998,7 +1021,7 @@ func _mirror(at: Vector3) -> void:
 
 
 func _furnish() -> void:
-	# Five of six desks get cups, three get books. Keep NightDesk clear for the log.
+	# Keep NightDesk clear for the log.
 	_desk(Vector3(26.2, 0.0, 11.2), "CorporateDesk", -0.39, true)
 	_desk(Vector3(26.2, 0.0, 19.2), "", 0.41, false)
 	_desk(Vector3(26.2, 0.0, 31.2), "", -0.42, false)
@@ -1007,7 +1030,7 @@ func _furnish() -> void:
 	_on_surface(meeting, PENCIL_CUP, Vector3(0.39, DESK_TOP, 0.03), 0.4)
 	_on_surface(meeting, BOOKS, Vector3(-0.41, DESK_TOP, -0.12), -0.12)
 	_prop(CHAIR, Vector3(26.2, 0.0, 26.15), 0.0, "")
-	_prop(CRT, Vector3(26.2, 0.82, 27.35), PI, "")
+	_prop(CRT, Vector3(26.2, DESK_TOP, 27.35), PI, "")
 	_prop(TABLE, Vector3(28.0, 0.0, 42.0), PI * 0.5, "ConferenceTable")
 	_prop(CHAIR, Vector3(26.6, 0.0, 42.0), -PI * 0.5, "")
 	_prop(CHAIR, Vector3(29.4, 0.0, 42.0), PI * 0.5, "")
@@ -1019,10 +1042,13 @@ func _furnish() -> void:
 	_prop(PLANT, Vector3(27.4, 0.0, 7.35), 0.2, "")
 	_prop(COPIER, Vector3(31.35, 0.0, 5.35), -PI * 0.5, "")
 	# North wall of the break room, clear of both door swings.
-	_prop(FRIDGE, Vector3(25.9, 0.0, 47.52), PI, "BreakFridge")
+	_prop(FRIDGE, Vector3(24.6, 0.0, 47.52), PI, "BreakFridge")
+	_prop(TABLE, Vector3(25.8, 0, 47.23), 0, "BreakTable")
+	_prop(CHAIR, Vector3(24.65, 0, 44.65), 0.55, "")
+	_prop(CHAIR, Vector3(27.34, 0, 47.3), -PI * 0.5, "")
 	_restroom()
-	_prop(RACK, Vector3(0.85, 0.0, 17.2), PI * 0.5, "MechanicalBay")
-	_prop(RACK, Vector3(0.85, 0.0, 18.8), PI * 0.5, "")
+	_prop(RACK, Vector3(0.65, 0.0, 18.0), PI * 0.5, "MechanicalBay")
+	_prop(RACK, Vector3(11.28, 0.0, 22.0), -PI * 0.5, "")
 	_prop(RACK, Vector3(0.85, 0.0, 37.4), PI * 0.5, "")
 	# Beside the elec_a door, on the west jamb. The opening itself is x 1.4–2.6.
 	_prop(WALL_PANEL, Vector3(0.70, 1.35, 15.896), PI, "ElecWallPanel")
@@ -1041,6 +1067,63 @@ func _furnish() -> void:
 	_prop(EXTINGUISHER, Vector3(24.6, 0.0, 48.6), 0.0, "")
 	_prop(EXTINGUISHER, Vector3(26.5, 0.0, 54.4), 0.2, "")
 	_prop(CABINET, Vector3(9.2, 0.0, 53.2), PI, "")
+	_furnish_offices()
+	_furnish_service()
+
+
+func _furnish_offices() -> void:
+	# Leave offices 04 and 07 and the gallery stripped. Keep cross-room routes open.
+	_desk(Vector3(29.95, 0, 11.23), "", -0.42, false)
+	_desk(Vector3(25.85, 0, 15.18), "", 0.43, true)
+	_desk(Vector3(33.95, 0, 15.15), "", -0.42, true)
+	_desk(Vector3(30.1, 0, 23.2), "", 0.43, false)
+	_desk(Vector3(30.3, 0, 35.2), "", -0.4, true)
+	_desk(Vector3(25.8, 0, 39.2), "", 0.42, false)
+	# Window office 11 faces the opposite way, away from its north door.
+	var desk := _prop(TABLE, Vector3(34, 0, 8.75), PI, "")
+	_on_surface(desk, BOOKS, Vector3(0.39, DESK_TOP, -0.1), -0.15)
+	_prop(CHAIR, Vector3(34, 0, 9.6), PI, "")
+	_prop(CRT, Vector3(34, DESK_TOP, 8.57), 0, "")
+	_prop(KEYBOARD, Vector3(34, DESK_TOP, 8.9), 0, "")
+	for at in [Vector3(24.65, 0, 8.65), Vector3(35.3, 0, 8.7),
+			Vector3(28.7, 0, 20.65), Vector3(28.65, 0, 28.7),
+			Vector3(24.65, 0, 32.65), Vector3(28.65, 0, 32.65)]:
+		_prop(CABINET, at, 0, "")
+	for at in [Vector3(27.3, 0, 12.58), Vector3(27.3, 0, 16.58),
+			Vector3(35.25, 0, 12.7), Vector3(27.25, 0, 28.58), Vector3(31.3, 0, 40.7)]:
+		_prop(PLANT, at, 0.4, "")
+	_prop(COPIER, Vector3(31.35, 0, 17.8), -PI * 0.5, "")
+	_prop(CHAIR, Vector3(34.85, 0, 22.7), -PI * 0.25, "")
+	_prop(CHAIR, Vector3(31.1, 0, 25.1), -PI * 0.4, "")
+	_stock_shelf(Vector3(24.45, 0, 36.9), [0.2, -0.18, 0.08])
+	_prop(COPIER, Vector3(29.65, 0, 39.2), PI, "")
+	for at in [Vector3(26, 1.62, 15.9), Vector3(26, 1.62, 27.9),
+			Vector3(30.35, 1.62, 43.9), Vector3(29.65, 1.62, 39.9)]:
+		var board := TASK_BOARD.instantiate() as Node3D
+		board.position = at
+		board.rotation = Vector3(PI * 0.5, PI, 0)
+		add_child(board)
+
+
+func _furnish_service() -> void:
+	# Keep the four-way cage, pipe room, valve room and south vestibule clear.
+	_prop(RACK, Vector3(0.75, 0, 6), PI * 0.5, "")
+	_prop(RACK, Vector3(11.25, 0, 18), -PI * 0.5, "")
+	_prop(CABINET, Vector3(8.7, 0, 16.65), 0, "")
+	_prop(LADDER, Vector3(0.8, 0, 11.05), 0, "")
+	_prop(CABINET, Vector3(11.3, 0, 8.7), 0, "")
+	_prop(LADDER, Vector3(8.65, 0, 15.15), 0, "")
+	_prop(CABINET, Vector3(8.65, 0, 23.3), PI, "")
+	_prop(CABINET, Vector3(0.65, 0, 31.3), PI, "")
+	for z in [28.85, 30.0, 31.15]:
+		_prop(CABINET, Vector3(11.45, 0, z), -PI * 0.5, "")
+	_stock_shelf(Vector3(11.45, 0, 38.7), [-0.2, 0.15, 0.24])
+	_prop(LADDER, Vector3(11.2, 0, 36.95), 0, "")
+	_stock_shelf(Vector3(11.5, 0, 41.15), [0.15, -0.22, 0.12])
+	_prop(CABINET, Vector3(11.35, 0, 43.25), PI, "")
+	_stock_shelf(Vector3(0.55, 0, 45.0), [0.22, -0.15, 0.04])
+	_stock_shelf(Vector3(0.55, 0, 46.65), [-0.15, 0.23, -0.21])
+	_prop(CABINET, Vector3(3.35, 0, 47.3), PI, "")
 
 
 func _desk(at: Vector3, node_name: String, cup_x: float, with_books: bool) -> void:
@@ -1049,8 +1132,8 @@ func _desk(at: Vector3, node_name: String, cup_x: float, with_books: bool) -> vo
 	if with_books:
 		_on_surface(desk, BOOKS, Vector3(-cup_x, DESK_TOP, -0.12), cup_x * 0.45)
 	_prop(CHAIR, at + Vector3(0.0, 0.0, -0.85), 0.0, "")
-	_prop(CRT, at + Vector3(0.0, 0.82, 0.18), PI, "")
-	_prop(KEYBOARD, at + Vector3(0.0, 0.82, -0.15), PI, "")
+	_prop(CRT, at + Vector3(0.0, DESK_TOP, 0.18), PI, "")
+	_prop(KEYBOARD, at + Vector3(0.0, DESK_TOP, -0.15), PI, "")
 
 
 func _stock_shelf(at: Vector3, offsets: Array[float]) -> void:
@@ -1097,10 +1180,23 @@ func _block_prop(node: Node3D) -> void:
 func _lamp(cell: Vector2i, room: String) -> void:
 	if room.ends_with("car"):
 		return
-	var light := OmniLight3D.new()
-	light.position = Vector3(cell.x * CELL + 2.0, 2.95, cell.y * CELL + 2.0)
+	var panel := LIGHT.instantiate() as Node3D
+	panel.position = Vector3(cell.x * CELL + 2.0, 2.9 + LIFT, cell.y * CELL + 2.0)
+	if room in BURNT_ROOMS or room in FLICKER_ROOMS or cell in FLICKER_HALLS:
+		panel.set_script(FAULTY_LAMP)
+		panel.set("burnt", room in BURNT_ROOMS)
+	# Keep the original Floor 5 light height and falloff below the fixture.
+	var light := panel.get_node(^"Glow") as OmniLight3D
+	light.position.y = 2.95 - panel.position.y
+	light.omni_attenuation = 1.0
+	light.light_indirect_energy = 1.0
 	light.shadow_enabled = false
 	light.omni_range = 7.5
+	# Limit spill through partitions adjacent to unlit rooms.
+	for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if _rooms.get(cell + offset, "") in BURNT_ROOMS:
+			light.omni_range = 4.0
+			break
 	if _concrete.has(room):
 		light.light_color = Color(0.7, 0.78, 0.84)
 		light.light_energy = 0.62
@@ -1110,7 +1206,7 @@ func _lamp(cell: Vector2i, room: String) -> void:
 	else:
 		light.light_color = Color(0.96, 0.93, 0.84)
 		light.light_energy = 1.02
-	add_child(light)
+	add_child(panel)
 
 
 func _measure() -> Dictionary:

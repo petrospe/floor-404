@@ -52,10 +52,48 @@ func run() -> void:
 	for frame in 6:
 		await get_tree().process_frame
 	check(Atmosphere.active_floor == "" and is_instance_valid(music) and Atmosphere.get_node("MusicBed") == music, "release floor audio and retain music")
+	check(not Atmosphere._rain.playing, "window rain stops on unload")
 	print("REGRESSION ", "PASS" if failures == 0 else "FAIL", " checks=", checks, " failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)
 
+func check_window_rain(id: String) -> void:
+	var rain := Atmosphere._rain
+	var clip := rain.stream as AudioStreamWAV
+	var windows := 0
+	var valid := clip != null and clip.loop_mode == AudioStreamWAV.LOOP_FORWARD and rain.bus == &"Ambience"
+	for node in level.find_children("*", "Node3D", true, false):
+		if node.scene_file_path != "res://scenes/modular/window_wall.tscn":
+			continue
+		windows += 1
+		var glass: Vector3 = node.to_global(Vector3(2, 1.6, 0))
+		Atmosphere._update_rain(glass + node.global_basis.z)
+		valid = valid and rain.playing and rain.global_position.distance_to(glass) < 0.1
+	Atmosphere._update_rain(Vector3(1000, 0, 1000))
+	check(windows > 0 and valid and not rain.playing, "%s rain near %d windows and silent away" % [id, windows])
+	var camera := get_viewport().get_camera_3d()
+	var pane := get_tree().get_first_node_in_group("rain_windows") as Node3D
+	if camera == null or pane == null:
+		check(false, id + " rain camera and window available")
+		return
+	var original := camera.position
+	# Keep head bob from restoring the eye offset during the probe.
+	var was_processing := player.is_physics_processing()
+	player.set_physics_process(false)
+	camera.global_position = pane.to_global(Vector3(2, 1.6, 1))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(rain.playing and rain.global_position.distance_to(camera.global_position) < 1.2, id + " rain follows active camera")
+	camera.position = original
+	player.set_physics_process(was_processing)
+
+
 func check_registry() -> void:
+	var gains := {"Master": 0.0, "Music": -2.0, "Ambience": 6.0, "Electrical": 3.0, "SFX": 0.0}
+	for bus in gains:
+		var index := AudioServer.get_bus_index(bus)
+		check(index >= 0 and is_equal_approx(AudioServer.get_bus_volume_db(index), gains[bus]), "Mix gain " + bus)
+	var limiter := AudioServer.get_bus_effect(0, 0) as AudioEffectHardLimiter
+	check(limiter != null and AudioServer.is_bus_effect_enabled(0, 0) and is_equal_approx(limiter.ceiling_db, -1.0), "Master limiter ceiling")
 	var valid := true
 	for id in FloorRegistry._elevators:
 		var e := FloorRegistry.elevator(id)
@@ -106,16 +144,41 @@ func travel(id: String, marker: String, car := "") -> void:
 		check(not returned and old.get_ref() == null, "scene-local await lost while transition completes")
 	level = get_tree().current_scene
 	player = get_tree().get_first_node_in_group("player")
+	await check_window_rain(id)
 	check(level.scene_file_path == FloorRegistry.scene_path(id) and (old == null or old.get_ref() == null), id + " replaces previous scene")
+	var step := player.get_node_or_null("Footstep") as AudioStreamPlayer
+	check(step != null and step.bus == &"SFX" and is_equal_approx(step.volume_db, -2.0), id + " footstep mix")
 	check(Atmosphere.active_floor == id and GameState.current_floor == id, id + " audio and current floor")
 	check(not player.is_input_suspended() and FloorTransition.pending_marker.is_empty() and player.position.distance_to(level.find_child(marker, true, false).global_position) < 0.15, id + " arrival " + marker)
 	check(level.find_child("ContinueSpawn", true, false) != null, id + " ContinueSpawn")
 	check_furniture(id)
+	check_board_ink(id)
+	check_cabinets(id)
 	if id in ["F03", "F04"]:
-		check_board_ink(id)
+		check_ballasts(id)
 	for route in FloorRegistry._elevators.values():
 		if route.destination == id and FloorRegistry.scene_path(route.source) != "":
 			check(level.find_child(route.arrival, true, false) != null, id + " " + route.arrival)
+
+const CABINET_SCENE := "res://scenes/modular/filing_cabinet.tscn"
+
+
+func check_cabinets(id: String) -> void:
+	var count := 0
+	var fronts := 0
+	for cabinet in level.find_children("*", "Node3D", true, false):
+		if cabinet.scene_file_path != CABINET_SCENE:
+			continue
+		count += 1
+		for i in range(1, 5):
+			var front := cabinet.get_node_or_null("Drawers/Drawer%d" % i) as MeshInstance3D
+			if not front or not front.is_visible_in_tree() or not front.mesh:
+				continue
+			var mat := front.get_active_material(0) as BaseMaterial3D
+			if mat and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and mat.albedo_color.v >= 0.9 and mat.albedo_color.s < 0.05:
+				fronts += 1
+	check(count > 0 and fronts == count * 4, "%s opaque white fronts %d on %d cabinets" % [id, fronts, count])
+
 
 func check_board_ink(id: String) -> void:
 	var count := 0
@@ -264,7 +327,89 @@ func check_furnished_routes() -> void:
 	check(targets.is_empty(), floor_id + " targets without reachable interaction point: " + str(targets.keys()))
 
 
+func check_ballasts(id: String) -> void:
+	var lamps: Array = level._flicker_lights
+	var sounds := level.find_children("Ballast", "AudioStreamPlayer3D", true, false)
+	var valid := not lamps.is_empty() and sounds.size() == lamps.size()
+	for glow in lamps:
+		var sound := glow.get_parent().get_node_or_null("Ballast") as AudioStreamPlayer3D
+		if not sound or not glow.is_visible_in_tree():
+			valid = false
+			continue
+		var loop := sound.stream as AudioStreamWAV
+		valid = valid and loop != null and loop.resource_path == "res://audio/f05_ignitor.wav"
+		valid = valid and loop.loop_mode == AudioStreamWAV.LOOP_FORWARD and sound.bus == &"Electrical"
+		valid = valid and is_equal_approx(sound.max_distance, 5.5)
+	check(valid, "%s ignitor loops on %d of %d flickering fixtures" % [id, sounds.size(), lamps.size()])
+	if not valid:
+		return
+	var camera := get_viewport().get_camera_3d()
+	var original := camera.global_position
+	camera.global_position = lamps[0].global_position + Vector3.DOWN * 1.5
+	level._process(0.0)
+	var sound: AudioStreamPlayer3D = level._ballasts[0]
+	var factor: float = lamps[0].light_energy / level._flicker_energy[0]
+	var synced := sound.playing and absf(sound.volume_db - lerpf(-13, -31, inverse_lerp(0.72, 1.0, factor))) < 0.01
+	camera.global_position += Vector3.RIGHT * 10
+	level._process(0.0)
+	check(synced and not sound.playing, id + " nearby buzz follows brightness and stops at distance")
+	camera.global_position = original
+	level._process(0.0)
+
+
+func check_ceiling_panels() -> void:
+	var expected := {}
+	for cell in level._rooms:
+		var room: String = level._rooms[cell]
+		if not room.ends_with("car") and room not in ["stair_well", "upper_landing"]:
+			expected[cell] = true
+	var dark := 0
+	var halls := 0
+	var faults := {}
+	var panels := {}
+	var valid := true
+	for panel in level.get_children():
+		if panel.scene_file_path != "res://scenes/modular/light_panel.tscn":
+			continue
+		var cell := Vector2i(floori(panel.position.x / level.CELL), floori(panel.position.z / level.CELL))
+		var glow := panel.get_node_or_null("Glow") as OmniLight3D
+		valid = valid and not panels.has(cell) and panel.get_node("Mesh").is_visible_in_tree()
+		valid = valid and glow != null and glow.is_visible_in_tree()
+		var room: String = level._rooms[cell]
+		var buzz := panel.get_node_or_null("Ballast") as AudioStreamPlayer3D
+		if room in level.BURNT_ROOMS:
+			dark += 1
+			valid = valid and not buzz and glow.light_energy == 0 and panel._diffuser.emission_energy_multiplier == 0
+		elif buzz:
+			if level._hall(room):
+				halls += 1
+			else:
+				faults[room] = true
+			buzz.update_listener(8.0)
+			valid = valid and not buzz.playing
+			buzz.update_listener(2.0)
+			var loop := buzz.stream as AudioStreamWAV
+			valid = valid and loop != null and loop.resource_path == "res://audio/f05_ignitor.wav"
+			valid = valid and loop.loop_mode == AudioStreamWAV.LOOP_FORWARD and loop.loop_begin == 0
+			valid = valid and loop.loop_end == loop.mix_rate * 4 and is_equal_approx(loop.get_length(), 4.0)
+			valid = valid and buzz.playing and buzz.bus == &"Electrical" and buzz.max_distance <= 6.0
+			panel._process(panel._remaining + 0.01)
+			var dim: float = glow.light_energy
+			var noise := buzz.volume_db
+			var emission: float = panel._diffuser.emission_energy_multiplier
+			panel._process(0.7)
+			valid = valid and glow.light_energy > dim and buzz.volume_db < noise and panel._diffuser.emission_energy_multiplier > emission
+		else:
+			valid = valid and glow.light_energy > 0
+		panels[cell] = true
+	check(valid and panels == expected, "F05 ceiling panels with matching light and audio states: %d" % panels.size())
+
+
+	check(dark == 7 and halls == 10 and faults.size() == 13, "F05 burnt %d, flickering halls %d, furnished rooms %d" % [dark, halls, faults.size()])
+
+
 func floor_five() -> void:
+	check_ceiling_panels()
 	var survey: Dictionary = level.survey()
 	check(survey.rooms == 55 and survey.reachable == 55, "55 connected rooms in builder graph")
 	for id in ["ContinueSpawn", "FromF04"]:
@@ -320,6 +465,25 @@ func solve_panel() -> void:
 			return
 	check(false, "panel UI opened")
 
+# The player can clear a doorway even when the open handle clips a desk.
+func check_open_leaves() -> void:
+	var furniture := {}
+	for prop in level.get_children():
+		if prop is Node3D and (prop.scene_file_path.begins_with("res://models/blendkit/") or prop.scene_file_path == CABINET_SCENE):
+			furniture[prop] = level._bounds_in(level, prop)
+	var hits := []
+	var tested := 0
+	for leaf in level.find_children("Door", "Node3D", true, false):
+		if leaf.get_parent().scene_file_path != "res://scenes/modular/door_frame.tscn":
+			continue
+		tested += 1
+		var bounds: AABB = level._bounds_in(level, leaf)
+		for prop in furniture:
+			if bounds.intersects(furniture[prop]):
+				hits.append([leaf.global_position, prop.name])
+	check(tested == 72 and not furniture.is_empty() and hits.is_empty(), "F05 open doors overlapping furniture: " + str(hits))
+
+
 func stairs(door: Node) -> void:
 	door.interact(player)
 	check(door.is_open() and reload_flag("f05_stair_unlocked"), "stair unlock saved")
@@ -327,6 +491,7 @@ func stairs(door: Node) -> void:
 
 	player.travel_to(Transform3D(Basis.IDENTITY, Vector3(2, 0.02, 50.3)))
 	await get_tree().create_timer(0.9).timeout
+	check_open_leaves()
 	check_doorways()
 	player.set_physics_process(false)
 	await shot("01_entrance", Vector3(1.7, 1.24, 53.8))

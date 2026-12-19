@@ -127,7 +127,7 @@ func _place_sources() -> void:
 func _bed(label: String, stream: AudioStream, db: float) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.name = label
-	player.bus = _ambience_bus()
+	player.bus = &"Electrical" if stream == BEDS.electric() else _ambience_bus()
 	player.stream = stream
 	player.volume_db = db
 	add_child(player)
@@ -139,7 +139,7 @@ func _source(label: String, at: Vector3, stream: AudioStream, db: float, unit: f
 	var player := AudioStreamPlayer3D.new()
 	player.name = label
 	player.position = at
-	player.bus = _ambience_bus()
+	player.bus = &"Electrical" if stream == BEDS.electric() else _ambience_bus()
 	player.stream = stream
 	player.volume_db = db
 	player.unit_size = unit
