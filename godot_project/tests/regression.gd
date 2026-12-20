@@ -93,6 +93,9 @@ func check_window_rain(id: String) -> void:
 		if node.scene_file_path != "res://scenes/modular/window_wall.tscn":
 			continue
 		windows += 1
+		var pane_fx := node.get_node_or_null("RainOnGlass") as MeshInstance3D
+		valid = valid and pane_fx != null and pane_fx.mesh is BoxMesh and pane_fx.visible
+		valid = valid and pane_fx.get_active_material(0) is ShaderMaterial and pane_fx.get_active_material(0).shader != null
 		var glass: Vector3 = node.to_global(Vector3(2, 1.6, 0))
 		Atmosphere._update_rain(glass + node.global_basis.z)
 		valid = valid and rain.playing and rain.global_position.distance_to(glass) < 0.1
@@ -113,6 +116,81 @@ func check_window_rain(id: String) -> void:
 	check(rain.playing and rain.global_position.distance_to(camera.global_position) < 1.2, id + " rain follows active camera")
 	camera.position = original
 	player.set_physics_process(was_processing)
+
+
+func check_ventilation(id: String) -> void:
+	var vents := level.get_node("Ventilation")
+	var valid: bool = vents.rooms == level.get_node("WallOutlets").rooms
+	var panels := 0
+	var extracts := 0
+	var space := player.get_world_3d().direct_space_state
+	for group in vents.ceiling.values():
+		for t: Transform3D in group:
+			var x := fposmod(t.origin.x, 4.0)
+			var z := fposmod(t.origin.z, 4.0)
+			valid = valid and is_equal_approx(fposmod(x, 0.5), 0.25) and is_equal_approx(fposmod(z, 0.5), 0.25)
+			valid = valid and (absf(x - 2) > 0.85 or absf(z - 2) > 0.55) and t.basis.z.is_equal_approx(Vector3.DOWN)
+			panels += 1
+	for group in vents.wall.values():
+		for t: Transform3D in group:
+			var ray := PhysicsRayQueryParameters3D.create(t.origin + t.basis.z * 0.15, t.origin - t.basis.z * 0.05)
+			valid = valid and not space.intersect_ray(ray).is_empty()
+			extracts += 1
+	var drawn := 0
+	for batch in vents.get_children():
+		drawn += batch.multimesh.instance_count
+	check(valid and panels > 0 and extracts > 0 and drawn == panels + extracts and drawn >= vents.rooms, "%s ventilation %d ceiling %d wall" % [id, panels, extracts])
+
+
+func check_outlets(id: String) -> void:
+	check_ventilation(id)
+	var outlets := level.get_node("WallOutlets")
+	var count := 0
+	var unsupported := []
+	var space := player.get_world_3d().direct_space_state
+	for node in outlets.get_children():
+		var batch: MultiMesh = node.multimesh
+		count += batch.instance_count
+		for i in batch.instance_count:
+			# Dummy rendering does not retain per-instance transforms.
+			var t: Transform3D = outlets.placements.values()[node.get_index()][i]
+			if DisplayServer.get_name() != "headless" and not batch.get_instance_transform(i).is_equal_approx(t):
+				unsupported.append(t.origin)
+			var ray := PhysicsRayQueryParameters3D.create(t.origin + t.basis.z * 0.13, t.origin - t.basis.z * 0.05)
+			if space.intersect_ray(ray).is_empty():
+				unsupported.append(t.origin)
+	check(outlets.rooms > 0 and outlets.missing.is_empty(), "%s outlet rooms %d missing %s" % [id, outlets.rooms, outlets.missing])
+	check(count >= outlets.rooms and unsupported.is_empty(), "%s sockets %d unsupported %s" % [id, count, unsupported.slice(0, 6)])
+
+
+func check_cleaning_station(id: String) -> void:
+	var stations := level.find_children("CleaningStation", "StaticBody3D", true, false)
+	check(stations.size() == 1, id + " cleaning station")
+	if stations.size() != 1:
+		return
+	var station := stations[0] as StaticBody3D
+	var aligned := true
+	for pair in [["Cart", "CartBody"], ["Broom", "BroomBody"], ["Supplies", "BucketBody"]]:
+		var prop := station.get_node(pair[0])
+		var collider := station.get_node(pair[1]) as CollisionShape3D
+		var bounds := AABB()
+		for mesh: MeshInstance3D in prop.find_children("*", "MeshInstance3D", true, false):
+			var box := (station.global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
+			bounds = bounds.merge(box) if bounds.has_volume() else box
+		var delta := bounds.get_center() - collider.position
+		aligned = aligned and bounds.has_volume() and absf(bounds.position.y) < 0.015 and Vector2(delta.x, delta.z).length() < 0.11
+	check(aligned, id + " cleaning meshes grounded and aligned with colliders")
+	var space := station.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.exclude = [station.get_rid()]
+	var hits := []
+	for child in station.get_children():
+		if child is CollisionShape3D:
+			query.shape = child.shape
+			query.transform = child.global_transform.translated(Vector3.UP * 0.02)
+			for hit in space.intersect_shape(query):
+				hits.append(hit.collider.get_path())
+	check(hits.is_empty(), id + " cleaning equipment clear of walls and props " + str(hits))
 
 
 func check_registry() -> void:
@@ -173,6 +251,8 @@ func travel(id: String, marker: String, car := "") -> void:
 	level = get_tree().current_scene
 	player = get_tree().get_first_node_in_group("player")
 	await check_window_rain(id)
+	check_cleaning_station(id)
+	check_outlets(id)
 	check(level.scene_file_path == FloorRegistry.scene_path(id) and (old == null or old.get_ref() == null), id + " replaces previous scene")
 	var step := player.get_node_or_null("Footstep") as AudioStreamPlayer
 	check(step != null and step.bus == &"SFX" and is_equal_approx(step.volume_db, -2.0), id + " footstep mix")

@@ -1,0 +1,11 @@
+﻿Cleaning station sources, 20 December 2026
+
+cart.glb — Hotel Cleaning Cart by Free poly, CC0 via BlenderKit
+https://www.blenderkit.com/get-blenderkit/1e83b192-3773-4171-9902-51ec698a23a4/
+512 px source, decimated and centred for Godot.
+
+broom.glb — Plastic Broom by Poly Haven, CC0 via BlenderKit
+https://www.blenderkit.com/get-blenderkit/2cce857f-e470-41e8-9423-ae3eea87a144/
+512 px source, adjusted origin and exported to GLB.
+
+supplies.glb — original Floor 404 mop, bucket and detergent bottles made with Blender Python.

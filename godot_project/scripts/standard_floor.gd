@@ -54,6 +54,11 @@ func _ready() -> void:
 	GameState.note_floor(floor_id)
 	var spec: Dictionary = _spec(floor_id)
 	_build(spec)
+	var outlet_cells := {}
+	for cell in _rooms:
+		if not str(_rooms[cell]).ends_with("car"):
+			outlet_cells[cell] = _rooms[cell]
+	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _kind.bind(spec["overrides"]))
 	FloorTransition.apply_pending_spawn(self)
 
 

@@ -90,6 +90,15 @@ func _ready() -> void:
 	_card()
 	STORY.install(self)
 	_signs()
+	var outlet_cells := {}
+	for cell in _rooms:
+		if not _shaft_cell(cell) and not str(_rooms[cell]).ends_with("car"):
+			outlet_cells[cell] = _rooms[cell]
+	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _outlet_edge, [
+		[Vector3(0.15, 0.30, 53.0), Vector3.RIGHT],
+		[Vector3(0.15, 2.00, 57.6), Vector3.RIGHT],
+		[Vector3(3.85, 3.70, 53.2), Vector3.LEFT],
+	])
 	_markers()
 	_shots()
 	var player := PLAYER.instantiate() as Node3D
@@ -103,6 +112,12 @@ func _ready() -> void:
 		int(_survey["rooms"]), int(_survey["reachable"]), int(_survey["dead_ends"]),
 	])
 	FloorTransition.apply_pending_spawn(self)
+
+
+func _outlet_edge(cell: Vector2i, edge: String) -> String:
+	if _shaft_cell(cell + _delta(edge)):
+		return "shaft"
+	return _kind(cell, edge)
 
 
 func survey() -> Dictionary:
@@ -607,15 +622,18 @@ func _build_stair() -> void:
 	_wall_box(Vector3(3.28, 2.95, 52.025), Vector3(1.48, 5.9, 0.17), wall)
 	_wall_box(Vector3(2.0, 4.45, 52.025), Vector3(1.28, 2.9, 0.17), wall)
 	# Flights and landings. Collision ramps stay under the treads.
-	_flight(0.2, 1.64, 53.95, 1.0, 0.0, concrete, nosing)
-	_soffit(0.24, 1.6, 53.95, 0.0, 56.56, 1.53, concrete)
-	_flight(2.16, 3.76, 56.56, -1.0, 1.7, concrete, nosing)
-	_soffit(2.2, 3.72, 56.56, 1.7, 53.95, 3.23, concrete)
-	_visual(Vector3(1.98, 1.615, 57.56), Vector3(3.56, 0.17, 2.0), concrete)
+	# Embed the outer ends 1 cm into the side walls (inner faces x=0.15 and 3.85).
+	var west := 0.14
+	var east := 3.86
+	_flight(west, 1.64, 53.95, 1.0, 0.0, concrete, nosing)
+	_soffit(west, 1.6, 53.95, 0.0, 56.56, 1.53, concrete)
+	_flight(2.16, east, 56.56, -1.0, 1.7, concrete, nosing)
+	_soffit(2.2, east, 56.56, 1.7, 53.95, 3.23, concrete)
+	_visual(Vector3(2.0, 1.615, 57.56), Vector3(east - west, 0.17, 2.0), concrete)
 	# Meet the door wall at z = 52.38 without overlapping its underside at y = 3.23.
-	_visual(Vector3(2.96, 3.315, 53.165), Vector3(1.6, 0.17, 1.57), concrete)
+	_visual(Vector3(3.01, 3.315, 53.165), Vector3(east - 2.16, 0.17, 1.57), concrete)
 	_wall_box(Vector3(1.9, 0.765, 56.56), Vector3(0.52, 1.53, 0.1), concrete)
-	_wall_box(Vector3(1.98, 2.95, 58.68), Vector3(3.6, 5.9, 0.16), wall)
+	_wall_box(Vector3(2.0, 2.95, 58.68), Vector3(east - west, 5.9, 0.16), wall)
 	_ramp("FlightLower", 0.34, 1.5, 53.7, 56.45, 0.0, 1.7, 0.55)
 	_flat("MidLanding", 0.28, 3.66, 56.5, 58.58, 1.7, 1.0)
 	_ramp("FlightUpper", 2.3, 3.62, 56.9, 54.05, 1.7, 3.4, 0.55)
@@ -628,7 +646,7 @@ func _build_stair() -> void:
 	_fixture(Vector3(2.0, 5.9, 57.45), 1.35)
 	_fixture(Vector3(2.96, 5.9, 53.15), 1.15)
 	# Return the wall to the recessed frame and the underside of the upper landing.
-	_visual(Vector3(2.96, 4.565, 52.245), Vector3(1.59, 2.67, 0.27), wall)
+	_visual(Vector3(3.0125, 4.565, 52.245), Vector3(east - 2.165, 2.67, 0.27), wall)
 	# Steel stop behind the leaf covers the reveal between leaf and jambs.
 	_visual(Vector3(2.96, 4.44, 52.39), Vector3(1.08, 2.08, 0.02), frame_steel)
 	_fire_door(door_steel, frame_steel, steel)
@@ -1112,7 +1130,11 @@ func _furnish_service() -> void:
 	_prop(CABINET, Vector3(8.7, 0, 16.65), 0, "")
 	_prop(LADDER, Vector3(0.8, 0, 11.05), 0, "")
 	_prop(CABINET, Vector3(11.3, 0, 8.7), 0, "")
-	_prop(LADDER, Vector3(8.65, 0, 15.15), 0, "")
+	# North wall of the janitor room, clear of the west/east route.
+	var station := preload("res://scenes/modular/cleaning_station.tscn").instantiate() as Node3D
+	station.position = Vector3(10, 0, 15.47)
+	station.rotation.y = PI
+	add_child(station)
 	_prop(CABINET, Vector3(8.65, 0, 23.3), PI, "")
 	_prop(CABINET, Vector3(0.65, 0, 31.3), PI, "")
 	for z in [28.85, 30.0, 31.15]:

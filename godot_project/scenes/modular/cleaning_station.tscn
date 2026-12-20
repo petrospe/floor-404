@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://models/cleaning/cart.glb" id="1_cart"]
+[ext_resource type="PackedScene" path="res://models/cleaning/broom.glb" id="2_broom"]
+[ext_resource type="PackedScene" path="res://models/cleaning/supplies.glb" id="3_mop"]
+
+[sub_resource type="BoxShape3D" id="Cart"]
+size = Vector3(1.48, 1.15, 0.65)
+
+[sub_resource type="BoxShape3D" id="Tools"]
+size = Vector3(0.42, 1.2, 0.56)
+
+[sub_resource type="BoxShape3D" id="Bucket"]
+size = Vector3(0.91, 0.34, 0.42)
+
+[node name="CleaningStation" type="StaticBody3D"]
+
+[node name="Cart" parent="." instance=ExtResource("1_cart")]
+position = Vector3(-0.74, 0, 0)
+
+[node name="Broom" parent="." instance=ExtResource("2_broom")]
+position = Vector3(0.32, 0, -0.02)
+
+[node name="Supplies" parent="." instance=ExtResource("3_mop")]
+position = Vector3(1.18, 0, -0.02)
+
+[node name="CartBody" type="CollisionShape3D" parent="."]
+position = Vector3(-0.74, 0.575, 0)
+shape = SubResource("Cart")
+
+[node name="BroomBody" type="CollisionShape3D" parent="."]
+position = Vector3(0.32, 0.6, -0.065)
+shape = SubResource("Tools")
+
+[node name="BucketBody" type="CollisionShape3D" parent="."]
+position = Vector3(1.035, 0.17, -0.02)
+shape = SubResource("Bucket")

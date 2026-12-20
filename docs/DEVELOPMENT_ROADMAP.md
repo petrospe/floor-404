@@ -300,5 +300,31 @@ Inset the visual plates and text on seven F03 CRTs, eight F04 CRTs and the F04 r
 
 Approved to start 20 Dec 2026. [The second copy](FLOOR_5_NARRATIVE.md) adds three paper records and two CRT messages. The catalog now has 49 entries. All 113 isolated checks passed with the live save hash unchanged. The S5 round trip worked before discovery. All five interaction rays opened the reader on return and discoveries survived reload in reverse order. Reviewed [five rendered views](screenshots/phase4c/records/). Floor 6 remains unbuilt.
 
+## Phase 4C — Window rainfall
+
+The shared window scene simulates outside rain over the opaque NightGlass pane. Small beads stay put while larger drops descend at different speeds. The effect fades from 3 to 9 m. Reviewed [paired rendered frames](screenshots/phase4c/window_rain/) on each floor. All 84 window instances carried the shader. Isolated regression passed 113 checks with the live save unchanged.
+
+## F05 stair side joints
+
+Both flights, soffits and landings now extend 10 mm into the side walls. Closed the side gaps at the door return and rear partition. Ramps, rails and progression remain unchanged. Reviewed [three rendered views](screenshots/phase4c/stair_joint/). Isolated regression passed 113 checks with the live save unchanged.
+
+## Phase 4C — Cleaning supplies
+
+Shared cleaning station in the F03 r45 storage recess, F04 south closet (1, 2) and F05 janitor room (2, 3). The F04 passage stays open. The F05 station takes the place of the ladder. See [asset sources](../godot_project/models/cleaning/SOURCES.txt) and [player views](screenshots/phase4c/janitor/). Regression checks verify a single station per floor, mesh alignment, floor contact and collider clearance.
+
+## Phase 4C — Schuko outlets
+
+F03, F04 and F05 use the shared Blender model and 16 m MultiMesh batches. The 133 isolated regression checks passed. Placement covered 86 / 83 / 54 connected areas respectively plus the custom landings, with 476 / 523 / 179 individual sockets including paired units. All mount points had backing in physics probes. Reviewed [eye-height and detail views](screenshots/phase4c/outlets/).
+
+At ContinueSpawn, 45 rendered frames per floor at 1280 × 720 on GTX 950M, D3D12 Forward+, gave F03 55.4 → 56.6 FPS, F04 33.6 → 34.9 and F05 52.5 → 62.6. Draw calls increased by 3 / 3 / 4. Short samples only. No speedup inferred.
+
+New floors using standard_floor.gd inherit placement automatically (seven template regions tested). For a bespoke builder, call preload("res://scripts/wall_outlets.gd").new().install(self, cells, edge_kind, landings) after furnishing. Pass a Dictionary of 4 m Vector2i cells to room type strings, excluding cars and custom stair shafts. The callback takes cell and edge (n/s/e/w) and returns wall, window, door or none for an open connection. Supply [mount point, inward normal] pairs for raised landings. Inspect WallOutlets.missing and run the outlet regression on each new layout.
+
+## Phase 4C — Ventilation
+
+The shared room traversal in wall_outlets.gd now feeds ventilation.gd on F03–F05 and standard_floor.gd. New custom floors using that installer inherit both systems. Ceiling diffusers fit the 464 mm clear tile width with a 460 mm frame. Service rooms prefer 600 × 250 mm wall grilles at 2.84 m and fall back to ceiling mounts when blocked. Visual only, with no audio, shadows or collision bodies. The two original Blender meshes share the 16 m batching approach.
+
+Reviewed [six rendered samples](screenshots/phase4c/ventilation/). Isolated checks passed for 143/14, 187/5 and 49/21 ceiling/wall units on F03, F04 and F05 respectively. The standard template produced 7/2. Same 45-frame arrival samples as the socket test, with sockets enabled throughout, gave F03 56.6 → 56.7 FPS, F04 34.9 → 35.1 and F05 62.6 → 62.6. Additional draw calls were 3, 2 and 4 respectively. These samples do not cover the full walking route.
+
 ## Suggested next task
 Playtest discovery without the placement guide and review reading comfort with E. Human acceptance of Phase 4B remains open for navigation, clue discovery, both elevators and the audio mix. Automated movement sampled the stair route and did not cover every furnished room or guard segment.

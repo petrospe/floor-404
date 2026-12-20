@@ -105,6 +105,12 @@ func _ready() -> void:
 	_write_report()
 	FloorTransition.apply_pending_spawn(self)
 	STORY.install(self)
+	var outlet_cells := {}
+	for cell in _cells:
+		var use := str(_kind[_cells[cell]])
+		if use != "car":
+			outlet_cells[cell] = use
+	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _edge_kind)
 	var air := ATMOSPHERE.new()
 	air.name = "FloorAtmosphere"
 	add_child(air)
@@ -863,6 +869,11 @@ func _furnish_break(id: String) -> void:
 
 
 func _furnish_storage(id: String) -> void:
+	if id == "r45":
+		# The south recess is a single 4 m service bay off the larger store.
+		var station := preload("res://scenes/modular/cleaning_station.tscn").instantiate() as Node3D
+		station.position = Vector3(34, 0, 8.53)
+		add_child(station)
 	var info := _door_info(id)
 	var far := _opposite(str(info["edge"]))
 	var cell: Vector2i = _far_cell(id, far)
@@ -1620,6 +1631,8 @@ func _try_wall(packed: PackedScene, id: String, blockers: Array[Node3D]) -> Node
 	var doors := _room_doors(id)
 	var tried := 0
 	for cell in _room_cells(id):
+		if id == "r45" and cell == Vector2i(8, 2):
+			continue
 		for edge in EDGES:
 			if not _is_wall_edge(cell, edge) or _is_door_edge(cell, edge):
 				continue

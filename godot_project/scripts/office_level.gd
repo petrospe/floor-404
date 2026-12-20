@@ -118,6 +118,27 @@ func _ready() -> void:
 	if opening:
 		_opening_pitch()
 	STORY.install(self)
+	var outlet_cells := {}
+	for cell in _cells:
+		if _is_elevator_car(cell) or _tall.has(cell) or cell in [Vector2i(0, 17), Vector2i(0, 18)]:
+			continue
+		var use := "corridor" if _is_corridor_cell(cell) else "office"
+		if _is_pantry(cell):
+			use = "kitchen"
+		elif _is_restroom(cell):
+			use = "restroom"
+		elif _storage_cells.has(cell):
+			use = "storage"
+		elif cell.x in [-6, -5] and cell.y in [24, 25, 26]:
+			use = "server"
+		elif cell.x in [2, 3] and cell.y in [32, 33, 34]:
+			use = "meeting"
+		outlet_cells[cell] = use
+	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _kind_on, [
+		[Vector3(3.94, 1.10, 73.6), Vector3.LEFT],
+		[Vector3(27.94, 2.50, 170.5), Vector3.LEFT],
+		[Vector3(27.94, 0.30, 162.5), Vector3.LEFT],
+	])
 	var air := ATMOSPHERE.new()
 	air.name = "FloorAtmosphere"
 	add_child(air)
@@ -364,7 +385,10 @@ func _build_lights() -> void:
 
 
 func _build_props() -> void:
-	_ladder(Vector3(6.2, 0.0, 10.2))
+	var station := preload("res://scenes/modular/cleaning_station.tscn").instantiate() as Node3D
+	station.position = Vector3(6, 0, 8.53)
+	_geometry.add_child(station)
+	_ladder(Vector3(5.3, 0.0, 11.25))
 	_break_room()
 	_extra_break_rooms()
 	_cubicles()
