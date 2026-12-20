@@ -5,6 +5,10 @@ const LIGHT := preload("res://scenes/modular/light_panel.tscn")
 const FIRE := preload("res://scripts/sealed_fire_door.gd")
 
 
+var office_lights: Array[OmniLight3D] = []
+var lobby_indicator: StandardMaterial3D
+
+
 func _ready() -> void:
 	_environment(true)
 	super._ready()
@@ -73,6 +77,8 @@ func _lamp(cell: Vector2i, room: String) -> void:
 	glow.omni_range = 6.2
 	glow.shadow_enabled = false
 	add_child(panel)
+	if room.begins_with("R"):
+		office_lights.append(glow)
 
 
 func _furnish() -> void:
@@ -112,3 +118,126 @@ func _furnish() -> void:
 		red.emission_enabled = true
 		red.emission = Color("fd3218")
 		_bit(self, Vector3(22, 2.32, z - side * 0.17), Vector3(0.16, 0.045, 0.025), red)
+		if side == -1:
+			lobby_indicator = red
+	_equip()
+	var board := preload("res://scripts/transfer_board.gd").new()
+	board.name = "TransferBoard"
+	board.position = Vector3(26, 1.48, 12.22)
+	board.transferred.connect(_transfer)
+	add_child(board)
+	if board.solved:
+		_transfer()
+
+
+func _transfer() -> void:
+	for glow in office_lights:
+		glow.light_energy = 0.19
+	lobby_indicator.emission = Color("ffc24a")
+	lobby_indicator.albedo_color = lobby_indicator.emission
+
+
+func _equip() -> void:
+	# One slot per plan cell. Keep the centre lines free for circulation.
+	var slots := {
+		"R01":"wF nS", "R02":"wF eP", "R03":"wT eF", "R04":"nF",
+		"R05":"sP wF", "R06":"wF nS", "R07":"eS",
+		"R09":"wT nT sT eC", "R10":"wT eF", "R11":"sT nF", "R12":"wF eT",
+		"R14":"wP", "R15":"sT sF", "R16":"eF wB", "R17":"wT nP",
+		"R18":"sT sR", "R19":"eS wL", "R20":"wT eB", "R21":"wR nR",
+		"R22":"sL eS", "R25":"sR eR", "R26":"eR wR",
+		"R27":"wR eR", "R28":"eR wB", "R29":"sR eF", "R30":"wB",
+		"R31":"nF", "R32":"sS sF", "R33":"wF", "R34":"eP", "R35":"wT sR",
+		"R36":"wF eR", "R37":"wT nF", "R38":"wS", "R40":"nT sR",
+		"R41":"sF nT", "R42":"wF sP", "R43":"wR eR", "R44":"wL eS", "R45":"sS eF"
+	}
+	var models := {"F": CABINET, "S": SHELF, "P": COPIER, "R": RACK, "L": LADDER,
+		"B": BIN, "C": COOLER}
+	for room in PLAN.data.rooms:
+		if room.name == "WC":
+			_equip_wc(Vector2i(room.cells[0][0], room.cells[0][1]), room.id == "R39")
+			continue
+		if room.id == "R24":
+			var station := preload("res://scenes/modular/cleaning_station.tscn").instantiate() as Node3D
+			station.position = Vector3(30, 0, 31.47)
+			station.rotation.y = PI
+			add_child(station)
+			continue
+		var placements := str(slots[room.id]).split(" ")
+		for i in placements.size():
+			var cell: Array = room.cells[i]
+			var edge := placements[i][0]
+			var kind := placements[i][1]
+			var yaw := _face_into(edge)
+			var inward := Vector3.BACK.rotated(Vector3.UP, yaw)
+			var wall := Vector3(cell[0] * CELL + 2, 0, cell[1] * CELL + 2) - inward * 2
+			if kind == "T":
+				_workstation(wall, inward, yaw)
+				continue
+			# RACK is a complete bank of cabinets, authored at Floor 5 scale.
+			var item := _prop(models[kind], wall, yaw, 0.0, 0.0) if kind == "R" else _prop(models[kind], wall, yaw, 2.25, 1.15)
+			var bounds := _world_bounds(item)
+			var depth := bounds.size.z if edge in ["s", "n"] else bounds.size.x
+			item.position += wall + inward * (0.23 + depth / 2) + Vector3.UP * bounds.size.y / 2 - bounds.get_center()
+	_notice("RELAY  317\n18:02    5-UP    HOLD\n18:07    6    ARRIVAL ACKNOWLEDGED\n18:07    5-UP    HOLD", Vector3(18, 1.62, 47.86), PI)
+	_notice("DISPATCH  317\n18:02    5-UP    HOLD\n18:07    5-UP    HOLD", Vector3(30, 1.62, 52.14), 0)
+	_notice("COOLING   /   B\nLIFT REQUIRES COOLING", Vector3(18, 1.62, 20.14), 0)
+	_notice("R36   /   TRANSFER", Vector3(26, 2.68, 16.14), 0)
+	var fan := AudioStreamPlayer3D.new()
+	fan.stream = preload("res://scripts/audio/audio_beds.gd").fan()
+	fan.position = Vector3(19, 1.4, 22)
+	fan.bus = &"Ambience"
+	fan.max_distance = 7
+	fan.volume_db = -12
+	add_child(fan)
+	fan.play()
+
+
+func _notice(message: String, at: Vector3, yaw: float) -> void:
+	var plate := Node3D.new()
+	plate.position = at
+	plate.rotation.y = yaw
+	add_child(plate)
+	_bit(plate, Vector3.ZERO, Vector3(1.12, 0.42, 0.025), _flat(Color("d4d0b9"), 0.8))
+	var label := Label3D.new()
+	label.position.z = 0.016
+	label.double_sided = false
+	label.modulate = Color("15212b")
+	label.font_size = 48
+	label.pixel_size = 0.0011
+	label.outline_size = 0
+	label.text = message
+	plate.add_child(label)
+
+
+func _workstation(wall: Vector3, inward: Vector3, yaw: float) -> void:
+	var across := Vector3.RIGHT.rotated(Vector3.UP, yaw)
+	var center := wall + inward * 0.53
+	var top := _flat(Color("847466"), 0.55)
+	var metal := _flat(Color("43474a"), 0.4, 0.3)
+	_solid(center + Vector3.UP * 0.73, (across.abs() * 1.55 + inward.abs() * 0.66) + Vector3.UP * 0.06, top)
+	for side in [-1, 1]:
+		_solid(center + across * side * 0.68 + Vector3.UP * 0.35, across.abs() * 0.07 + inward.abs() * 0.6 + Vector3.UP * 0.7, metal)
+	var book := _prop(preload("res://models/blendkit/books.glb"), center, yaw, 0.22, 0.32)
+	var pile := _world_bounds(book)
+	book.position += center + across * 0.49 + Vector3.UP * (0.76 + pile.size.y / 2) - pile.get_center()
+	var chair := _prop(CHAIR, wall, yaw + PI, 1.05, 0.57)
+	var seat := _world_bounds(chair)
+	chair.position += wall + inward * 1.18 + Vector3.UP * seat.size.y / 2 - seat.get_center()
+
+
+func _equip_wc(cell: Vector2i, side_entry: bool) -> void:
+	var x := cell.x * CELL
+	var z := cell.y * CELL
+	var entry := "e" if side_entry else "n"
+	_tile_floor(cell)
+	for edge in ["n", "s", "e", "w"]:
+		if edge != entry:
+			_tile_wall(cell, edge, edge in ["e", "w"])
+	_toilet_stall("s", x, x + CELL, z, z + CELL, x + 1.22, 1.2)
+	if side_entry:
+		_sink_one("n", x, x + CELL, z, z + CELL, x + 1.25)
+	else:
+		_sink_one("e", x, x + CELL, z, z + CELL, z + 1.36)
+	_prop(BIN, Vector3(x + 2.62, 0, z + 0.48), 0, 0.52, 0.38)
+	_wc_symbol(cell, entry, "MULHER" if cell.x in [3, 4] else "HOMEM")

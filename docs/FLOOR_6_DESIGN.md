@@ -1,6 +1,6 @@
 # Floor 06 — Technical Services
 
-Phase 5A proposal. The 5B build implements the shell and stair route. The breaker and story beats remain proposals. [Plan](../floor_06_layout.png) · [Grid data](../godot_project/scenes/floors/floor_06_plan.json)
+Phase 5A proposal. The 5B build implements the shell and stair route. Phase 5C adds furniture, the R36 board and two wall records. The north indicator stays red and the south turns amber on transfer. No journal entries or outbound rides were added. [Plan](../floor_06_layout.png) · [Grid data](../godot_project/scenes/floors/floor_06_plan.json)
 
 ## Walk from the landing
 

@@ -638,6 +638,53 @@ func stairs(door: Node) -> void:
 	await open_room_doors()
 	check_doorways()
 	check_six_routes()
+	var counts := {}
+	var racks_ok := true
+	for item in level.find_children("*", "Node3D", true, false):
+		var model := item.scene_file_path.get_file()
+		if model in ["server_rack.glb", "toilet.glb", "sink.glb", "mirror.glb"]:
+			counts[model] = counts.get(model, 0) + 1
+		if model == "server_rack.glb":
+			var bounds: AABB = level._world_bounds(item)
+			racks_ok = racks_ok and item.scale.is_equal_approx(Vector3.ONE) and absf(bounds.position.y) < 0.01 and absf(bounds.size.y - 2.058) < 0.01
+	check(counts.get("server_rack.glb") == 16 and racks_ok, "F06 full scale grounded server banks")
+	for model in ["toilet.glb", "sink.glb", "mirror.glb"]:
+		check(counts.get(model) == 4, "F06 four " + model)
+	check(level.find_children("WcSymbol", "Node3D", true, false).size() == 4, "F06 restroom signs")
+	var board := level.get_node("TransferBoard")
+	var old_pose := player.global_transform
+	player.set_physics_process(false)
+	player.travel_to(Transform3D(Basis.IDENTITY, Vector3(26, 0, 13.7)))
+	await get_tree().physics_frame
+	for i in [0, 1, 2, 3, 4, 5]:
+		player._camera.look_at(board.keys[i].global_position)
+		player._interaction_ray.force_raycast_update()
+		var key := player._interaction_ray.get_collider()
+		check(key != null and key.get_parent() == board and key.index == i, "F06 player ray key %d" % i)
+	player._camera.look_at(board.keys[0].global_position)
+	player._try_interact()
+	check(board.mask == 2, "F06 player toggles A")
+	player.travel_to(old_pose)
+	player.set_physics_process(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(board.mask == 3, "F06 leaving cancels preview")
+	var valid := []
+	for bits in 16:
+		if board.demand(bits) <= 6 and (bits & 10) == 10:
+			valid.append(bits)
+	check(valid == [10], "F06 unique load")
+	board.press(3)
+	check(board.mask == 3 and board.meter.text.contains("OVERLOAD"), "F06 overload rejected")
+	board.press(5)
+	check(not board.solved and board.meter.text.contains("REQUIRED"), "F06 incomplete rejected")
+	board.press(0)
+	board.press(4)
+	check(board.mask == 3, "F06 reset")
+	board.press(0)
+	board.press(3)
+	board.press(5)
+	check(board.solved and SaveManager.load_save() and GameState.is_panel_complete("F06_UP_PANEL") and GameState.is_elevator_active("F06_UP") and not FloorTransition.arriving, "F06 transfer persists")
 	await stair_trip("Floor5Door", "F05", "FromF06Stair")
 	player.set_physics_process(false)
 	await walk(2.96, 57.65)
@@ -693,6 +740,9 @@ func check_six_routes() -> void:
 		var first: Array = room.cells[0]
 		if seen.has(Vector2i(first[0], first[1])):
 			rooms[room.id] = true
+	for point in level._rooms:
+		if not seen.has(point):
+			print("MISSED ", point, level._rooms[point])
 	check(rooms.size() == 45 and seen.size() == level._rooms.size(), "F06 capsule reaches %d rooms and %d cells" % [rooms.size(), seen.size()])
 
 
@@ -717,10 +767,21 @@ func capture_six() -> void:
 		["return", Vector3(2.4, 0, 49.6), Vector3(2.96, 1.36, 52)],
 		["north", Vector3(2, 0, 50), Vector3(19, 1.55, 50)],
 		["south", Vector3(19, 0, 6), Vector3(22, 1.45, 4)],
-		["relay", Vector3(17, 0, 45), Vector3(19, 1.5, 47)]
+		["relay", Vector3(18, 0, 45.9), Vector3(18, 1.6, 48)],
+		["dispatch", Vector3(30, 0, 54), Vector3(30, 1.6, 52)],
+		["cooling", Vector3(17, 0, 23), Vector3(18, 1.5, 20)],
+		["board", Vector3(26, 0, 13.7), Vector3(26, 1.5, 12.22)],
+		["entrance", Vector3(26, 0, 19), Vector3(26, 2, 16)],
+		["wc", Vector3(42, 0, 47.15), Vector3(42, 1.15, 44.4)],
+		["wc_side", Vector3(19.45, 0, 14), Vector3(16, 1.2, 14)],
+		["wc_entry", Vector3(42, 0, 50), Vector3(42, 1.5, 48)],
+		["office", Vector3(14, 0, 39), Vector3(14, 1, 36)]
 	]:
 		player.travel_to(Transform3D(Basis.IDENTITY, view[1]))
 		await shot(view[0], view[2])
+	get_tree().unload_current_scene()
+	for frame in 8:
+		await get_tree().process_frame
 	if failures == 0:
 		print("REGRESSION PASS captures=", checks)
 	get_tree().quit(failures)

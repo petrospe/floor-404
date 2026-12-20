@@ -344,6 +344,16 @@ Godot 4.7.2 passed 152 isolated checks including stair sightlines, arrival suppo
 
 Reviewed [four rendered views](screenshots/phase5b/). Run `powershell -ExecutionPolicy Bypass -File godot_project/tests/run.ps1` from the repository root. Add `-CaptureSix` for the separate windowed screenshot pass.
 
+## Phase 5C - Technical Services fit-out
+
+All 45 rooms now have a first furnishing pass. R14 and R02 carry conflicting wall records. R25 provides a local fan loop and cooling hint. These are environmental details outside the 49-entry journal. R36 has four physical switches, Reset and Apply. Use E while aiming at a key. Leaving cancels unsaved switches. Successful transfer dims office lighting and changes the south indicator to amber. Both lifts remain physically sealed pending onward construction.
+
+The isolated Godot run passed 165 checks, including all six interaction rays, player input dispatch, cancellation, overload, reset, persistence, the 71 doorway sweeps and 144 reachable cells. Live hash unchanged. The capture option above now writes [Phase 5C views](screenshots/phase5c/). Both D3D12 and Vulkan saved all nine PNGs but exceeded the process timeout during shutdown. The windowed run remains unresolved.
+
+### F06 scale and restroom follow-up
+
+Restored the original 2.058 m height of all 16 server banks. R08, R13, R23 and R39 use tiled surfaces, a hinged cubicle, basin, mirror, bin and corridor symbol. The new isolated run passed 170 checks, including all 45 rooms and 71 doorways. The latest D3D12 capture exited successfully with 12 images, including [Cooling](screenshots/phase5c/cooling.png), [WC](screenshots/phase5c/wc.png) and [side entrance](screenshots/phase5c/wc_side.png). The earlier timeout did not recur on this run. The certificate and ObjectDB warnings remain. Save digest unchanged.
+
 ## Suggested next task
 
-Walk the shell before furnishing. Check the return door and corridor readability. Repeat clearance tests after dressing rooms. The R36 breaker, optional writing and onward travel are pending.
+Play through without consulting the diagram. Check sightlines, the sound near Cooling and whether the transfer feedback makes sense before designing onward travel.
