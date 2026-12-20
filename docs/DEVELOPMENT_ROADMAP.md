@@ -296,5 +296,9 @@ The four upper walls now start at the lifted shell height of 3.40 m, removing 0.
 
 Inset the visual plates and text on seven F03 CRTs, eight F04 CRTs and the F04 rack display while retaining the original ray targets. F05 has no story screen messages. Front and side renders are in docs/screenshots/phase4b/crt_fit. After restoring the interaction anchors, 106 checks passed with the live save unchanged.
 
+## Phase 4C — The second copy
+
+Approved to start 20 Dec 2026. [The second copy](FLOOR_5_NARRATIVE.md) adds three paper records and two CRT messages. The catalog now has 49 entries. All 113 isolated checks passed with the live save hash unchanged. The S5 round trip worked before discovery. All five interaction rays opened the reader on return and discoveries survived reload in reverse order. Reviewed [five rendered views](screenshots/phase4c/records/). Floor 6 remains unbuilt.
+
 ## Suggested next task
-Human acceptance remains open. Check navigation and clue discovery with mouse and keyboard, use E, try both elevators and listen to the mix. Automated movement sampled the stair route, not every furnished room or every guard segment. Phase 4C requires separate approval. Floor 6 remains unbuilt.
+Playtest discovery without the placement guide and review reading comfort with E. Human acceptance of Phase 4B remains open for navigation, clue discovery, both elevators and the audio mix. Automated movement sampled the stair route and did not cover every furnished room or guard segment.

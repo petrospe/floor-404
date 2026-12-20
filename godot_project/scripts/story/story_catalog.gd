@@ -250,6 +250,36 @@ const ENTRIES: Dictionary = {
 		"title": "Reference",
 		"body": "Bostrom, N. (2003)\nAre You Living in a\nComputer Simulation?",
 	},
+	"f05_carbon": {
+		"floor": "F05",
+		"medium": "paper",
+		"title": "Press hard",
+		"body": "Please press hard.\nThe yellow copy goes to the night desk.\n\nLast week all they got was my signature.",
+	},
+	"f05_reprint": {
+		"floor": "F05",
+		"medium": "terminal",
+		"title": "Print queue",
+		"body": "PRINT QUEUE   5 EAST\nJOB 317   LIFT INSPECTION\n\n18:01  ORIGINAL     OK\n18:07  REPRINT      OK\n       REQUESTED BY A. ELLIS",
+	},
+	"f05_callback": {
+		"floor": "F05",
+		"medium": "terminal",
+		"title": "Re 5-UP",
+		"body": "DRAFT   Re 5-UP\n\nI had the doors wedged open\non Five. The desk rang to\nsay the car had reached Six.\n\nLeave the tag on. I'll check\nthe relay in the morning.",
+	},
+	"f05_yellow_copy": {
+		"floor": "F05",
+		"medium": "paper",
+		"title": "Night desk copy",
+		"body": "INSPECTION 317    CAR 5-UP\nNIGHT DESK COPY\n\n12 MAR   HELD\n14 MAR   RELEASED BY __________\n\nIn pencil\nI can feel the name through\nthe paper. Hold it sideways.",
+	},
+	"f05_collection": {
+		"floor": "F05",
+		"medium": "paper",
+		"title": "The receipt",
+		"body": "Ellis came up for the yellow copy.\nI asked which office to put on the receipt.\nHe said 404.\n\nHe sat down opposite me while I wrote it.\nI wish I'd looked up.",
+	},
 	"f05_car_tag": {
 		"floor": "F05",
 		"medium": "sheet",

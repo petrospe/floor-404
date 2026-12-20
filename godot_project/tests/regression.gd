@@ -1,5 +1,8 @@
 extends Node
 
+const OPTIONAL_RECORDS := ["f05_carbon", "f05_reprint", "f05_callback", "f05_yellow_copy", "f05_collection"]
+var reading_spots := {}
+
 func _ready() -> void:
 	var temp := OS.get_environment("F404_TEST").replace("\\", "/")
 	var actual := OS.get_user_data_dir().replace("\\", "/")
@@ -48,6 +51,7 @@ func run() -> void:
 	await travel("F05", "FromF04", "F04_UP")
 	check(not level.get_node("S5Card").visible and level.get_node("StairDoor/Door").is_open(), "card absent and door open on revisit")
 	check(GameState.continue_floor() == "F05" and GameState.is_panel_complete("F05_DOWN_PANEL"), "progress survives round trip")
+	await check_optional_records()
 	get_tree().unload_current_scene()
 	for frame in 6:
 		await get_tree().process_frame
@@ -55,6 +59,30 @@ func run() -> void:
 	check(not Atmosphere._rain.playing, "window rain stops on unload")
 	print("REGRESSION ", "PASS" if failures == 0 else "FAIL", " checks=", checks, " failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)
+
+func check_optional_records() -> void:
+	check(GameState.discovered_entries.is_empty(), "S5 round trip without reading anything")
+	await open_room_doors()
+	var order := OPTIONAL_RECORDS.duplicate()
+	order.reverse()
+	player.set_physics_process(false)
+	for id in order:
+		if not reading_spots.has(id):
+			check(false, "missing reading spot " + id)
+			continue
+		var target := level.find_child(id, true, false) as Node3D
+		player.global_position = reading_spots[id]
+		player._camera.position = Vector3.UP * Player.EYE_HEIGHT
+		player._camera.look_at(target.global_position)
+		player._try_interact()
+		check(StoryReader.is_open() and GameState.discovered_entries.has(id), "read " + id)
+		for child in get_tree().root.get_children():
+			if child is StoryReader:
+				child._close()
+		await get_tree().process_frame
+	player.set_physics_process(true)
+	check(SaveManager.load_save() and GameState.discovered_entries == order, "optional records persist in reverse order")
+
 
 func check_window_rain(id: String) -> void:
 	var rain := Atmosphere._rain
@@ -103,7 +131,7 @@ func check_registry() -> void:
 	for id in StoryCatalog.ENTRIES:
 		var floor_id: String = StoryCatalog.entry(id).floor
 		counts[floor_id] = counts.get(floor_id, 0) + 1
-	check(counts == {"F03":22, "F04":19, "F05":3}, "44 unique catalog keys by floor")
+	check(counts == {"F03":22, "F04":19, "F05":8}, "49 unique catalog keys by floor")
 	for path in ["res://scenes/title.tscn", "res://scenes/ui/electrical_panel_ui.tscn", "res://audio/step_sound.mp3"]:
 		check(ResourceLoader.exists(path) and load(path) != null, path)
 	for id in FloorRegistry._floors:
@@ -287,6 +315,7 @@ func check_furnished_routes() -> void:
 				rooms[tile] = str(tile)
 	else:
 		rooms = level._rooms
+		target_ids.append_array(OPTIONAL_RECORDS)
 	var missing := {}
 	for room in rooms.values():
 		if not room.ends_with("car") and room not in ["stair_well", "upper_landing"]:
@@ -317,6 +346,11 @@ func check_furnished_routes() -> void:
 			var ray := PhysicsRayQueryParameters3D.create(eye, target.global_position)
 			ray.exclude = query.exclude
 			if space.intersect_ray(ray).get("collider") == target:
+				if id in OPTIONAL_RECORDS:
+					var facing := target.global_basis.z if target.kind == "screen" else -target.global_basis.y
+					if facing.dot(eye - target.global_position) < 0.65 or eye.distance_to(target.global_position) > 1.65:
+						continue
+					reading_spots[id] = Vector3(at.x, 0.05, at.z)
 				targets.erase(id)
 		for direction: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 			var neighbor := point + direction

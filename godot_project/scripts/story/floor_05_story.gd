@@ -1,6 +1,6 @@
 class_name Floor05Story
 extends RefCounted
-## The three Floor 5 clues. Further notes wait for a later phase.
+## Three route clues and five optional records.
 
 const READABLE := preload("res://scripts/story/story_readable.gd")
 
@@ -17,6 +17,13 @@ static func install(level: Node3D) -> void:
 	_plate(host, "f05_facilities_log", "sheet", Vector3(0.28, 0.36, 0.006), Vector3(1.32, 0.822, 28.69), PI, -PI * 0.5)
 	# Vestibule wall, west of the stair door, readable before the door opens.
 	_plate(host, "f05_stair_plate", "wall", Vector3(0.46, 0.24, 0.016), Vector3(0.22, 1.46, 50.45), PI * 0.5)
+	# Keep the carbon slip between the books and the pencil cup.
+	_plate(host, "f05_carbon", "sheet", Vector3(0.23, 0.26, 0.006), Vector3(25.35, 0.822, 4.93), 0.0, -PI * 0.5)
+	_plate(host, "f05_yellow_copy", "sticky", Vector3(0.31, 0.38, 0.006), Vector3(27.84, 0.822, 42.35), -PI * 0.5, -PI * 0.5)
+	_plate(host, "f05_collection", "sheet", Vector3(0.32, 0.29, 0.006), Vector3(25.8, 0.822, 47.05), PI, -PI * 0.5)
+	for id in ["f05_reprint", "f05_callback"]:
+		var crt := level.get_node("CorporateCRT" if id == "f05_reprint" else "MeetingCRT") as Node3D
+		Floor04Story._on_glass(crt, id, StoryCatalog.entry(id).body, true, true)
 	var prompt := StoryPrompt.new()
 	prompt.name = "ReadPrompt"
 	level.add_child(prompt)

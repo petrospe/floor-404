@@ -4,7 +4,7 @@
 
 The older subtitle "The Null Pointer" is a retired working title. A luminous Ground Floor ending is also retired. The ending is intentionally undecided. Narrative direction lives in `docs/`. Panel, elevator, and save behavior that is already in the scenes stays as implemented until a change is explicitly approved.
 
-> **Phase 4B** starts on Floor 4. The 44 readable entries include 22 on Floor 3, 19 on Floor 4 and three on Floor 5. Each working eight-wire board repairs one elevator and autosaves. Floor 5's up car remains out of service. The S5 card unlocks the switchback stair to a sealed fire door. Only Floors 3, 4 and 5 have playable scenes.
+> **Phase 4C** starts on Floor 4. The 49 readable entries include 22 on Floor 3, 19 on Floor 4 and eight on Floor 5. Five optional records on Floor 5 tell the story of [the second copy](docs/FLOOR_5_NARRATIVE.md). Each working eight-wire board repairs one elevator and autosaves. Floor 5's up car remains out of service. The S5 card unlocks the switchback stair to a sealed fire door. Only Floors 3, 4 and 5 have playable scenes.
 
 ## Documentation map — read before implementing
 

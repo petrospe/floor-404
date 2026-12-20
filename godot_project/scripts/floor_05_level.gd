@@ -1030,7 +1030,7 @@ func _furnish() -> void:
 	_on_surface(meeting, PENCIL_CUP, Vector3(0.39, DESK_TOP, 0.03), 0.4)
 	_on_surface(meeting, BOOKS, Vector3(-0.41, DESK_TOP, -0.12), -0.12)
 	_prop(CHAIR, Vector3(26.2, 0.0, 26.15), 0.0, "")
-	_prop(CRT, Vector3(26.2, DESK_TOP, 27.35), PI, "")
+	_prop(CRT, Vector3(26.2, DESK_TOP, 27.35), PI, "MeetingCRT")
 	_prop(TABLE, Vector3(28.0, 0.0, 42.0), PI * 0.5, "ConferenceTable")
 	_prop(CHAIR, Vector3(26.6, 0.0, 42.0), -PI * 0.5, "")
 	_prop(CHAIR, Vector3(29.4, 0.0, 42.0), PI * 0.5, "")
@@ -1132,7 +1132,7 @@ func _desk(at: Vector3, node_name: String, cup_x: float, with_books: bool) -> vo
 	if with_books:
 		_on_surface(desk, BOOKS, Vector3(-cup_x, DESK_TOP, -0.12), cup_x * 0.45)
 	_prop(CHAIR, at + Vector3(0.0, 0.0, -0.85), 0.0, "")
-	_prop(CRT, at + Vector3(0.0, DESK_TOP, 0.18), PI, "")
+	_prop(CRT, at + Vector3(0.0, DESK_TOP, 0.18), PI, "CorporateCRT" if node_name == "CorporateDesk" else "")
 	_prop(KEYBOARD, at + Vector3(0.0, DESK_TOP, -0.15), PI, "")
 
 
