@@ -35,6 +35,9 @@ func check(ok: bool, label: String) -> void:
 	print("PASS " if ok else "FAIL ", label)
 
 func run() -> void:
+	if OS.get_environment("F404_CAPTURE_SIX") == "1" and not capture.is_empty():
+		await capture_six()
+		return
 	check_registry()
 	var music := Atmosphere.get_node("MusicBed")
 	GameState.begin_session()
@@ -204,7 +207,7 @@ func check_registry() -> void:
 	for id in FloorRegistry._elevators:
 		var e := FloorRegistry.elevator(id)
 		valid = valid and FloorRegistry.has_floor(e.source) and FloorRegistry.has_floor(e.destination) and FloorRegistry.elevator_id_for_panel(e.panel) == id
-	check(valid and FloorRegistry.has_floor("F05") and FloorRegistry.scene_path("F06").is_empty(), "registry routes and panel mappings")
+	check(valid and FloorRegistry.scene_path("F06") != "" and FloorRegistry.scene_path("F07").is_empty(), "registry routes and panel mappings")
 	var counts := {}
 	for id in StoryCatalog.ENTRIES:
 		var floor_id: String = StoryCatalog.entry(id).floor
@@ -265,6 +268,8 @@ func travel(id: String, marker: String, car := "") -> void:
 	if id in ["F03", "F04"]:
 		check_ballasts(id)
 	for route in FloorRegistry._elevators.values():
+		if route.source == "F06" and route.destination == "F05":
+			continue # Condemned shaft, stair return checked separately.
 		if route.destination == id and FloorRegistry.scene_path(route.source) != "":
 			check(level.find_child(route.arrival, true, false) != null, id + " " + route.arrival)
 
@@ -364,7 +369,7 @@ func check_doorways() -> void:
 			if not space.intersect_shape(query, 1).is_empty() or space.cast_motion(query)[0] < 1.0:
 				blocked.append([start, end])
 				break
-	var expected := {"F03":152, "F04":108, "F05":72}
+	var expected := {"F03":152, "F04":108, "F05":72, "F06":71}
 	check(tested == expected[id] and locked == int(id == "F04") and blocked.is_empty(),
 		"%s doorways tested: %d, locked: %d, blocked: %s" % [id, tested, locked, blocked])
 
@@ -627,12 +632,14 @@ func stairs(door: Node) -> void:
 	await shot("05_fire_door", Vector3(2.96, 4.48, 52.4))
 	await shot("06_looking_down", Vector3(2.45, 2.45, 57.5))
 	check(player.test_move(player.global_transform, Vector3.LEFT * 1.2), "landing guard")
-	var seal := level.get_node("Floor6Door")
-	var before := GameState.to_dictionary().duplicate(true)
-	var digest := FileAccess.get_sha256(SaveManager.SAVE_PATH)
-	seal.interact(player)
-	await get_tree().process_frame
-	check(not FloorTransition.arriving and before == GameState.to_dictionary() and digest == FileAccess.get_sha256(SaveManager.SAVE_PATH) and player.test_move(player.global_transform, Vector3.FORWARD * 1.6), "upper door blocks movement without progression")
+	await stair_trip("Floor6Door", "F06", "FromStair")
+	check_outlets("F06")
+	await check_window_rain("F06")
+	await open_room_doors()
+	check_doorways()
+	check_six_routes()
+	await stair_trip("Floor5Door", "F05", "FromF06Stair")
+	player.set_physics_process(false)
 	await walk(2.96, 57.65)
 	await walk(0.94, 57.65)
 	await walk(0.94, 53.14)
@@ -640,6 +647,54 @@ func stairs(door: Node) -> void:
 	await walk(2, 50.5)
 	check(player.is_on_floor() and absf(player.position.y) < 0.08, "back to vestibule")
 	player.set_physics_process(true)
+
+func stair_trip(door: String, id: String, marker: String) -> void:
+	var eye := player.global_position + Vector3.UP * Player.EYE_HEIGHT
+	var target := level.get_node(door) as Node3D
+	var ray := PhysicsRayQueryParameters3D.create(eye, target.global_position, player.collision_mask, [player.get_rid()])
+	check(eye.distance_to(target.global_position) < player.interaction_distance and player.get_world_3d().direct_space_state.intersect_ray(ray).get("collider") == target, "visible stair interaction " + door)
+	target.interact(player)
+	check(FloorTransition.arriving, "start stair trip to " + id)
+	var deadline := Time.get_ticks_msec() + 45000
+	while FloorTransition.arriving and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	if FloorTransition.arriving or get_tree().current_scene.scene_file_path != FloorRegistry.scene_path(id):
+		push_error("Stair trip failed " + id)
+		get_tree().quit(3)
+		return
+	level = get_tree().current_scene
+	player = get_tree().get_first_node_in_group("player")
+	for i in 8:
+		await get_tree().physics_frame
+	check(player.is_on_floor() and player.position.distance_to(level.get_node(marker).position) < 0.13 and not player.is_input_suspended(), id + " safe stair arrival")
+	check(SaveManager.load_save() and GameState.continue_floor() == id and GameState.has_flag("f05_stair_unlocked") and Atmosphere.active_floor == id, id + " stair persistence and audio")
+
+
+func check_six_routes() -> void:
+	var space := player.get_world_3d().direct_space_state
+	var query := capsule_query()
+	var todo := [Vector2i(0, 12)]
+	var seen := {}
+	var rooms := {}
+	while not todo.is_empty():
+		var cell: Vector2i = todo.pop_back()
+		if seen.has(cell):
+			continue
+		seen[cell] = true
+		for offset in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var other: Vector2i = cell + offset
+			if seen.has(other) or not level._rooms.has(other):
+				continue
+			query.transform.origin = Vector3(cell.x * 4 + 2, 0.9, cell.y * 4 + 2)
+			query.motion = Vector3(offset.x, 0, offset.y) * 4
+			if space.cast_motion(query)[0] >= 1.0:
+				todo.append(other)
+	for room in level.PLAN.data.rooms:
+		var first: Array = room.cells[0]
+		if seen.has(Vector2i(first[0], first[1])):
+			rooms[room.id] = true
+	check(rooms.size() == 45 and seen.size() == level._rooms.size(), "F06 capsule reaches %d rooms and %d cells" % [rooms.size(), seen.size()])
+
 
 # Drive the actual CharacterBody through Jolt at a fixed 60 Hz.
 func walk(x: float, z: float) -> void:
@@ -652,6 +707,24 @@ func walk(x: float, z: float) -> void:
 		player.velocity = delta.normalized() * 2.8 + Vector3.DOWN * 0.18
 		player.move_and_slide()
 	check(false, "blocked at %s toward %s" % [player.position, Vector2(x, z)])
+
+func capture_six() -> void:
+	await FloorTransition.go_to("F06", "FromStair")
+	level = get_tree().current_scene
+	player = get_tree().get_first_node_in_group("player")
+	player.set_physics_process(false)
+	for view in [
+		["return", Vector3(2.4, 0, 49.6), Vector3(2.96, 1.36, 52)],
+		["north", Vector3(2, 0, 50), Vector3(19, 1.55, 50)],
+		["south", Vector3(19, 0, 6), Vector3(22, 1.45, 4)],
+		["relay", Vector3(17, 0, 45), Vector3(19, 1.5, 47)]
+	]:
+		player.travel_to(Transform3D(Basis.IDENTITY, view[1]))
+		await shot(view[0], view[2])
+	if failures == 0:
+		print("REGRESSION PASS captures=", checks)
+	get_tree().quit(failures)
+
 
 func shot(id: String, target: Vector3) -> void:
 	if capture.is_empty():

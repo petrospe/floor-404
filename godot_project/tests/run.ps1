@@ -1,4 +1,4 @@
-param([switch]$Capture, [string]$Godot = 'C:\Gamedev\Tools\Godot\Godot_v4.7.2-stable_win64.exe', [int]$TimeoutSeconds = 180)
+param([switch]$Capture, [string]$Godot = 'C:\Gamedev\Tools\Godot\Godot_v4.7.2-stable_win64.exe', [int]$TimeoutSeconds = 180, [switch]$CaptureSix)
 $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path "$PSScriptRoot\..").Path
 $live = Join-Path $env:APPDATA 'Godot\app_userdata\Floor 404\savegame.json'
@@ -17,9 +17,14 @@ $start.UseShellExecute = $false
 $start.EnvironmentVariables['APPDATA'] = $temp
 $start.EnvironmentVariables['F404_TEST'] = $temp
 $mode = '--headless'
-if ($Capture) {
+$start.EnvironmentVariables.Remove('F404_CAPTURE_SIX')
+if ($Capture -or $CaptureSix) {
     $mode = '--windowed --resolution 1280x720 --audio-driver Dummy'
     $start.EnvironmentVariables['F404_CAPTURE'] = [IO.Path]::GetFullPath("$project\..\docs\screenshots\phase4b\final_acceptance")
+    if ($CaptureSix) {
+        $start.EnvironmentVariables['F404_CAPTURE_SIX'] = '1'
+        $start.EnvironmentVariables['F404_CAPTURE'] = [IO.Path]::GetFullPath("$project\..\docs\screenshots\phase5b")
+    }
 } else { $start.EnvironmentVariables.Remove('F404_CAPTURE') }
 $start.Arguments = "$mode --quit-after 3000 --fixed-fps 60 --log-file `"$temp\run.log`" res://tests/regression.tscn"
 try {

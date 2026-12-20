@@ -326,5 +326,24 @@ The shared room traversal in wall_outlets.gd now feeds ventilation.gd on F03–F
 
 Reviewed [six rendered samples](screenshots/phase4c/ventilation/). Isolated checks passed for 143/14, 187/5 and 49/21 ceiling/wall units on F03, F04 and F05 respectively. The standard template produced 7/2. Same 45-frame arrival samples as the socket test, with sockets enabled throughout, gave F03 56.6 → 56.7 FPS, F04 34.9 → 35.1 and F05 62.6 → 62.6. Additional draw calls were 3, 2 and 4 respectively. These samples do not cover the full walking route.
 
+## Player feedback — 20 Dec 2026
+
+The player reported no bugs or inconsistencies in progression or room layouts during play so far. No blocking issue was reported. Independent clue discovery, reading comfort, both elevators and the audio mix were not individually confirmed.
+
+## Phase 5A — Floor 6 design
+
+[Technical Services](FLOOR_6_DESIGN.md) · [Plan](../floor_06_layout.png) · [Grid](../godot_project/scenes/floors/floor_06_plan.json)
+
+All 45 rooms connect to the stair in the design graph. Of 16 switch combinations, only cooling plus lift fits the budget and supplies both required loads. The upper door remains sealed in the current build.
+
+## Phase 5B - Technical Services shell
+
+The playable F06 scene consumes the shared JSON plan. S5 now links Five and Six by explicit interaction in both directions. Continue uses the existing floor state. Both lift fronts on Six are sealed. The 49 records and save format are unchanged.
+
+Godot 4.7.2 passed 152 isolated checks including stair sightlines, arrival support, saved return state, 71 open doorway sweeps and 144 reachable cells across 45 rooms and the hall. The build has 224 sockets, 47 ceiling diffusers, 21 wall grilles and 29 rain windows. Live save hashes matched. The Windows certificate store warning and intermittent shutdown resource warnings remain under investigation. The final headless run reported two leaked ObjectDB instances.
+
+Reviewed [four rendered views](screenshots/phase5b/). Run `powershell -ExecutionPolicy Bypass -File godot_project/tests/run.ps1` from the repository root. Add `-CaptureSix` for the separate windowed screenshot pass.
+
 ## Suggested next task
-Playtest discovery without the placement guide and review reading comfort with E. Human acceptance of Phase 4B remains open for navigation, clue discovery, both elevators and the audio mix. Automated movement sampled the stair route and did not cover every furnished room or guard segment.
+
+Walk the shell before furnishing. Check the return door and corridor readability. Repeat clearance tests after dressing rooms. The R36 breaker, optional writing and onward travel are pending.

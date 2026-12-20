@@ -1,7 +1,7 @@
 extends Node3D
 ## Floor 5, the detour. Corporate rooms sit on the east band, service rooms on the west.
 ## The down car still uses the eight-wire panel. The up car does not.
-## The maintenance stair is the only way toward Floor 6, and it stops at a sealed landing.
+## The maintenance stair is the only route to Floor 6.
 
 const CELL := 4.0
 const LIFT := 0.4
@@ -571,6 +571,7 @@ func _label(node_name: String, text: String, at: Vector3, yaw: float, color: Col
 func _markers() -> void:
 	_marker("ContinueSpawn", Vector3(14.0, 0.05, 10.0), PI)
 	_marker("FromF04", Vector3(22.0, 0.05, 6.4), PI)
+	_marker("FromF06Stair", Vector3(2.96, 3.45, 53.2), PI)
 
 
 func _shots() -> void:
@@ -825,7 +826,6 @@ func _fire_door(door_steel: Material, frame_steel: Material, bar: Material) -> v
 	add_child(leaf)
 	_visual(Vector3(center, floor_y + 1.05, 52.47), Vector3(0.7, 0.04, 0.05), bar)
 	_plate(leaf, "FLOOR 6", Vector3(0.0, 0.55, 0.04), Vector2(0.42, 0.14))
-	_plate(leaf, "ACCESS RESTRICTED", Vector3(0.0, -0.42, 0.04), Vector2(0.5, 0.09))
 
 
 func _plate(parent: Node3D, text: String, at: Vector3, size: Vector2) -> void:

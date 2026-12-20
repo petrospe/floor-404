@@ -4,7 +4,7 @@
 
 The older subtitle "The Null Pointer" is a retired working title. A luminous Ground Floor ending is also retired. The ending is intentionally undecided. Narrative direction lives in `docs/`. Panel, elevator, and save behavior that is already in the scenes stays as implemented until a change is explicitly approved.
 
-> **Phase 4C** starts on Floor 4. The 49 readable entries include 22 on Floor 3, 19 on Floor 4 and eight on Floor 5. Five optional records on Floor 5 tell the story of [the second copy](docs/FLOOR_5_NARRATIVE.md). Each working eight-wire board repairs one elevator and autosaves. Floor 5's up car remains out of service. The S5 card unlocks the switchback stair to a sealed fire door. Only Floors 3, 4 and 5 have playable scenes.
+> **Phase 5B** starts on Floor 4. The 49 readable entries include 22 on Floor 3, 19 on Floor 4 and eight on Floor 5. Five optional records on Floor 5 tell the story of [the second copy](docs/FLOOR_5_NARRATIVE.md). Each working eight-wire board repairs one elevator and autosaves. Floor 5's up car remains out of service. The S5 card unlocks the switchback stair to Floor 6. Floors 3 through 6 have playable scenes.
 
 ## Documentation map — read before implementing
 
@@ -79,7 +79,8 @@ Godot's `.godot/` cache should not be committed.
 |---|---|---|
 | Floor 4 office | Playable. Story entries are added after the builder finishes | Keep the layout |
 | Floor 3 labyrinth | Built in code. 85 rooms, fully reachable. 22 story notes and its own quiet ambience layer | Do not regenerate it |
-| Floor 5 | 55 rooms. Down car still uses the eight-wire panel. Up car is out of service. An S5 card opens the maintenance stair, which stops at a sealed landing | More Floor 5 notes are a later pass. Floor 6 is not built |
+| Floor 5 | 55 rooms. Down car still uses the eight-wire panel. Up car is out of service. An S5 card opens the maintenance stair, which leads to Floor 6 | Return freely through the stair door |
+| Floor 6 | [Technical Services](docs/FLOOR_6_DESIGN.md) has 45 unfurnished rooms and two sealed lifts | Furnishing and breaker puzzle pending |
 | Movement and E ray | In `player.gd` | — |
 | Eight-wire panel | In the cabinet UI. Correct seats stay until Esc. Completion autosaves | In-editor playtest of every wire case is still worth doing |
 | Elevator travel | A repaired button loads the destination scene | Floor 4's two shafts still share one "car is here" lamp |
@@ -170,7 +171,7 @@ Extend [regression.gd](godot_project/tests/regression.gd) with floor-specific ch
 
 1. Walk the Floor 3 notes and listen to Floor 3 and Floor 4 in a window. The rendered close-ups are not a substitute for pressing E on each note.
 2. Walk both Floor 4 wire boards and one elevator trip, and the two Floor 3 boards the same way.
-3. Walk Floor 5 in a window: take the S5 card, climb the stair and come back down, and try both elevators. Do not start the next Floor 5 writing pass, or Floor 6, until that walk is accepted.
+3. Take the S5 card, climb to Floor 6, interact with the fire door and return through the door marked FLOOR 5. Check Continue on each side.
 4. Build later floors one at a time. Give them their own puzzles. Do not copy the wire board onto every floor. Recorded ambience, licensed music, and a subjective mix are still outstanding and do not block that work.
 
 Do not mark a feature implemented until it has been tested in Godot. A headless scene load is not a playtest.
