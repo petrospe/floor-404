@@ -43,3 +43,4 @@ $RECYCLE.BIN/
 *.log
 *.tmp
 .cache/
+/releases/

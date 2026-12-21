@@ -373,3 +373,9 @@ The isolated suite passed 192 checks including sightlines, incorrect order, part
 ## Suggested next task
 
 Playtest discovery and navigation in a fresh isolated session. Do not reset the player's completed save.
+
+## Phase 5D - Windows distribution
+
+Built v0.6.0 for Windows x64 with official Godot 4.7.2 release templates and Inno Setup 7.1.1. The installer and portable ZIP are local, ignored outputs. See [build instructions](../README.md#windows-x64-playtest-builds).
+
+On Windows 10 build 19045 with a GTX 950M the per-user silent installer, payload comparison, installed D3D12 startup, extracted OpenGL 3.3 startup and uninstall passed. All four SHA-256 checks matched. Game launches used isolated APPDATA and stopped after 20 frames. The live save hash was unchanged. No full exported walkthrough, in-place upgrade test, Windows 11 hardware test or public asset clearance yet. Both packages are unsigned.
