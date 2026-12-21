@@ -10,7 +10,10 @@ var activated_elevators: Array[String] = []
 var discovered_entries: Array[String] = []
 ## Optional progression that is not a panel or an elevator. Absent on older saves.
 var world_flags: Array[String] = []
-const KNOWN_FLAGS: Array[String] = ["f05_stair_key", "f05_stair_unlocked"]
+const KNOWN_FLAGS: Array[String] = [
+	"f05_stair_key", "f05_stair_unlocked",
+	"f06_dispatch", "f06_relay", "f06_exhaust", "f06_pump", "f06_interlock"
+]
 var last_activation_floor := "F04"
 var last_activation_panel := ""
 ## Floor the player was on when the session last saved. Continue uses this.

@@ -354,6 +354,22 @@ The isolated Godot run passed 165 checks, including all six interaction rays, pl
 
 Restored the original 2.058 m height of all 16 server banks. R08, R13, R23 and R39 use tiled surfaces, a hinged cubicle, basin, mirror, bin and corridor symbol. The new isolated run passed 170 checks, including all 45 rooms and 71 doorways. The latest D3D12 capture exited successfully with 12 images, including [Cooling](screenshots/phase5c/cooling.png), [WC](screenshots/phase5c/wc.png) and [side entrance](screenshots/phase5c/wc_side.png). The earlier timeout did not recur on this run. The certificate and ObjectDB warnings remain. Save digest unchanged.
 
+### R36 switch feedback
+
+The [active board](screenshots/phase5c/board_focus.png) follows the player's E ray with a dot and key highlight. Four rockers animate and the six controls play a synthesized mechanical click. Overload clears after two seconds. The [saved state](screenshots/phase5c/board_solved.png) explicitly marks the lift out of service. Existing solves stay locked.
+
+The isolated suite passed 178 checks. Reviewed both board states in a 14-image windowed run. Live save hashes matched. Click loudness still needs a listening pass.
+
+### Office circuit cutoff
+
+After transfer, all 43 F06 office fixtures lose both direct light and diffuser emission. Hall and service circuits stay on. The isolated suite passed 181 checks including reload. Compare [before](screenshots/phase5c/office_on.png) and [after](screenshots/phase5c/office_off.png) from the same camera. Live digest unchanged. The capture run reported four ObjectDB leaks on exit.
+
+### F06 auxiliary startup and hall lighting
+
+R02 and R14 now provide mandatory operational clues for the [R25 starter](screenshots/phase5c/start_cooling.png). R36 checks the interlock. Earlier completed saves retain power. The [north hall after transfer](screenshots/phase5c/north_off.png) shows grouped outages. 32 of 65 hall lights and 43 office lights switch off. The stair stays lit.
+
+The isolated suite passed 192 checks including sightlines, incorrect order, partial progress, transfer and previous completions. The windowed pass saved 20 images. Live save hash unchanged. Certificate and exit warnings remain.
+
 ## Suggested next task
 
-Play through without consulting the diagram. Check sightlines, the sound near Cooling and whether the transfer feedback makes sense before designing onward travel.
+Playtest discovery and navigation in a fresh isolated session. Do not reset the player's completed save.

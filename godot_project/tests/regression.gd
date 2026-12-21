@@ -651,6 +651,7 @@ func stairs(door: Node) -> void:
 	for model in ["toilet.glb", "sink.glb", "mirror.glb"]:
 		check(counts.get(model) == 4, "F06 four " + model)
 	check(level.find_children("WcSymbol", "Node3D", true, false).size() == 4, "F06 restroom signs")
+	check_office_power(true)
 	var board := level.get_node("TransferBoard")
 	var old_pose := player.global_transform
 	player.set_physics_process(false)
@@ -659,16 +660,22 @@ func stairs(door: Node) -> void:
 	for i in [0, 1, 2, 3, 4, 5]:
 		player._camera.look_at(board.keys[i].global_position)
 		player._interaction_ray.force_raycast_update()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		check(board.reticle.visible and board.focused == i and board.faces[i].emission_enabled, "F06 reticle and focus %d" % i)
 		var key := player._interaction_ray.get_collider()
 		check(key != null and key.get_parent() == board and key.index == i, "F06 player ray key %d" % i)
 	player._camera.look_at(board.keys[0].global_position)
 	player._try_interact()
-	check(board.mask == 2, "F06 player toggles A")
+	check(board.mask == 2 and board.click.stream != null and board.click.bus == &"SFX", "F06 player toggles A")
+	await get_tree().create_timer(0.2).timeout
+	check(board.rockers[0].rotation.x > 0 and board.rockers[1].rotation.x < 0, "F06 rocker positions")
 	player.travel_to(old_pose)
 	player.set_physics_process(true)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(board.mask == 3, "F06 leaving cancels preview")
+	check(board.mask == 3 and not board.reticle.visible, "F06 leaving cancels preview")
+	player.travel_to(Transform3D(Basis.IDENTITY, Vector3(26, 0, 13.7)))
 	var valid := []
 	for bits in 16:
 		if board.demand(bits) <= 6 and (bits & 10) == 10:
@@ -676,6 +683,8 @@ func stairs(door: Node) -> void:
 	check(valid == [10], "F06 unique load")
 	board.press(3)
 	check(board.mask == 3 and board.meter.text.contains("OVERLOAD"), "F06 overload rejected")
+	await get_tree().create_timer(2.1).timeout
+	check(board.mask == 3 and not board.meter.text.contains("OVERLOAD"), "F06 overload cleared")
 	board.press(5)
 	check(not board.solved and board.meter.text.contains("REQUIRED"), "F06 incomplete rejected")
 	board.press(0)
@@ -684,7 +693,39 @@ func stairs(door: Node) -> void:
 	board.press(0)
 	board.press(3)
 	board.press(5)
+	check(not board.solved and board.meter.text.contains("R25"), "F06 transfer requires auxiliaries")
+	var aux := level.get_node("Auxiliary")
+	for key in aux.controls:
+		var eye: Vector3 = key.global_position + key.global_basis.z * 1.5
+		eye.y = Player.EYE_HEIGHT
+		var ray := PhysicsRayQueryParameters3D.create(eye, key.global_position, player.collision_mask, [player.get_rid()])
+		check(player.get_world_3d().direct_space_state.intersect_ray(ray).get("collider") == key, "F06 auxiliary key sightline %d" % key.index)
+	aux.activate(3)
+	aux.activate(1)
+	aux.activate(3)
+	check(not GameState.has_flag("f06_exhaust"), "F06 both records required")
+	aux.activate(0)
+	aux.activate(4)
+	check(not GameState.has_flag("f06_pump"), "F06 pump blocked before exhaust")
+	aux.activate(3)
+	aux.activate(2)
+	check(SaveManager.load_save() and GameState.has_flag("f06_exhaust") and not GameState.has_flag("f06_interlock"), "F06 wrong order keeps saved step")
+	aux.activate(4)
+	aux.activate(2)
+	check(GameState.has_flag("f06_interlock") and board.meter.text.contains("READY"), "F06 auxiliary start")
+	board.press(5)
 	check(board.solved and SaveManager.load_save() and GameState.is_panel_complete("F06_UP_PANEL") and GameState.is_elevator_active("F06_UP") and not FloorTransition.arriving, "F06 transfer persists")
+	check_office_power(false)
+	# Simulate a pre-auxiliary solved save without the five new flags.
+	var legacy := GameState.to_dictionary().duplicate(true)
+	legacy.world_flags = ["f05_stair_key", "f05_stair_unlocked"]
+	GameState.apply_dictionary(legacy)
+	await FloorTransition.go_to("F06", "ContinueSpawn")
+	level = get_tree().current_scene
+	player = get_tree().get_first_node_in_group("player")
+	check_office_power(false)
+	check(level.get_node("Auxiliary").completed and level.get_node("TransferBoard").solved, "F06 previous solves stay valid")
+	await get_tree().physics_frame
 	await stair_trip("Floor5Door", "F05", "FromF06Stair")
 	player.set_physics_process(false)
 	await walk(2.96, 57.65)
@@ -715,6 +756,27 @@ func stair_trip(door: String, id: String, marker: String) -> void:
 		await get_tree().physics_frame
 	check(player.is_on_floor() and player.position.distance_to(level.get_node(marker).position) < 0.13 and not player.is_input_suspended(), id + " safe stair arrival")
 	check(SaveManager.load_save() and GameState.continue_floor() == id and GameState.has_flag("f05_stair_unlocked") and Atmosphere.active_floor == id, id + " stair persistence and audio")
+
+
+func check_office_power(powered: bool) -> void:
+	var valid := true
+	var offices := 0
+	for panel in level.get_children():
+		if panel.scene_file_path != "res://scenes/modular/light_panel.tscn":
+			continue
+		var glow := panel.get_node("Glow") as OmniLight3D
+		var office: bool = glow in level.office_lights
+		if office:
+			offices += 1
+		var lit := false
+		for mesh: MeshInstance3D in panel.find_children("*", "MeshInstance3D", true, false):
+			for i in mesh.mesh.get_surface_count():
+				var mat := mesh.get_active_material(i) as StandardMaterial3D
+				if mat and mat.emission_enabled:
+					lit = true
+		var expected: bool = powered or (not office and glow not in level.hall_cutoff)
+		valid = valid and lit == expected and (glow.light_energy > 0) == expected
+	check(valid and offices == 43 and level.hall_cutoff.size() == 32, "F06 office lights and diffusers %d powered %s" % [offices, powered])
 
 
 func check_six_routes() -> void:
@@ -779,12 +841,41 @@ func capture_six() -> void:
 	]:
 		player.travel_to(Transform3D(Basis.IDENTITY, view[1]))
 		await shot(view[0], view[2])
+	await office_view("office_on")
+	var aux := level.get_node("Auxiliary")
+	aux.activate(0)
+	aux.activate(1)
+	for view in [
+		["start_dispatch", Vector3(30, 0, 54), Vector3(30, 1.6, 52)],
+		["start_relay", Vector3(18, 0, 46), Vector3(18, 1.6, 48)],
+		["start_cooling", Vector3(17.5, 0, 22), Vector3(17.5, 1.55, 20)]
+	]:
+		player.travel_to(Transform3D(Basis.IDENTITY, view[1]))
+		await shot(view[0], view[2])
+	for i in [3, 4, 2]:
+		aux.activate(i)
+	var panel := level.get_node("TransferBoard")
+	player.travel_to(Transform3D(Basis.IDENTITY, Vector3(26, 0, 13.7)))
+	await shot("board_focus", panel.keys[0].global_position)
+	panel.press(0)
+	panel.press(3)
+	panel.press(5)
+	await get_tree().create_timer(0.25).timeout
+	await shot("board_solved", panel.global_position)
+	await office_view("office_off")
+	player.travel_to(Transform3D(Basis.IDENTITY, Vector3(2, 0, 50)))
+	await shot("north_off", Vector3(19, 1.55, 50))
 	get_tree().unload_current_scene()
 	for frame in 8:
 		await get_tree().process_frame
 	if failures == 0:
 		print("REGRESSION PASS captures=", checks)
 	get_tree().quit(failures)
+
+
+func office_view(id: String) -> void:
+	player.travel_to(Transform3D(Basis.IDENTITY, Vector3(14, 0, 42.8)))
+	await shot(id, Vector3(14, 1.94, 37))
 
 
 func shot(id: String, target: Vector3) -> void:

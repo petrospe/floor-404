@@ -6,6 +6,7 @@ const FIRE := preload("res://scripts/sealed_fire_door.gd")
 
 
 var office_lights: Array[OmniLight3D] = []
+var hall_cutoff: Array[OmniLight3D] = []
 var lobby_indicator: StandardMaterial3D
 
 
@@ -79,6 +80,21 @@ func _lamp(cell: Vector2i, room: String) -> void:
 	add_child(panel)
 	if room.begins_with("R"):
 		office_lights.append(glow)
+	elif room == "hall" and _cutoff_segment(cell):
+		hall_cutoff.append(glow)
+
+
+# Continuous runs between lit landmarks, including two dark bends.
+func _cutoff_segment(cell: Vector2i) -> bool:
+	match cell.y:
+		12: return cell.x in [3, 4, 5, 7, 8, 9]
+		8: return cell.x in [0, 1, 2, 6, 7, 8]
+		4: return cell.x in [3, 4, 5, 8, 9, 10]
+		1: return cell.x in [0, 1, 2, 7, 8, 9]
+		9, 10: return cell.x in [2, 8]
+		5, 6: return cell.x == 8
+		2, 3: return cell.x == 5
+	return false
 
 
 func _furnish() -> void:
@@ -131,8 +147,17 @@ func _furnish() -> void:
 
 
 func _transfer() -> void:
-	for glow in office_lights:
-		glow.light_energy = 0.19
+	for glow: OmniLight3D in office_lights + hall_cutoff:
+		glow.light_energy = 0.0
+		# The diffuser is independent of Glow. Never edit the shared GLB material.
+		for mesh: MeshInstance3D in glow.get_parent().find_children("*", "MeshInstance3D", true, false):
+			for i in mesh.mesh.get_surface_count():
+				var source := mesh.get_active_material(i) as StandardMaterial3D
+				if source and source.emission_enabled:
+					var dark := source.duplicate() as StandardMaterial3D
+					dark.emission_enabled = false
+					dark.albedo_color = Color(0.12, 0.13, 0.14)
+					mesh.set_surface_override_material(i, dark)
 	lobby_indicator.emission = Color("ffc24a")
 	lobby_indicator.albedo_color = lobby_indicator.emission
 
@@ -179,9 +204,12 @@ func _equip() -> void:
 			var bounds := _world_bounds(item)
 			var depth := bounds.size.z if edge in ["s", "n"] else bounds.size.x
 			item.position += wall + inward * (0.23 + depth / 2) + Vector3.UP * bounds.size.y / 2 - bounds.get_center()
-	_notice("RELAY  317\n18:02    5-UP    HOLD\n18:07    6    ARRIVAL ACKNOWLEDGED\n18:07    5-UP    HOLD", Vector3(18, 1.62, 47.86), PI)
-	_notice("DISPATCH  317\n18:02    5-UP    HOLD\n18:07    5-UP    HOLD", Vector3(30, 1.62, 52.14), 0)
-	_notice("COOLING   /   B\nLIFT REQUIRES COOLING", Vector3(18, 1.62, 20.14), 0)
+	var auxiliary := preload("res://scripts/floor_06_aux.gd").new()
+	auxiliary.name = "Auxiliary"
+	add_child(auxiliary)
+	_notice("R02   /   DISPATCH", Vector3(26, 2.68, 51.86), PI)
+	_notice("R14   /   RELAY", Vector3(20.14, 2.68, 46), PI / 2)
+	_notice("R25   /   COOLING", Vector3(11.86, 2.68, 22), -PI / 2)
 	_notice("R36   /   TRANSFER", Vector3(26, 2.68, 16.14), 0)
 	var fan := AudioStreamPlayer3D.new()
 	fan.stream = preload("res://scripts/audio/audio_beds.gd").fan()

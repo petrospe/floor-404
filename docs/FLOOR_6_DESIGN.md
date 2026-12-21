@@ -32,7 +32,7 @@ Use explicit door interaction in both directions. Keep S5 access after the first
 
 ## R36 — transfer the load
 
-Show all rules on the panel itself. A six-unit meter previews demand. Each switch has a printed value and a mechanical position indicator.
+R36 directs players to R25 until the interlock closes. A six-unit meter previews demand. Each switch has a printed value and a mechanical position indicator.
 
 | Circuit | Units | Initial |
 |---|---:|---|
@@ -41,7 +41,7 @@ Show all rules on the panel itself. A six-unit meter previews demand. Each switc
 | C · Test bank | 3 | Off |
 | D · Lift | 4 | Off |
 
-Start at 4/6. Switch A off, then D on and press Apply. Office lights dim and the lobby indicator wakes up. B and D together are the only valid combination. Order is unrestricted. Reject an overload with the requested total and leave the last legal state intact. Apply with missing loads identifies each missing circuit. Reset restores A+B. Preview changes stay local until Apply. Leaving an unsolved panel cancels the preview.
+Start at 4/6. Switch A off, then D on and press Apply. All 43 office fixtures and 32 of 65 hall fixtures switch off in contiguous runs. The stair approach stays lit and the lobby indicator turns amber. B and D together are the only valid combination. The R36 switch order is unrestricted after auxiliary startup. Reject an overload with the requested total and leave the last legal state intact. Apply with missing loads identifies each missing circuit. Reset restores A+B. Preview changes stay local until Apply. Leaving an unsolved panel cancels the preview.
 
 On success use GameState.complete_panel with F06_UP_PANEL, verify persistence and lock the solved display at B+D. On write failure offer retry and keep the stairs usable. Restore from existing completion data on load. Never force travel. Keep F06_UP out of service until a playable F07 destination and return marker exist.
 
