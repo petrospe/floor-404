@@ -30,7 +30,7 @@ static func install(shell: Node) -> void:
 			continue
 		if not extensions.has(wall):
 			extensions[wall] = [0.0, 0.0]
-		extensions[wall][pair[0][1]] = 0.08 if other.scene_file_path == WINDOW else 0.06
+		extensions[wall][pair[0][1]] = 0.06
 
 	# Share variants across the floor, including modules with two bends.
 	var cache := {}

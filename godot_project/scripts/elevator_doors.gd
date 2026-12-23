@@ -41,6 +41,7 @@ const _DIGIT_MASKS := {
 const LEAF_CENTER_Y := 1.26
 const LEAF_HEIGHT := 2.48
 const FRAME_TOP := 3.4
+const WALL_DEPTH := 0.12
 
 
 func build(floor_number: String, outside_z: float) -> void:
@@ -53,8 +54,8 @@ func build(floor_number: String, outside_z: float) -> void:
 	var header_height := FRAME_TOP - header_bottom
 	var header_center := header_bottom + header_height * 0.5
 
-	_mesh(Vector3(0.58, frame_center, 0.0), Vector3(1.16, FRAME_TOP, 0.12), wall)
-	_mesh(Vector3(3.42, frame_center, 0.0), Vector3(1.16, FRAME_TOP, 0.12), wall)
+	_mesh(Vector3(0.58, frame_center, 0.0), Vector3(1.16, FRAME_TOP, WALL_DEPTH), wall)
+	_mesh(Vector3(3.42, frame_center, 0.0), Vector3(1.16, FRAME_TOP, WALL_DEPTH), wall)
 	_mesh(Vector3(2.0, header_center, 0.0), Vector3(1.7, header_height, 0.14), trim)
 	_mesh(Vector3(2.0, 2.58, -0.06), Vector3(1.15, 0.06, 0.04), lamp)
 
@@ -69,12 +70,13 @@ func build(floor_number: String, outside_z: float) -> void:
 	_shape(Vector3(2.0, header_center, 0.0), Vector3(1.7, header_height, 0.16))
 
 	# One call button on the corridor face of the right jamb. The lamp reports the car.
-	var proud := 0.02 if outside_z > 0.0 else -0.02
-	_mesh(Vector3(3.18, 1.18, outside_z), Vector3(0.1, 0.16, 0.018), trim)
-	# A self-lit lens avoids projecting the button housing onto the wall.
-	_indicator = _mesh(Vector3(3.18, 1.18, outside_z + proud), Vector3(0.045, 0.045, 0.012),
+	var corridor := 1.0 if outside_z > 0.0 else -1.0
+	var normal := Vector3.BACK * corridor
+	var face := Vector3(3.18, 1.18, 0) + normal * (WALL_DEPTH * 0.5)
+	# Seat each part 1 mm into its support on either side of the shaft.
+	_mesh(face + normal * 0.008, Vector3(0.1, 0.16, 0.018), trim)
+	_indicator = _mesh(face + normal * 0.022, Vector3(0.045, 0.045, 0.012),
 			_material(Color(0.9, 0.08, 0.06), 0.35, 0.1))
-	_paint_indicator()
 	set_car_here(false)
 	_close_timer = Timer.new()
 	_close_timer.one_shot = true
@@ -85,7 +87,7 @@ func build(floor_number: String, outside_z: float) -> void:
 	var press_box := BoxShape3D.new()
 	press_box.size = Vector3(0.12, 0.2, 0.06)
 	press.shape = press_box
-	press.position = Vector3(3.18, 1.18, outside_z)
+	press.position = face
 	add_child(press)
 
 	# Two small cyan readouts, above the header lamp so they do not sit on it.
@@ -93,7 +95,6 @@ func build(floor_number: String, outside_z: float) -> void:
 	_floor_code = floor_number
 	_seg_on = _material(Color(0.2, 0.98, 1.0), 0.28, 0.04, Color(0.15, 0.95, 1.0), 2.4)
 	_seg_off = _material(Color(0.02, 0.035, 0.04), 0.9, 0.0)
-	var corridor := 1.0 if outside_z > 0.0 else -1.0
 	_cabin = _readout(Vector3(2.0, 2.9, -corridor * 0.09), floor_number, -corridor)
 	_hall = _readout(Vector3(2.0, 2.9, corridor * 0.09), floor_number, corridor)
 

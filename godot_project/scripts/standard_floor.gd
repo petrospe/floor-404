@@ -31,8 +31,8 @@ const COPIER := preload("res://models/blendkit/copier.glb")
 const TOILET_MODEL := preload("res://models/blendkit/toilet.glb")
 const SINK := preload("res://models/blendkit/sink.glb")
 const MIRROR := preload("res://models/blendkit/mirror.glb")
+const WC_FINISH := preload("res://scripts/restroom_finish.gd")
 const BATHROOM_SIGN := preload("res://models/blendkit/bathroom_sign.glb")
-const TILE_TEX := preload("res://models/blendkit/white_tiles.jpg")
 const DOOR_SCRIPT := preload("res://scripts/door.gd")
 const BIN := preload("res://models/blendkit/pedal_bin.glb")
 const CONTROL_PANEL := preload("res://models/blendkit/electrical_control_panel.glb")
@@ -42,6 +42,7 @@ const CABINET_LINK := preload("res://scripts/cabinet_panel_link.gd")
 @export var floor_id: String = "F05"
 
 var _cells: Dictionary = {}
+var _shell_edge: Callable
 var _rooms: Dictionary = {}
 var _car_doors: Dictionary = {}
 var _door_frames: Dictionary = {}
@@ -58,7 +59,7 @@ func _ready() -> void:
 	for cell in _rooms:
 		if not str(_rooms[cell]).ends_with("car"):
 			outlet_cells[cell] = _rooms[cell]
-	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _kind.bind(spec["overrides"]))
+	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _shell_edge)
 	FloorTransition.apply_pending_spawn(self)
 	preload("res://scripts/indoor_lighting.gd").install(self)
 
@@ -190,6 +191,7 @@ func _spec(id: String) -> Dictionary:
 
 
 func _build(spec: Dictionary) -> void:
+	_shell_edge = _kind.bind(spec["overrides"])
 	if floor_id == "F03":
 		_environment(true)
 	var carpet_rooms: Array = spec.get("carpet_rooms", [])
@@ -349,11 +351,7 @@ func _restroom() -> void:
 	var x1 := 8.0
 	var z0 := 8.0
 	var z1 := 12.0
-	_tile_floor(cell)
-	# The south bay is the door. Tile the three solid walls.
-	_tile_wall(cell, "n", false)
-	_tile_wall(cell, "e", true)
-	_tile_wall(cell, "w", true)
+	WC_FINISH.tile_cell(self, cell, _shell_edge)
 	# Stall centered on the north wall, clear of the south door.
 	_toilet_stall("n", x0, x1, z0, z1, 6.0, 1.2)
 	# Sink sits in the open half of the east wall, with the mirror above it.
@@ -475,7 +473,7 @@ func _wc_symbol(cell: Vector2i, edge: String, token: String) -> void:
 	var outward := corridor.dot(door.global_transform.basis.z) > 0.0
 	var mount := Node3D.new()
 	mount.name = "WcSymbol"
-	mount.position = Vector3(0.6, 1.52, 0.016 if outward else -0.066)
+	mount.position = Vector3(0.6, 1.52, 0.0 if outward else -0.05)
 	mount.rotation.y = 0.0 if outward else PI
 	door.add_child(mount)
 	var sign := BATHROOM_SIGN.instantiate() as Node3D
@@ -490,7 +488,7 @@ func _wc_symbol(cell: Vector2i, edge: String, token: String) -> void:
 	sign.rotation.x = PI * 0.5
 	var fit := 1.55
 	sign.scale = Vector3(fit, fit, fit)
-	sign.position = -mount.to_local(plate.global_position)
+	WC_FINISH.seat_sign(mount, sign, plate)
 
 
 func _find_plate(root: Node, token: String) -> MeshInstance3D:
@@ -555,47 +553,6 @@ func _cull_sign_back(plate: MeshInstance3D) -> void:
 			builder.set_material(material)
 		builder.commit(cleaned)
 	plate.mesh = cleaned
-
-
-func _tile_floor(cell: Vector2i) -> void:
-	var mesh_node := MeshInstance3D.new()
-	mesh_node.name = "TileFloor"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(3.78, 3.78)
-	mesh_node.mesh = plane
-	mesh_node.position = Vector3(cell.x * CELL + 2.0, 0.02, cell.y * CELL + 2.0)
-	mesh_node.material_override = _square_tile_material(0.40, 3.78, 3.78)
-	add_child(mesh_node)
-
-
-func _tile_wall(cell: Vector2i, edge: String, rolled: bool) -> void:
-	var face := _inner(cell, edge, 2.0, 0.012)
-	var mesh_node := MeshInstance3D.new()
-	mesh_node.name = "TileWall"
-	var plane := PlaneMesh.new()
-	# North and south walls run along X. East and west walls stand by rolling the plane.
-	if rolled:
-		plane.size = Vector2(3.2, CELL)
-		mesh_node.rotation.z = PI * 0.5
-	else:
-		plane.size = Vector2(CELL, 3.2)
-		mesh_node.rotation.x = -PI * 0.5
-	mesh_node.mesh = plane
-	mesh_node.position = Vector3(face.x, 1.6, face.z)
-	var span_u := 3.2 if rolled else CELL
-	var span_v := CELL if rolled else 3.2
-	mesh_node.material_override = _square_tile_material(0.20, span_u, span_v)
-	add_child(mesh_node)
-
-
-func _square_tile_material(tile: float, span_u: float, span_v: float) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = TILE_TEX
-	mat.albedo_color = Color(1.0, 1.0, 1.0)
-	mat.roughness = 0.34
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.uv1_scale = Vector3(span_u / tile / 10.0, span_v / tile / 10.0, 1.0)
-	return mat
 
 
 func _against(edge: String, x0: float, x1: float, z0: float, z1: float, along: float, gap: float) -> Vector3:

@@ -415,3 +415,29 @@ Extended the shared cabin roof and wall liners to meet the door header and rear 
 ### 2026-12-23 | Elevator indicator glare
 
 The shared hall button uses a self-lit lens at emission 1.0 instead of 2.4. Removed the embedded omni light and its square spill. Reviewed both colours on six stations in isolated renders with temporary visual state overrides. All 196 regression checks passed with the live save hash unchanged.
+
+### 2026-12-23 | Hall button mounting
+
+Seated the plate against the shaft wall and the lens against its plate with 1 mm overlap. Aligned the press collider. Reviewed 12 oblique views across six stations. All 196 checks passed and the live save hash was unchanged.
+
+### 2026-12-23 | Restroom finishes
+
+Floors 03?06 share restroom_finish.gd for 20 cm wall tiles, 40 cm floor tiles, cutouts for doors and windows, and placement of WC symbols against the wall or moving door leaf. Floor 05 uses the Floor 04 dark glass mirror model and a fitted pedal bin. Existing stall counts are unchanged. Reviewed representative sink and sign views on all four floors. Regression passed 200 checks including tile presence and mirror proximity for 23 sinks. Live save hash unchanged. The render session reported outstanding objects on exit.
+
+### 2026-12-23 | Ceiling panel shadows
+
+Disabled shadow casting on the shared fixture mesh only. The default light offset is now 0.30 m below the fixture on Floors 03 and 04. Floors 05 and 06 keep their explicit heights. Compared the old and new settings at the same camera positions (left and right respectively, Floors 03?06 from top to bottom) in [ceiling panel views](screenshots/ceiling_panels_comparison.png). All 204 checks passed, including 1,412 panel housings, indoor shadow settings and automated ballast state checks. Live save hash unchanged. No listening test.
+
+### Corridor lighting trial | Floors 03?06
+
+469 corridor panels use a 24?40 m fade for lighting and diffuser emission. Existing room distances and power controls remain intact. See [before](screenshots/corridor_fade/before.png) and [after](screenshots/corridor_fade/after.png). Same-session Floor 04 comparison at (18, 1.58, 82) looking along +Z, GTX 950M, D3D12 Forward+, 1920?1080, VSync off, three 60-frame samples per setting after 15 settling frames. Mean 18.33 FPS before and 17.92 after. The comparison toggled lighting settings in place, not a whole-game benchmark. All 208 regression checks passed with unchanged live save hash. Audio states tested without subjective listening.
+
+### Solid wall occlusion and Floor 04 electrical closets
+
+Retained 24-40 m corridor fade. Enabled occlusion culling with inset quads inside solid wall modules only. Floor 04 corridor, same viewpoint and hardware as above, off/on/on/off with 60 frames per sample after 15 settling frames. Mean 15.79 to 17.01 FPS, 10469 to 9629 draws. Other viewpoints and floors may differ. Adjusted both closets for wall thickness and lamp housing offset. [Player view](screenshots/f04_electrical_mount.png). Both regression runs passed 208 checks, live save unchanged. Windows certificate store errors and a Jolt job capacity warning appeared during validation.
+
+### Window trim and dynamic shadow measurement
+
+Shared window walls now match the 60 mm painted face, skirting and chair rail on floors 03-06. Adjusted corner returns and outlets. [Floor 04 view](screenshots/window_wall_alignment.png). Corrected the previous electrical closet placement using paint depth instead of skirting bounds. Previous closet image predates that correction. Both regression runs passed 208 checks with live save hash unchanged.
+
+Before the window change, same Floor 04 corridor and hardware as above, OmniLight3D shadows on/off/off/on, 15 settling and 60 measured frames per sample. On averaged 16.96 FPS (9629 draws), off 22.28 FPS (1163 draws). Kept shadows enabled for wall separation. Godot reported certificate store errors during tests and resource cleanup warnings on capture exit.

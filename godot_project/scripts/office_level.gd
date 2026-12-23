@@ -54,8 +54,8 @@ const BK_NOTES := preload("res://models/blendkit/sticky_notes.glb")
 const BK_TOILET := preload("res://models/blendkit/toilet.glb")
 const BK_SINK := preload("res://models/blendkit/sink.glb")
 const BK_MIRROR := preload("res://models/blendkit/mirror.glb")
+const WC_FINISH := preload("res://scripts/restroom_finish.gd")
 const BK_BATHROOM_SIGN := preload("res://models/blendkit/bathroom_sign.glb")
-const TILE_TEX := preload("res://models/blendkit/white_tiles.jpg")
 const ALARM_BEACON := preload("res://scripts/alarm_beacon.gd")
 const ELEVATOR_DOORS := preload("res://scripts/elevator_doors.gd")
 const CABIN := preload("res://scripts/elevator_cabin.gd")
@@ -352,6 +352,8 @@ func _build_lights() -> void:
 			glow.light_energy = 2.1
 			glow.omni_range = 9.0
 			continue
+		if _is_corridor_cell(cell) or _region_of(cell) == &"corridor":
+			panel.add_to_group(&"corridor_panel")
 		# Half the floor stays dim: a burnt tube, or one that flickers.
 		var tone := posmod(cell.x * 5 + cell.y * 3, 4)
 		if tone == 0:
@@ -365,7 +367,7 @@ func _build_lights() -> void:
 			if not _is_private_office(cell):
 				_register_flicker(glow)
 			continue
-		var corridor := _is_corridor_cell(cell) or _region_of(cell) == &"corridor"
+		var corridor := panel.is_in_group(&"corridor_panel")
 		glow.light_energy = 1.65 if corridor else 1.3
 		glow.omni_range = 9.5 if corridor else 8.0
 
@@ -1211,8 +1213,9 @@ func _progression_hooks() -> void:
 	_spawn_marker("FromF03", Vector3(21.2, 0.05, 10.0), PI * 0.5)
 	_spawn_marker("FromF05", Vector3(-18.2, 0.05, 202.0), -PI * 0.5)
 	# Small status lamp on the wall, centered above each floor cabinet.
-	_floor_panel("F04_DOWN_PANEL", Vector3(-0.12, 2.1, 20.9), PI * 0.5, false)
-	_floor_panel("F04_UP_PANEL", Vector3(25.05, 2.1, 88.12), PI, false)
+	# Housing starts 4 mm forward of its origin, painted faces are 60 mm from center.
+	_floor_panel("F04_DOWN_PANEL", Vector3(-0.056, 2.1, 20.9), PI * 0.5, false)
+	_floor_panel("F04_UP_PANEL", Vector3(25.05, 2.1, 88.056), PI, false)
 	FloorTransition.apply_pending_spawn(self)
 
 
@@ -2779,20 +2782,20 @@ func _electrical_rooms() -> void:
 	_metal_shelf(Vector3(-2.5, 0.0, 20.4), 0.0)
 	_metal_shelf(Vector3(-3.65, 0.0, 22.3), PI * 0.5)
 	_ladder(Vector3(-1.35, 0.0, 21.6))
-	_wall_panel(Vector3(-0.14, 1.25, 21.75), -PI * 0.5)
-	_wall_panel(Vector3(-0.14, 1.25, 22.45), -PI * 0.5)
-	_wall_panel(Vector3(-0.14, 1.25, 23.1), -PI * 0.5)
+	_wall_panel(Vector3(-0.06, 1.25, 21.75), -PI * 0.5)
+	_wall_panel(Vector3(-0.06, 1.25, 22.45), -PI * 0.5)
+	_wall_panel(Vector3(-0.06, 1.25, 23.1), -PI * 0.5)
 	# Back of the tall panel on the east wall. Its face points into the room.
-	_panel_cabinet(Vector3(-0.12, 0.0, 20.9), -PI * 0.5)
+	_panel_cabinet(Vector3(-0.062, 0.0, 20.9), -PI * 0.5)
 	# Floor 5 cell (6, 22). Door is the west wall.
 	_metal_shelf(Vector3(27.6, 0.0, 90.1), -PI * 0.5)
 	_metal_shelf(Vector3(26.6, 0.0, 88.5), PI)
 	_ladder(Vector3(26.7, 0.0, 89.6))
-	_wall_panel(Vector3(25.15, 1.25, 91.86), PI)
-	_wall_panel(Vector3(25.9, 1.25, 91.86), PI)
-	_wall_panel(Vector3(26.65, 1.25, 91.86), PI)
+	_wall_panel(Vector3(25.15, 1.25, 91.94), PI)
+	_wall_panel(Vector3(25.9, 1.25, 91.94), PI)
+	_wall_panel(Vector3(26.65, 1.25, 91.94), PI)
 	# Back on the south wall, face toward the door.
-	_panel_cabinet(Vector3(25.05, 0.0, 88.12), 0.0)
+	_panel_cabinet(Vector3(25.05, 0.0, 88.062), 0.0)
 
 
 func _wall_panel(at: Vector3, yaw: float) -> void:
@@ -3568,15 +3571,10 @@ func _spot(at: Vector3, angles: Vector3, energy: float, color: Color, shadows: b
 
 
 func _build_restrooms() -> void:
-	# White square sheet from Blendkit: ten tiles across. Walls use the medium
-	# size, floors the large size.
-	var wall_ns := _square_tile_material(0.20, CELL, 3.2)
-	var wall_ew := _square_tile_material(0.20, 3.2, CELL)
-	var floor_tile := _square_tile_material(0.40, 3.78, 3.78)
 	var bands: Array[int] = [20, 44]
 	for band in bands:
-		_dress_restroom(2, 3, band, band + 1, wall_ns, wall_ew, floor_tile)
-		_dress_restroom(2, 3, band + 2, band + 3, wall_ns, wall_ew, floor_tile)
+		_dress_restroom(2, 3, band, band + 1)
+		_dress_restroom(2, 3, band + 2, band + 3)
 		var x0 := 8.0
 		var x1 := 16.0
 		var south0 := float(band) * CELL
@@ -3593,57 +3591,10 @@ func _build_restrooms() -> void:
 		_wc_symbol(Vector2i(3, band + 3), "e", "MULHER")
 
 
-func _dress_restroom(x0: int, x1: int, z0: int, z1: int, wall_ns: Material, wall_ew: Material, floor_tile: Material) -> void:
+func _dress_restroom(x0: int, x1: int, z0: int, z1: int) -> void:
 	for z in range(z0, z1 + 1):
 		for x in range(x0, x1 + 1):
-			var cell := Vector2i(x, z)
-			_tile_floor(cell, floor_tile)
-			for edge in EDGES:
-				var kind := _kind_on(cell, edge)
-				if kind != "wall" and kind != "window":
-					continue
-				var mat := wall_ew if edge == "e" or edge == "w" else wall_ns
-				_tile_wall(cell, edge, mat)
-
-
-func _tile_floor(cell: Vector2i, material: Material) -> void:
-	var mesh_node := MeshInstance3D.new()
-	mesh_node.name = "TileFloor"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(3.78, 3.78)
-	mesh_node.mesh = plane
-	mesh_node.position = Vector3(cell.x * CELL + 2.0, 0.02, cell.y * CELL + 2.0)
-	mesh_node.material_override = material
-	_geometry.add_child(mesh_node)
-
-
-func _tile_wall(cell: Vector2i, edge: String, material: Material) -> void:
-	var face := _on_wall(cell, edge, 2.0) - _edge_dir(edge) * 0.012
-	var mesh_node := MeshInstance3D.new()
-	mesh_node.name = "TileWall"
-	var plane := PlaneMesh.new()
-	# North and south walls run along X. East and west walls stand by rolling
-	# the plane onto its side, so the long axis has to start on local Z.
-	if edge == "e" or edge == "w":
-		plane.size = Vector2(3.2, CELL)
-		mesh_node.rotation.z = PI * 0.5
-	else:
-		plane.size = Vector2(CELL, 3.2)
-		mesh_node.rotation.x = -PI * 0.5
-	mesh_node.mesh = plane
-	mesh_node.position = Vector3(face.x, 1.6, face.z)
-	mesh_node.material_override = material
-	_geometry.add_child(mesh_node)
-
-
-func _square_tile_material(tile: float, span_u: float, span_v: float) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = TILE_TEX
-	mat.albedo_color = Color(1.0, 1.0, 1.0)
-	mat.roughness = 0.34
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.uv1_scale = Vector3(span_u / tile / 10.0, span_v / tile / 10.0, 1.0)
-	return mat
+			WC_FINISH.tile_cell(_geometry, Vector2i(x, z), _kind_on)
 
 
 func _toilet_bank(edge: String, x0: float, x1: float, z0: float, z1: float, sink_end: String) -> void:
@@ -3754,7 +3705,7 @@ func _wc_symbol(cell: Vector2i, edge: String, token: String) -> void:
 	var mount := Node3D.new()
 	mount.name = "WcSymbol"
 	# Leaf collision is centered near z -0.025. Sit the plaque just off that face.
-	mount.position = Vector3(0.6, 1.52, 0.016 if outward else -0.066)
+	mount.position = Vector3(0.6, 1.52, 0.0 if outward else -0.05)
 	mount.rotation.y = 0.0 if outward else PI
 	door.add_child(mount)
 	var sign := BK_BATHROOM_SIGN.instantiate() as Node3D
@@ -3769,7 +3720,7 @@ func _wc_symbol(cell: Vector2i, edge: String, token: String) -> void:
 	sign.rotation.x = PI * 0.5
 	var fit := 1.55
 	sign.scale = Vector3(fit, fit, fit)
-	sign.position = -mount.to_local(plate.global_position)
+	WC_FINISH.seat_sign(mount, sign, plate)
 
 
 func _find_plate(root: Node, token: String) -> MeshInstance3D:

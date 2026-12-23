@@ -83,7 +83,7 @@ func _place(cell: Vector2i, step: Vector2i, kind: String, room: String, spots: A
 	var right := Vector3.UP.cross(normal)
 	var height := 1.28 if room in ["break", "kitchen", "restroom", "toilet"] and kind != "window" else 0.30
 	var center := Vector3(cell.x * 4 + 2, height, cell.y * 4 + 2)
-	var depth := 0.06 if kind == "wall" else 0.08
+	var depth := 0.06 if kind in ["wall", "window"] else 0.08
 	var base := center - normal * (2.0 - depth)
 	var hall := room.begins_with("hall") or room == "corridor"
 	var spacing := 8.0 if hall else 3.2

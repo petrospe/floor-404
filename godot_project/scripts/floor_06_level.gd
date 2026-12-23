@@ -72,6 +72,8 @@ func _lamp(cell: Vector2i, room: String) -> void:
 	var panel := LIGHT.instantiate() as Node3D
 	panel.position = Vector3(cell.x * CELL + 2, 2.9 + LIFT, cell.y * CELL + 2)
 	var glow := panel.get_node("Glow") as OmniLight3D
+	if room == "hall":
+		panel.add_to_group(&"corridor_panel")
 	glow.position.y = 2.95 - panel.position.y
 	glow.light_color = Color(0.75, 0.85, 0.97)
 	glow.light_energy = 0.95 if room == "hall" else 0.68
@@ -257,10 +259,7 @@ func _equip_wc(cell: Vector2i, side_entry: bool) -> void:
 	var x := cell.x * CELL
 	var z := cell.y * CELL
 	var entry := "e" if side_entry else "n"
-	_tile_floor(cell)
-	for edge in ["n", "s", "e", "w"]:
-		if edge != entry:
-			_tile_wall(cell, edge, edge in ["e", "w"])
+	WC_FINISH.tile_cell(self, cell, _shell_edge)
 	_toilet_stall("s", x, x + CELL, z, z + CELL, x + 1.22, 1.2)
 	if side_entry:
 		_sink_one("n", x, x + CELL, z, z + CELL, x + 1.25)

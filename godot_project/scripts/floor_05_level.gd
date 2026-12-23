@@ -51,6 +51,7 @@ const COPIER := preload("res://models/blendkit/copier.glb")
 const FRIDGE := preload("res://models/blendkit/fridge.glb")
 const TOILET_MODEL := preload("res://models/blendkit/toilet.glb")
 const SINK := preload("res://models/blendkit/sink.glb")
+const WC_FINISH := preload("res://scripts/restroom_finish.gd")
 const BATHROOM_SIGN := preload("res://models/blendkit/bathroom_sign.glb")
 const SEALED_DOOR := preload("res://scripts/sealed_fire_door.gd")
 const LADDER := preload("res://models/blendkit/ladder.glb")
@@ -854,6 +855,7 @@ func _plate(parent: Node3D, text: String, at: Vector3, size: Vector2) -> void:
 
 ## One stall and a wall sink, matching the Floor 3 bowl: back to the wall, scaled, with a stall door.
 func _restroom() -> void:
+	WC_FINISH.tile_cell(self, Vector2i(7, 11), _kind)
 	var wall_z := 47.90
 	var scale := 1.48
 	var gap := 0.250 * scale + 0.06
@@ -881,7 +883,12 @@ func _restroom() -> void:
 	sink.rotation.y = 0.0
 	add_child(sink)
 	_block_prop(sink)
-	_mirror(Vector3(29.30, 1.55, 44.12))
+	_mirror(Vector3(29.30, 1.62, 44.111))
+	var bin := _prop(BIN, Vector3(30.30, 0.02, 44.40), 0.0, "RestroomBin")
+	var bounds := _bounds_in(bin, bin)
+	var factor := minf(0.52 / bounds.size.y, 0.38 / maxf(bounds.size.x, bounds.size.z))
+	bin.scale = Vector3.ONE * factor
+	bin.position.y -= bounds.position.y * factor
 	_wc_signs()
 
 
@@ -892,7 +899,7 @@ func _wc_signs() -> void:
 	var tokens: Array[String] = ["DEFICIENTE", "MULHER", "HOMEM"]
 	var alongs: Array[float] = [0.28, 0.72, 1.16]
 	for i in tokens.size():
-		var at := Vector3(28.1, 1.55, 44.0 + alongs[i]) + corridor * 0.24
+		var at := Vector3(28.1, 1.55, 44.0 + alongs[i]) + corridor * 0.16
 		_wc_plate(at, yaw, tokens[i])
 
 
@@ -912,7 +919,7 @@ func _wc_plate(at: Vector3, yaw: float, token: String) -> void:
 	_cull_sign_back(plate)
 	sign.rotation.x = PI * 0.5
 	sign.scale = Vector3(1.35, 1.35, 1.35)
-	sign.position = -mount.to_local(plate.global_position)
+	WC_FINISH.seat_sign(mount, sign, plate)
 
 
 func _find_plate(root: Node, token: String) -> MeshInstance3D:
@@ -1024,18 +1031,17 @@ func _stall_door(hinge: Vector3, width: float) -> void:
 
 
 func _mirror(at: Vector3) -> void:
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.46, 0.62, 0.015)
-	mesh.mesh = box
-	mesh.position = at
+	var mirror := preload("res://models/blendkit/mirror.glb").instantiate() as Node3D
+	mirror.position = at
+	mirror.rotation.x = PI * 0.5
+	mirror.scale = Vector3.ONE * 1.6
+	add_child(mirror)
 	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.55, 0.62, 0.66)
-	glass.metallic = 0.65
-	glass.roughness = 0.08
-	mesh.material_override = glass
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mesh)
+	glass.albedo_color = Color(0.012, 0.012, 0.014)
+	glass.metallic = 0.62
+	glass.roughness = 0.07
+	for mesh in mirror.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = glass
 
 
 func _furnish() -> void:
@@ -1209,6 +1215,8 @@ func _lamp(cell: Vector2i, room: String) -> void:
 		panel.set("burnt", room in BURNT_ROOMS)
 	# Keep the original Floor 5 light height and falloff below the fixture.
 	var light := panel.get_node(^"Glow") as OmniLight3D
+	if _hall(room):
+		panel.add_to_group(&"corridor_panel")
 	light.position.y = 2.95 - panel.position.y
 	light.omni_attenuation = 1.0
 	light.light_indirect_energy = 1.0

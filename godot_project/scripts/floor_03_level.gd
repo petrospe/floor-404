@@ -49,8 +49,8 @@ const NOTES := preload("res://models/blendkit/sticky_notes.glb")
 const TOILET_MODEL := preload("res://models/blendkit/toilet.glb")
 const SINK := preload("res://models/blendkit/sink.glb")
 const MIRROR := preload("res://models/blendkit/mirror.glb")
+const WC_FINISH := preload("res://scripts/restroom_finish.gd")
 const BATHROOM_SIGN := preload("res://models/blendkit/bathroom_sign.glb")
-const TILE_TEX := preload("res://models/blendkit/white_tiles.jpg")
 const DOOR_SCRIPT := preload("res://scripts/door.gd")
 const CONTROL_PANEL := preload("res://models/blendkit/electrical_control_panel.glb")
 const WALL_PANEL := preload("res://models/blendkit/electrical_wall_panel.glb")
@@ -79,9 +79,6 @@ var _exit_red: StandardMaterial3D
 var _exit_frame: StandardMaterial3D
 var _stall_white: StandardMaterial3D
 var _mirror_glass: StandardMaterial3D
-var _tile_floor: StandardMaterial3D
-var _tile_ns: StandardMaterial3D
-var _tile_ew: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -1329,31 +1326,8 @@ func _place_sinks(id: String, edge: String, spots: Array[Dictionary], occupied: 
 
 
 func _tile_restroom(id: String) -> void:
-	_ensure_tile_materials()
 	for cell in _room_cells(id):
-		var floor_tile := MeshInstance3D.new()
-		var plane := PlaneMesh.new()
-		plane.size = Vector2(4.0, 4.0)
-		floor_tile.mesh = plane
-		floor_tile.position = Vector3(cell.x * CELL + 2.0, 0.02, cell.y * CELL + 2.0)
-		floor_tile.material_override = _tile_floor
-		add_child(floor_tile)
-		for edge in EDGES:
-			if not _is_wall_edge(cell, edge) or _is_door_edge(cell, edge):
-				continue
-			var face := _inner(cell, edge, 2.0, 0.02)
-			var sheet := MeshInstance3D.new()
-			var wall_plane := PlaneMesh.new()
-			if edge == "e" or edge == "w":
-				wall_plane.size = Vector2(3.2, CELL)
-				sheet.rotation.z = PI * 0.5
-			else:
-				wall_plane.size = Vector2(CELL, 3.2)
-				sheet.rotation.x = -PI * 0.5
-			sheet.mesh = wall_plane
-			sheet.position = Vector3(face.x, 1.6, face.z)
-			sheet.material_override = _tile_ew if edge == "e" or edge == "w" else _tile_ns
-			add_child(sheet)
+		WC_FINISH.tile_cell(self, cell, _edge_kind)
 
 
 func _wc_signs(cell: Vector2i, edge: String) -> void:
@@ -1364,7 +1338,7 @@ func _wc_signs(cell: Vector2i, edge: String) -> void:
 	var tokens: Array[String] = ["DEFICIENTE", "MULHER", "HOMEM"]
 	var alongs: Array[float] = [0.28, 0.72, 1.16]
 	for i in tokens.size():
-		var at := _inner(cell, edge, alongs[i], 0.0) + corridor * 0.24
+		var at := _inner(cell, edge, alongs[i], 0.0) + corridor * 0.16
 		at.y = 1.55
 		_wc_plate(at, yaw, tokens[i])
 
@@ -1385,7 +1359,7 @@ func _wc_plate(at: Vector3, yaw: float, token: String) -> void:
 	_cull_sign_back(plate)
 	sign.rotation.x = PI * 0.5
 	sign.scale = Vector3(1.35, 1.35, 1.35)
-	sign.position = -mount.to_local(plate.global_position)
+	WC_FINISH.seat_sign(mount, sign, plate)
 
 
 func _find_plate(root: Node, token: String) -> MeshInstance3D:
@@ -1457,24 +1431,6 @@ func _ensure_stall_material() -> void:
 	_stall_white = StandardMaterial3D.new()
 	_stall_white.albedo_color = Color(0.95, 0.95, 0.94)
 	_stall_white.roughness = 0.4
-
-
-func _ensure_tile_materials() -> void:
-	if _tile_floor != null:
-		return
-	_tile_floor = _tile_material(0.40, 4.0, 4.0)
-	_tile_ns = _tile_material(0.20, CELL, 3.2)
-	_tile_ew = _tile_material(0.20, 3.2, CELL)
-
-
-func _tile_material(tile: float, span_u: float, span_v: float) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = TILE_TEX
-	mat.albedo_color = Color(1.0, 1.0, 1.0)
-	mat.roughness = 0.34
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.uv1_scale = Vector3(span_u / tile / 10.0, span_v / tile / 10.0, 1.0)
-	return mat
 
 
 func _world_box(at: Vector3, size: Vector3, material: Material) -> void:
@@ -1990,6 +1946,8 @@ func _lamp(cell: Vector2i, id: String) -> void:
 		return
 	var kind := str(_kind.get(id, ""))
 	var enable := true
+	if id == "hall":
+		panel.add_to_group(&"corridor_panel")
 	if id == "hall":
 		enable = posmod(cell.x + cell.y, 3) == 0
 	glow.visible = enable

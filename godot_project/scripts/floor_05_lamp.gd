@@ -8,6 +8,8 @@ var _glow: OmniLight3D
 var _buzz: BALLAST
 var _energy: float
 var _emission: float
+var _distance_factor := 1.0
+var _output := 1.0
 var _color: Color
 var _rng := RandomNumberGenerator.new()
 var _remaining: float
@@ -55,9 +57,15 @@ func _process(delta: float) -> void:
 		_set_output(1.0 - smoothstep(0.0, 0.19, _duration))
 
 
+func set_distance_factor(factor: float) -> void:
+	_distance_factor = factor
+	_diffuser.emission_energy_multiplier = _emission * _output * factor
+
+
 func _set_output(factor: float) -> void:
+	_output = factor
 	_glow.light_energy = _energy * factor
-	_diffuser.emission_energy_multiplier = _emission * factor
+	_diffuser.emission_energy_multiplier = _emission * factor * _distance_factor
 	_diffuser.albedo_color = Color(0.12, 0.13, 0.14).lerp(_color, factor)
 	if _buzz:
 		_buzz.set_output(factor)

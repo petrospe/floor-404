@@ -45,6 +45,7 @@ func run() -> void:
 	await open_room_doors()
 	check_doorways()
 	check_indoor_lights(GameState.current_floor)
+	check_restrooms(GameState.current_floor)
 	await travel("F05", "FromF04")
 	await floor_five()
 	await solve_panel()
@@ -52,6 +53,7 @@ func run() -> void:
 	await check_furnished_routes()
 	check_doorways()
 	check_indoor_lights(GameState.current_floor)
+	check_restrooms(GameState.current_floor)
 	check(GameState.complete_panel("F04_UP_PANEL"), "activate return car")
 	await travel("F05", "FromF04", "F04_UP")
 	check(not level.get_node("S5Card").visible and level.get_node("StairDoor/Door").is_open(), "card absent and door open on revisit")
@@ -448,6 +450,35 @@ func check_furnished_routes() -> void:
 	check(targets.is_empty(), floor_id + " targets without reachable interaction point: " + str(targets.keys()))
 
 
+func check_restrooms(id: String) -> void:
+	var sinks := []
+	var mirrors := []
+	var floors := 0
+	var walls := 0
+	for part in level.find_children("*", "Node3D", true, false):
+		match part.scene_file_path.get_file():
+			"sink.glb": sinks.append(part)
+			"mirror.glb": mirrors.append(part)
+		if part is MeshInstance3D and part.material_override is StandardMaterial3D:
+			var texture: Texture2D = part.material_override.albedo_texture
+			if texture and texture.resource_path.ends_with("/white_tiles.jpg"):
+				if part.global_position.y < 0.05:
+					floors += 1
+				else:
+					walls += 1
+	var valid := floors > 0 and walls > 0 and not sinks.is_empty()
+	for sink in sinks:
+		var target: Vector3 = sink.global_position + Vector3.UP * 1.62
+		var found := false
+		for mirror in mirrors:
+			if mirror.global_position.distance_to(target) < 0.5:
+				found = true
+				mirrors.erase(mirror)
+				break
+		valid = valid and found
+	check(valid, "%s tiled restrooms with mirrors above %d sinks" % [id, sinks.size()])
+
+
 func check_indoor_lights(id: String) -> void:
 	var lamps := level.find_children("*", "Light3D", true, false)
 	var valid := not lamps.is_empty()
@@ -457,6 +488,24 @@ func check_indoor_lights(id: String) -> void:
 			valid = valid and lamp.distance_fade_enabled and lamp.distance_fade_shadow >= lamp.distance_fade_begin + lamp.distance_fade_length
 			if lamp.name == "CameraLedLight":
 				valid = valid and lamp.omni_range < 0.25
+	var panels := 0
+	var halls := 0
+	var fade_ok := true
+	var clear := true
+	for lamp in lamps:
+		var panel := lamp.get_parent()
+		if panel.scene_file_path != "res://scenes/modular/light_panel.tscn":
+			continue
+		panels += 1
+		if panel.is_in_group(&"corridor_panel"):
+			halls += 1
+			fade_ok = fade_ok and lamp.distance_fade_begin == 24.0 and lamp.distance_fade_length == 16.0
+		else:
+			fade_ok = fade_ok and lamp.distance_fade_begin < 24.0
+		var housing := panel.get_node_or_null("Mesh/LightPanel") as MeshInstance3D
+		clear = clear and housing != null and housing.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	check(fade_ok and halls > 0, "%s extended fade limited to %d corridor lights" % [id, halls])
+	check(clear and panels > 0, "%s non-shadowing housings on %d ceiling panels" % [id, panels])
 	check(valid, "%s shadow coverage for %d indoor lights" % [id, lamps.size()])
 
 
@@ -526,12 +575,18 @@ func check_ceiling_panels() -> void:
 			valid = valid and loop.loop_mode == AudioStreamWAV.LOOP_FORWARD and loop.loop_begin == 0
 			valid = valid and loop.loop_end == loop.mix_rate * 4 and is_equal_approx(loop.get_length(), 4.0)
 			valid = valid and buzz.playing and buzz.bus == &"Electrical" and buzz.max_distance <= 6.0
+			# Test the local flicker cycle even if this fixture is beyond the camera fade.
+			var previous_factor: float = panel._distance_factor
+			panel.set_distance_factor(1.0)
 			panel._process(panel._remaining + 0.01)
 			var dim: float = glow.light_energy
 			var noise := buzz.volume_db
 			var emission: float = panel._diffuser.emission_energy_multiplier
 			panel._process(0.7)
 			valid = valid and glow.light_energy > dim and buzz.volume_db < noise and panel._diffuser.emission_energy_multiplier > emission
+			panel.set_distance_factor(0.0)
+			valid = valid and panel._diffuser.emission_energy_multiplier == 0 and glow.light_energy > dim
+			panel.set_distance_factor(previous_factor)
 		else:
 			valid = valid and glow.light_energy > 0
 		panels[cell] = true
@@ -627,6 +682,7 @@ func stairs(door: Node) -> void:
 	check_open_leaves()
 	check_doorways()
 	check_indoor_lights(GameState.current_floor)
+	check_restrooms(GameState.current_floor)
 	player.set_physics_process(false)
 	await shot("01_entrance", Vector3(1.7, 1.24, 53.8))
 	await walk(2, 53.14)
@@ -653,6 +709,7 @@ func stairs(door: Node) -> void:
 	await open_room_doors()
 	check_doorways()
 	check_indoor_lights(GameState.current_floor)
+	check_restrooms(GameState.current_floor)
 	check_six_routes()
 	var counts := {}
 	var racks_ok := true
