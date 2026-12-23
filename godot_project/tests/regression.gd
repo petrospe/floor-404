@@ -44,12 +44,14 @@ func run() -> void:
 	await travel("F03", "ContinueSpawn")
 	await open_room_doors()
 	check_doorways()
+	check_indoor_lights(GameState.current_floor)
 	await travel("F05", "FromF04")
 	await floor_five()
 	await solve_panel()
 	await travel("F04", "FromF05", "F05_DOWN")
 	await check_furnished_routes()
 	check_doorways()
+	check_indoor_lights(GameState.current_floor)
 	check(GameState.complete_panel("F04_UP_PANEL"), "activate return car")
 	await travel("F05", "FromF04", "F04_UP")
 	check(not level.get_node("S5Card").visible and level.get_node("StairDoor/Door").is_open(), "card absent and door open on revisit")
@@ -446,6 +448,18 @@ func check_furnished_routes() -> void:
 	check(targets.is_empty(), floor_id + " targets without reachable interaction point: " + str(targets.keys()))
 
 
+func check_indoor_lights(id: String) -> void:
+	var lamps := level.find_children("*", "Light3D", true, false)
+	var valid := not lamps.is_empty()
+	for lamp in lamps:
+		valid = valid and lamp.shadow_enabled
+		if lamp is OmniLight3D:
+			valid = valid and lamp.distance_fade_enabled and lamp.distance_fade_shadow >= lamp.distance_fade_begin + lamp.distance_fade_length
+			if lamp.name == "CameraLedLight":
+				valid = valid and lamp.omni_range < 0.25
+	check(valid, "%s shadow coverage for %d indoor lights" % [id, lamps.size()])
+
+
 func check_ballasts(id: String) -> void:
 	var lamps: Array = level._flicker_lights
 	var sounds := level.find_children("Ballast", "AudioStreamPlayer3D", true, false)
@@ -612,6 +626,7 @@ func stairs(door: Node) -> void:
 	await get_tree().create_timer(0.9).timeout
 	check_open_leaves()
 	check_doorways()
+	check_indoor_lights(GameState.current_floor)
 	player.set_physics_process(false)
 	await shot("01_entrance", Vector3(1.7, 1.24, 53.8))
 	await walk(2, 53.14)
@@ -637,6 +652,7 @@ func stairs(door: Node) -> void:
 	await check_window_rain("F06")
 	await open_room_doors()
 	check_doorways()
+	check_indoor_lights(GameState.current_floor)
 	check_six_routes()
 	var counts := {}
 	var racks_ok := true

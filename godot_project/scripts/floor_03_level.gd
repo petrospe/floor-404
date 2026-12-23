@@ -73,7 +73,6 @@ var _asset_counts: Dictionary = {}
 var _density_counts: Array[int] = [0, 0, 0, 0, 0]
 var _rank: Dictionary = {}
 var _multi_work := 0
-var _wall_paint: StandardMaterial3D
 var _grown := 0
 var _report: PackedStringArray = PackedStringArray()
 var _exit_red: StandardMaterial3D
@@ -100,6 +99,7 @@ func _ready() -> void:
 	_place_openings()
 	_extra_doors()
 	_build_shell()
+	preload("res://scripts/wall_corners.gd").install(self)
 	_furnish()
 	_spawn_player()
 	_write_report()
@@ -114,6 +114,7 @@ func _ready() -> void:
 	var air := ATMOSPHERE.new()
 	air.name = "FloorAtmosphere"
 	add_child(air)
+	preload("res://scripts/indoor_lighting.gd").install(self)
 
 
 func _register_flicker(glow: OmniLight3D) -> void:
@@ -640,8 +641,7 @@ func _build_shell() -> void:
 				"window":
 					_lift(_place(WINDOW, cell, edge))
 				"door":
-					var door := _place(DOOR, cell, edge)
-					_above_opening(door)
+					_place(DOOR, cell, edge)
 				"elevator":
 					_shaft(cell, edge)
 				"exit":
@@ -2217,47 +2217,6 @@ func _environment() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
-
-
-func _above_opening(node: Node3D) -> void:
-	var mesh_node := MeshInstance3D.new()
-	mesh_node.name = "AboveOpening"
-	var box := BoxMesh.new()
-	box.size = Vector3(4.0, LIFT, 0.16)
-	mesh_node.mesh = box
-	mesh_node.position = Vector3(2.0, 3.0 + LIFT * 0.5, 0.0)
-	mesh_node.material_override = _matching_wall_paint()
-	node.add_child(mesh_node)
-
-
-func _matching_wall_paint() -> Material:
-	if _wall_paint == null:
-		var sample := WALL.instantiate()
-		_wall_paint = _find_paint(sample)
-		sample.free()
-	if _wall_paint == null:
-		var flat := StandardMaterial3D.new()
-		flat.albedo_color = Color(0.73, 0.69, 0.6)
-		flat.roughness = 0.82
-		return flat
-	var paint := _wall_paint.duplicate() as StandardMaterial3D
-	paint.uv1_scale = Vector3(1.0, LIFT / 3.0, 1.0)
-	return paint
-
-
-func _find_paint(node: Node) -> StandardMaterial3D:
-	if node is MeshInstance3D:
-		var mesh := (node as MeshInstance3D).mesh
-		if mesh != null:
-			for surface in mesh.get_surface_count():
-				var material := (node as MeshInstance3D).get_active_material(surface)
-				if material is StandardMaterial3D and (material as StandardMaterial3D).albedo_texture != null:
-					return material as StandardMaterial3D
-	for child in node.get_children():
-		var found := _find_paint(child)
-		if found != null:
-			return found
-	return null
 
 
 func _raw(packed: PackedScene, yaw: float) -> Node3D:

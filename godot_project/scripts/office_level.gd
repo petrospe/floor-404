@@ -84,7 +84,6 @@ var _geometry: Node3D
 var _prop_index := 0
 var _table_serial := 0
 var _desk_serial := 0
-var _wall_paint: StandardMaterial3D
 
 var _cubicle_mat: StandardMaterial3D
 var _cubicle_spots: Array[Dictionary] = []
@@ -111,6 +110,7 @@ func _ready() -> void:
 	_define_rooms()
 	_mark_openings()
 	_build_shell()
+	preload("res://scripts/wall_corners.gd").install(_geometry)
 	_build_lights()
 	_build_props()
 	var opening := str(FloorTransition.pending_marker) == ""
@@ -142,6 +142,7 @@ func _ready() -> void:
 	var air := ATMOSPHERE.new()
 	air.name = "FloorAtmosphere"
 	add_child(air)
+	preload("res://scripts/indoor_lighting.gd").install(self)
 
 
 func _register_flicker(glow: OmniLight3D) -> void:
@@ -322,7 +323,6 @@ func _build_shell() -> void:
 				"door":
 					var door := _place_door(canon_cell, canon_edge, key)
 					_door_frames[key] = door
-					_above_opening(door)
 					_tint_edge(door, canon_cell, canon_edge)
 				"elevator":
 					pass
@@ -809,53 +809,6 @@ func _is_corridor_cell(cell: Vector2i) -> bool:
 
 func _lift_shell(node: Node3D) -> void:
 	node.scale.y = (3.0 + CEILING_LIFT) / 3.0
-
-
-func _above_opening(node: Node3D) -> void:
-	# The casing stays at the door height. This band only closes the gap up to the ceiling.
-	var mesh_node := MeshInstance3D.new()
-	mesh_node.name = "AboveOpening"
-	var box := BoxMesh.new()
-	box.size = Vector3(4.0, CEILING_LIFT, 0.16)
-	mesh_node.mesh = box
-	mesh_node.position = Vector3(2.0, 3.0 + CEILING_LIFT * 0.5, 0.0)
-	mesh_node.material_override = _matching_wall_paint()
-	node.add_child(mesh_node)
-
-
-func _matching_wall_paint() -> Material:
-	var source := _wall_paint_source()
-	if source == null:
-		return _mat(Color(0.73, 0.69, 0.6), 0.82)
-	var paint := source.duplicate() as StandardMaterial3D
-	# Keep the same grain size as the 3 m wall, so the strip does not read as a new color.
-	paint.uv1_scale = Vector3(1.0, CEILING_LIFT / 3.0, 1.0)
-	return paint
-
-
-func _wall_paint_source() -> StandardMaterial3D:
-	if _wall_paint != null:
-		return _wall_paint
-	var sample := WALL.instantiate()
-	_wall_paint = _find_textured_material(sample)
-	sample.free()
-	return _wall_paint
-
-
-func _find_textured_material(node: Node) -> StandardMaterial3D:
-	if node is MeshInstance3D:
-		var mesh_node := node as MeshInstance3D
-		var mesh := mesh_node.mesh
-		if mesh != null:
-			for surface in mesh.get_surface_count():
-				var material := mesh_node.get_active_material(surface)
-				if material is StandardMaterial3D and (material as StandardMaterial3D).albedo_texture != null:
-					return material as StandardMaterial3D
-	for child in node.get_children():
-		var found := _find_textured_material(child)
-		if found != null:
-			return found
-	return null
 
 
 func _tint_edge(node: Node, cell: Vector2i, edge: String) -> void:
@@ -3074,7 +3027,7 @@ func _security_camera(at: Vector3, yaw: float) -> void:
 	led.position = Vector3(0.0, -0.04, 0.1)
 	led.light_color = Color(1.0, 0.12, 0.08)
 	led.light_energy = 0.35
-	led.omni_range = 0.8
+	led.omni_range = 0.23
 	root.add_child(led)
 
 

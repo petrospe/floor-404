@@ -83,6 +83,7 @@ func _ready() -> void:
 	_define()
 	_environment()
 	_shell()
+	preload("res://scripts/wall_corners.gd").install(self)
 	_cars()
 	_service_panels()
 	_build_stair()
@@ -112,6 +113,7 @@ func _ready() -> void:
 		int(_survey["rooms"]), int(_survey["reachable"]), int(_survey["dead_ends"]),
 	])
 	FloorTransition.apply_pending_spawn(self)
+	preload("res://scripts/indoor_lighting.gd").install(self)
 
 
 func _outlet_edge(cell: Vector2i, edge: String) -> String:
@@ -310,8 +312,7 @@ func _shell() -> void:
 			var other := cell + _delta(edge)
 			if _shaft_cell(cell) or _shaft_cell(other):
 				if _stair_entrance(cell, other):
-					var frame := _door_frame(cell, edge, false, "StairDoor")
-					_above_opening(frame)
+					_door_frame(cell, edge, false, "StairDoor")
 				continue
 			match _kind(cell, edge):
 				"wall":
@@ -320,7 +321,6 @@ func _shell() -> void:
 					_lift(_place(WINDOW, cell, edge))
 				"door":
 					var frame := _place(DOOR, cell, edge)
-					_above_opening(frame)
 					if _reverse_swing(cell, edge):
 						frame.get_node(^"Door").set("open_angle_degrees", -90.0)
 				"elevator":
@@ -1475,16 +1475,6 @@ func _paint(color: Color, rough: float) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = rough
 	return material
-
-
-func _above_opening(node: Node3D) -> void:
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(4.0, LIFT, 0.16)
-	mesh.mesh = box
-	mesh.position = Vector3(2.0, 3.0 + LIFT * 0.5, 0.0)
-	mesh.material_override = _paint(Color(0.73, 0.69, 0.6), 0.82)
-	node.add_child(mesh)
 
 
 func _module(packed: PackedScene, cell: Vector2i) -> Node3D:

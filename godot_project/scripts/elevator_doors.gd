@@ -10,7 +10,6 @@ var _right_hit: CollisionShape3D
 var _left_closed := Vector3.ZERO
 var _right_closed := Vector3.ZERO
 var _indicator: MeshInstance3D
-var _indicator_light: OmniLight3D
 var _close_timer: Timer
 var _motion: Tween
 var _here := false
@@ -72,13 +71,10 @@ func build(floor_number: String, outside_z: float) -> void:
 	# One call button on the corridor face of the right jamb. The lamp reports the car.
 	var proud := 0.02 if outside_z > 0.0 else -0.02
 	_mesh(Vector3(3.18, 1.18, outside_z), Vector3(0.1, 0.16, 0.018), trim)
-	_indicator = _mesh(Vector3(3.18, 1.18, outside_z + proud), Vector3(0.045, 0.045, 0.012), _material(Color(0.9, 0.08, 0.06), 0.35, 0.1, Color(0.9, 0.08, 0.06), 2.4))
-	_indicator_light = OmniLight3D.new()
-	_indicator_light.position = Vector3(3.18, 1.18, outside_z + proud)
-	_indicator_light.omni_range = 0.45
-	_indicator_light.shadow_enabled = false
-	_indicator_light.light_energy = 0.35
-	add_child(_indicator_light)
+	# A self-lit lens avoids projecting the button housing onto the wall.
+	_indicator = _mesh(Vector3(3.18, 1.18, outside_z + proud), Vector3(0.045, 0.045, 0.012),
+			_material(Color(0.9, 0.08, 0.06), 0.35, 0.1))
+	_paint_indicator()
 	set_car_here(false)
 	_close_timer = Timer.new()
 	_close_timer.one_shot = true
@@ -157,8 +153,7 @@ func _paint_indicator() -> void:
 	material.albedo_color = color
 	material.emission_enabled = true
 	material.emission = color
-	material.emission_energy_multiplier = 2.4
-	_indicator_light.light_color = color
+	material.emission_energy_multiplier = 1.0
 
 
 func _set_open(open: bool) -> void:

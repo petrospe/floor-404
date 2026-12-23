@@ -26,9 +26,11 @@ GameState="*res://scripts/game_state.gd"
 SaveManager="*res://scripts/save_manager.gd"
 FloorTransition="*res://scripts/floor_transition.gd"
 Atmosphere="*res://scripts/audio/atmosphere.gd"
+WindowControls="*res://scripts/window_controls.gd"
 
 [display]
 
+window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

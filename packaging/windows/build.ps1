@@ -1,5 +1,5 @@
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.6.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.6.1',
     [string]$Godot = 'C:\Gamedev\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe',
     [string]$Compiler = "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
 )
@@ -45,11 +45,12 @@ Copy-Item "$root\LICENSE" "$payload\LICENSE.txt"
     'Extract the entire ZIP before starting Floor404.exe. Keep all files together.',
     'For OpenGL 3.3 run Compatibility.cmd or the Compatibility Start menu shortcut.',
     'Move with WASD, look with the mouse, use E to interact.',
+    'Starts fullscreen. Press F11 or Alt+Enter to switch between fullscreen and windowed mode.',
     'Saves are shared with other builds under %APPDATA%\Godot\app_userdata\Floor 404.',
     'Use Continue to keep progress. New Game replaces progress.',
     'Uninstalling leaves saves in place. Do not redistribute this test build.'
 ))
-[IO.File]::WriteAllLines("$payload\CHANGELOG.txt",@("v$Version",'Playable floors 3 through 6. S5 stairs, auxiliary startup and lighting transfer.','Floor 7 is not available in this build.'))
+[IO.File]::WriteAllLines("$payload\CHANGELOG.txt",@("v$Version",'Fullscreen startup and F11 or Alt+Enter display shortcuts.','Playable floors 3 through 6. S5 stairs, auxiliary startup and lighting transfer.','Floor 7 is not available in this build.'))
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = "$stage\Floor404_Portable_v$Version.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($payload,$zip,[IO.Compression.CompressionLevel]::Fastest,$false)

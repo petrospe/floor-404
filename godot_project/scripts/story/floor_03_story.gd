@@ -147,7 +147,11 @@ static func _blank_tube(host: Node3D) -> void:
 			var mesh_node := node as MeshInstance3D
 			for surface in mesh_node.mesh.get_surface_count():
 				var source := mesh_node.get_active_material(surface)
-				if source is StandardMaterial3D and (source as StandardMaterial3D).emission_enabled:
+				if source == preload("res://models/blendkit/crt.tres"):
+					var tube := source.duplicate() as ShaderMaterial
+					tube.set_shader_parameter("show_desktop", false)
+					mesh_node.set_surface_override_material(surface, tube)
+				elif source is StandardMaterial3D and (source as StandardMaterial3D).emission_enabled:
 					var blank := (source as StandardMaterial3D).duplicate() as StandardMaterial3D
 					blank.emission_enabled = false
 					blank.emission_texture = null

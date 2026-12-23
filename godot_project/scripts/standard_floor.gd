@@ -45,7 +45,6 @@ var _cells: Dictionary = {}
 var _rooms: Dictionary = {}
 var _car_doors: Dictionary = {}
 var _door_frames: Dictionary = {}
-var _wall_paint: StandardMaterial3D
 var _flicker_lights: Array[OmniLight3D] = []
 var _flicker_energy: Array[float] = []
 
@@ -54,12 +53,14 @@ func _ready() -> void:
 	GameState.note_floor(floor_id)
 	var spec: Dictionary = _spec(floor_id)
 	_build(spec)
+	preload("res://scripts/wall_corners.gd").install(self)
 	var outlet_cells := {}
 	for cell in _rooms:
 		if not str(_rooms[cell]).ends_with("car"):
 			outlet_cells[cell] = _rooms[cell]
 	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _kind.bind(spec["overrides"]))
 	FloorTransition.apply_pending_spawn(self)
+	preload("res://scripts/indoor_lighting.gd").install(self)
 
 
 func _process(_delta: float) -> void:
@@ -219,8 +220,6 @@ func _build(spec: Dictionary) -> void:
 				"door":
 					var door := _place(DOOR, cell, edge)
 					_door_frames[_canon_key(cell, edge)] = door
-					# The frame stops at 3 m. This band closes the gap up to the raised ceiling.
-					_above_opening(door)
 				"elevator":
 					_shaft(cell, edge, str(spec["code"]))
 				"exit":
@@ -342,52 +341,6 @@ func _furnish_three() -> void:
 	_prop(PLANT, Vector3(9.15, 0.0, 4.55), 0.0, 1.35, 0.7)
 	_prop(EXTINGUISHER, Vector3(13.55, 0.0, 4.4), 0.0, 0.7, 0.35)
 	_prop(BIN, Vector3(5.45, 0.0, 19.45), 0.3, 0.55, 0.4)
-
-
-func _above_opening(node: Node3D) -> void:
-	var mesh_node := MeshInstance3D.new()
-	mesh_node.name = "AboveOpening"
-	var box := BoxMesh.new()
-	box.size = Vector3(4.0, LIFT, 0.16)
-	mesh_node.mesh = box
-	mesh_node.position = Vector3(2.0, 3.0 + LIFT * 0.5, 0.0)
-	mesh_node.material_override = _matching_wall_paint()
-	node.add_child(mesh_node)
-
-
-func _matching_wall_paint() -> Material:
-	var source := _wall_paint_source()
-	if source == null:
-		return _flat(Color(0.73, 0.69, 0.6), 0.82)
-	var paint := source.duplicate() as StandardMaterial3D
-	# Same grain as the 3 m wall, so the strip does not read as a new color.
-	paint.uv1_scale = Vector3(1.0, LIFT / 3.0, 1.0)
-	return paint
-
-
-func _wall_paint_source() -> StandardMaterial3D:
-	if _wall_paint != null:
-		return _wall_paint
-	var sample := WALL.instantiate()
-	_wall_paint = _find_textured_material(sample)
-	sample.free()
-	return _wall_paint
-
-
-func _find_textured_material(node: Node) -> StandardMaterial3D:
-	if node is MeshInstance3D:
-		var mesh_node := node as MeshInstance3D
-		var mesh := mesh_node.mesh
-		if mesh != null:
-			for surface in mesh.get_surface_count():
-				var material := mesh_node.get_active_material(surface)
-				if material is StandardMaterial3D and (material as StandardMaterial3D).albedo_texture != null:
-					return material as StandardMaterial3D
-	for child in node.get_children():
-		var found := _find_textured_material(child)
-		if found != null:
-			return found
-	return null
 
 
 func _restroom() -> void:

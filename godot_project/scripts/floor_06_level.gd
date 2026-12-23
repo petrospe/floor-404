@@ -104,26 +104,25 @@ func _furnish() -> void:
 	var door := FIRE.new()
 	door.name = "Floor5Door"
 	door.return_to_five = true
-	door.position = Vector3(2.96, 1, 51.84)
+	# Match the modular 1.20 x 2.36 opening and 1.44 x 2.50 casing.
+	# The wall face is at 51.94 and its skirting projects to 51.90.
+	door.position = Vector3(2.96, 1.18, 51.915)
 	add_child(door)
 	var hit := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1, 2, 0.08)
+	shape.size = Vector3(1.2, 2.36, 0.06)
 	hit.shape = shape
 	door.add_child(hit)
 	_bit(door, Vector3.ZERO, shape.size, steel)
-	var sign := Label3D.new()
-	sign.text = "FLOOR 5"
-	sign.font_size = 48
-	sign.pixel_size = 0.002
-	sign.position = Vector3(0, 0.54, -0.045)
-	sign.rotation.y = PI
-	sign.double_sided = false
-	door.add_child(sign)
-	_bit(door, Vector3(0, 0.04, -0.07), Vector3(0.75, 0.055, 0.07), silver)
-	_bit(door, Vector3(0, 1.04, 0), Vector3(1.16, 0.08, 0.1), trim)
+	_bit(door, Vector3(0, -0.14, -0.063), Vector3(0.94, 0.055, 0.07), silver)
+	_bit(door, Vector3(0, 1.25, -0.01), Vector3(1.44, 0.14, 0.1), trim)
 	for side in [-1, 1]:
-		_bit(door, Vector3(0.54 * side, 0, 0), Vector3(0.08, 2, 0.1), trim)
+		_bit(door, Vector3(0.66 * side, 0, -0.01), Vector3(0.12, 2.36, 0.1), trim)
+	var sign := preload("res://scripts/exit_sign.gd").new()
+	sign.name = "StairExitSign"
+	sign.position = Vector3(door.position.x, 2.84, 51.94)
+	sign.rotation.y = PI
+	add_child(sign)
 	# Opposing faces on solid walls. No call buttons or legacy activation path.
 	for side in [-1, 1]:
 		var z := 52.0 if side == 1 else 4.0

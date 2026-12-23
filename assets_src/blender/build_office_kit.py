@@ -171,11 +171,18 @@ def build_window(bm, uv):
 
 
 def build_door_frame(bm, uv):
-    add_box(bm, uv, (0.0, 0.0, -0.08), (1.38, 3.0, 0.08), 0)
-    add_box(bm, uv, (2.62, 0.0, -0.08), (4.0, 3.0, 0.08), 0)
-    add_box(bm, uv, (1.38, 2.42, -0.08), (2.62, 3.0, 0.08), 0)
-    add_box(bm, uv, (1.28, 0.0, -0.12), (1.4, 2.48, 0.12), 1)
-    add_box(bm, uv, (2.6, 0.0, -0.12), (2.72, 2.48, 0.12), 1)
+    # Match the stretched Wall4x3, including UV density, without stretching the casing.
+    stretch = 3.4 / 3.0
+    add_box(bm, uv, (0.0, 0.0, -0.06), (1.38, 3.0, 0.06), 0)
+    add_box(bm, uv, (2.62, 0.0, -0.06), (4.0, 3.0, 0.06), 0)
+    add_box(bm, uv, (1.38, 2.42 / stretch, -0.06), (2.62, 3.0, 0.06), 0)
+    for left, right in [(0.0, 1.28), (2.72, 4.0)]:
+        add_box(bm, uv, (left, 0.0, -0.1), (right, 0.14, 0.1), 1)
+        add_box(bm, uv, (left, 0.96, -0.085), (right, 1.02, 0.085), 1)
+    for vertex in bm.verts:
+        vertex.co.z *= stretch
+    add_box(bm, uv, (1.28, 0.0, -0.12), (1.4, 2.36, 0.12), 1)
+    add_box(bm, uv, (2.6, 0.0, -0.12), (2.72, 2.36, 0.12), 1)
     add_box(bm, uv, (1.28, 2.36, -0.12), (2.72, 2.5, 0.12), 1)
 
 

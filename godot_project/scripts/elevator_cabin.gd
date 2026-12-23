@@ -4,6 +4,11 @@ extends RefCounted
 ## The button plate is the same 15-floor column in every car.
 
 const HALF := 1.72
+# The shaft header begins at 1.93 m and the nearest moving leaf at 1.955 m.
+const FRONT := 1.95
+const DEPTH := HALF + FRONT
+const TOP := 2.34
+const SHELL := 0.05
 
 
 static func install(parent: Node3D, center: Vector3, door_dir: Vector3, lit_floor: int, elevator_id: String) -> ElevatorPanel:
@@ -42,20 +47,23 @@ static func _dress(parent: Node3D, center: Vector3, forward: Vector3, side: Vect
 	var sides: Array[float] = [-1.0, 1.0]
 	for sign in sides:
 		var wall_at: Vector3 = center + side * sign * HALF + Vector3(0.0, 1.18, 0.0)
-		_box(parent, wall_at, side, forward, Vector3(0.05, 2.32, 3.2), steel)
+		_box(parent, wall_at + forward * ((FRONT - HALF) * 0.5), side, forward, Vector3(SHELL, 2.32, DEPTH), steel)
 		_box(parent, wall_at - side * sign * 0.03 + Vector3(0.0, 0.12, 0.0), side, forward, Vector3(0.02, 1.55, 1.15), cream)
 		_box(parent, wall_at - side * sign * 0.045 + Vector3(0.0, -0.22, 0.0), side, forward, Vector3(0.025, 0.035, 2.5), rail)
 	# Back wall, opposite the doors: cream field, steel border, one rail.
 	var back_at := center - forward * HALF + Vector3(0.0, 1.18, 0.0)
-	_box(parent, back_at, side, forward, Vector3(3.2, 2.32, 0.05), steel)
+	_box(parent, back_at, side, forward, Vector3(2.0 * HALF - SHELL, 2.32, SHELL), steel)
 	_box(parent, back_at + forward * 0.035 + Vector3(0.0, 0.48, 0.0), side, forward, Vector3(2.35, 1.05, 0.02), cream)
 	_box(parent, back_at + forward * 0.035 + Vector3(0.0, -0.55, 0.0), side, forward, Vector3(2.35, 0.72, 0.02), cream)
 	_box(parent, back_at + forward * 0.05 + Vector3(0.0, -0.22, 0.0), side, forward, Vector3(2.55, 0.04, 0.03), rail)
 	# Dark ceiling and three recessed spots, in a row across the cabin.
-	_box(parent, center + Vector3(0.0, 2.38, 0.0), side, forward, Vector3(3.15, 0.05, 3.15), dark)
+	# Span the full shell and tuck the front edge into the 2.40 m header.
+	var roof_center := center + forward * ((FRONT - HALF - SHELL * 0.5) * 0.5)
+	_box(parent, roof_center + Vector3.UP * (TOP + 0.045), side, forward,
+			Vector3(2.0 * HALF + SHELL, 0.09, DEPTH + SHELL * 0.5), dark)
 	var spots: Array[float] = [-0.72, 0.0, 0.72]
 	for spot in spots:
-		var at: Vector3 = center + side * spot + Vector3(0.0, 2.34, 0.0)
+		var at: Vector3 = center + side * spot + Vector3.UP * (TOP - 0.008)
 		_box(parent, at, side, forward, Vector3(0.16, 0.02, 0.16), light)
 		var lamp := OmniLight3D.new()
 		lamp.position = at - Vector3(0.0, 0.08, 0.0)

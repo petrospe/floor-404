@@ -379,3 +379,39 @@ Playtest discovery and navigation in a fresh isolated session. Do not reset the 
 Built v0.6.0 for Windows x64 with official Godot 4.7.2 release templates and Inno Setup 7.1.1. The installer and portable ZIP are local, ignored outputs. See [build instructions](../README.md#windows-x64-playtest-builds).
 
 On Windows 10 build 19045 with a GTX 950M the per-user silent installer, payload comparison, installed D3D12 startup, extracted OpenGL 3.3 startup and uninstall passed. All four SHA-256 checks matched. Game launches used isolated APPDATA and stopped after 20 frames. The live save hash was unchanged. No full exported walkthrough, in-place upgrade test, Windows 11 hardware test or public asset clearance yet. Both packages are unsigned.
+
+### v0.6.1 - Fullscreen startup
+
+The player confirmed successful installation and play on v0.6.0 but reported windowed-only startup. The new build defaults to fullscreen. WindowControls handles F11 and Alt+Enter across scenes. The graphical tests/window_modes.gd probe passed on a 1920 x 1080 display including paused input, plain Enter and key repeat. All 192 isolated regression checks passed. The portable export started without a caption in both D3D12 and OpenGL, with a measured 1920 x 1082 client area. All release hashes matched and the live save digest stayed unchanged. The new installer was built but an in-place upgrade was not run.
+
+### 2026-12-23 | Shared doorway finish
+
+The shared DoorFrame now includes the full 3.4 m wall with matching paint UVs, 12 cm thickness, skirting and chair rails on both sides. Floors 03 through 06 and the standard floor builder no longer add a separate upper strip. Keep the frame at native height. Door leaves and collision shapes are unchanged. Godot 4.7.2 passed 192 checks with 403 traversable doorways checked and one locked door on Floor 04. Reviewed 16 rendered views across the four floors.
+
+### 2026-12-23 | Outside wall corners
+
+The shared wall_corners.gd helper extends one visual mesh at each perpendicular two-module bend after shell assembly. It shares mesh variants per floor and preserves collisions. The standard floor builder includes this step. Godot geometry checks found extended ends at 144/32/31/49 bends on Floors 03/04/05/06 respectively, including 34 window junctions. Reviewed four rendered samples per floor. Regression passed 192 checks with unchanged live save hash. Godot reported seven texture RIDs still allocated at capture shutdown.
+
+### 2026-12-23 | Server rack finish
+
+The shared server_rack.glb import uses rack.tres with a 2048-square front texture, mipmaps, metal and smoked glass shading, and staggered emissive LEDs. Regenerate the PNG with `python assets_src/build_rack_texture.py` using Python 3. The projection uses the existing mesh's local XY dimensions. No new lights or changes to geometry or collisions. Rendered checks found 8/17/5/16 banks with the material on Floors 03/04/05/06. Reviewed close and wider views and compared LED brightness across frames. All 192 regression checks passed. The capture process reported resources still in use on exit.
+
+### 2026-12-23 | Indoor light spill
+
+Floor builders now enable omni shadows after placement and fade distant lights before their shadows. Camera LED range is 0.23 m. Regression passed 196 checks including shadow settings across Floors 03?06. Rendered Floor 04 camera comparisons in docs/screenshots/lighting isolate the LED change with other lights held at their new settings. No frame-rate benchmark yet. Capture shutdown reported texture RIDs still allocated.
+
+### 2026-12-23 | Floor 06 stair return
+
+Matched the return door to the 1.20 x 2.36 m clear opening and 1.44 x 2.50 m casing. Seated the frame against the wall and replaced the FLOOR 5 label with the existing illuminated EXIT sign. Reviewed three eye-height views in docs/screenshots/f06_exit. All 196 checks passed including stair interaction in both directions. Live save hash unchanged.
+
+### 2026-12-23 | CRT display clarity
+
+The shared CRT uses a 1024 x 768 desktop on the curved glass UV island. Story terminals disable the desktop on their own material. Rendered checks on Floors 03?05 found 121 desktops and 17 story displays. Reviewed samples of both types on each floor. Floor 06 has no instances of this model. Regression passed 196 checks with unchanged save hash.
+
+### 2026-12-23 | Elevator cabin ceiling
+
+Extended the shared cabin roof and wall liners to meet the door header and rear corners. The office ceiling remains above the cabin, hidden from passengers. Reviewed 12 eye-level views across six cabins on Floors 03?05. All 196 checks passed and the live save hash was unchanged. Godot reported outstanding resources at shutdown.
+
+### 2026-12-23 | Elevator indicator glare
+
+The shared hall button uses a self-lit lens at emission 1.0 instead of 2.4. Removed the embedded omni light and its square spill. Reviewed both colours on six stations in isolated renders with temporary visual state overrides. All 196 regression checks passed with the live save hash unchanged.
