@@ -912,19 +912,19 @@ func _furnish_panel(id: String) -> void:
 	var info := _door_info(id)
 	var far := _opposite(str(info["edge"]))
 	var cell: Vector2i = info["cell"]
-	var face := _inner(cell, far, 2.0, 0.0)
+	var face := _inner(cell, far, 2.0, -0.04)
 	# Cabinet origin sits on the wall. Its pitched face is local +Z, into the room.
 	_control_cabinet(Vector3(face.x, 0.0, face.z), _face_into(far))
 	var panel := ElectricalPanel.new()
 	panel.panel_id = "F03_DOWN_PANEL" if id == "panel_down" else "F03_UP_PANEL"
 	panel.show_plate = false
-	panel.position = face + Vector3(0.0, 2.22, 0.0) + _into(far) * 0.08
+	panel.position = face + Vector3(0.0, 2.22, 0.0) - _into(far) * 0.004
 	panel.rotation.y = _face_into(far) + PI
 	add_child(panel)
 	var side := _side_edge(far)
 	for i in 3:
 		var along := 0.9 + float(i) * 1.1
-		var at := _inner(cell, side, along, 0.0)
+		var at := _inner(cell, side, along, -0.04)
 		_wall_box(Vector3(at.x, 1.42, at.z), _face_into(side))
 
 

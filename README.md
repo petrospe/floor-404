@@ -6,7 +6,24 @@ The older subtitle "The Null Pointer" is a retired working title. A luminous Gro
 
 > **Phase 5C** starts on Floor 4. The 49 readable entries include 22 on Floor 3, 19 on Floor 4 and eight on Floor 5. Five optional records on Floor 5 tell the story of [the second copy](docs/FLOOR_5_NARRATIVE.md). Each working eight-wire board repairs one elevator and autosaves. Floor 5's up car remains out of service. The S5 card unlocks the switchback stair to Floor 6. Floors 3 through 6 have playable scenes.
 
-[Windows x64 builds, installation and updates](#windows-x64-playtest-builds)
+[System requirements](#system-requirements) · [Windows x64 builds, installation and updates](#windows-x64-playtest-builds)
+
+## System requirements
+
+These are **estimated requirements** for the Windows playtest. Both configurations require a 64-bit processor and operating system.
+
+| | Minimum | Recommended |
+|---|---|---|
+| OS | Windows 10 64-bit | Windows 10 or 11 64-bit |
+| Processor | Intel Core i5-7200U or equivalent | Intel Core i5-8400 or AMD Ryzen 5 2600 |
+| Memory | 8 GB RAM | 16 GB RAM |
+| Graphics | NVIDIA GeForce GTX 950M or equivalent | NVIDIA GeForce GTX 1660 or AMD Radeon RX 5600 XT |
+| DirectX | Version 12 | Version 12 |
+| Storage | 1 GB available space | 1 GB available space on SSD |
+| Input | Keyboard and mouse | Keyboard and mouse |
+| Graphics preset | Low at 1280 × 720 | High at 1920 × 1080 |
+
+**Performance reference.** In a [fixed corridor view on Floor 4](docs/DEVELOPMENT_ROADMAP.md), the GTX 950M at 1080p with VSync off measured 17–22 FPS on High, about 31 FPS on Medium and about 39 FPS on Low. Performance varies by room and viewing direction. High is the default. On older laptops, try **Graphics → Medium** or **Low** in the main menu.
 
 ## Documentation map — read before implementing
 
@@ -72,7 +89,7 @@ Godot's `.godot/` cache should not be committed.
 1. Open Godot's Project Manager and import `godot_project/project.godot`.
 2. The main scene is `scenes/title.tscn`.
 3. Press **F5**. New Game loads Floor 4. Continue loads `user://savegame.json` when that file exists.
-4. Controls: **WASD** move, **Mouse** look, **E** interact, **Esc** release/recapture mouse, **F11** or **Alt+Enter** toggle fullscreen. No jump or crouch. Looking at a note, terminal, or wall line shows `E — Read`.
+4. Controls: **WASD** move, **Mouse** look, **E** interact, **Esc** pause during exploration (**Cancel** resumes, **Exit to Menu** saves progress and returns to the title, **Quit** closes the game from the title), **F11** or **Alt+Enter** toggle fullscreen. No jump or crouch. Looking at a note, terminal, or wall line shows `E — Read`.
 5. `scripts/office_level.gd` builds Floor 4. `scripts/floor_03_level.gd` builds Floor 3. `scripts/floor_05_level.gd` builds Floor 5. Do not regenerate Floor 3 or Floor 4 to match a target room count.
 
 ## What exists vs. what must change
@@ -181,6 +198,8 @@ Do not mark a feature implemented until it has been tested in Godot. A headless 
 ## Windows x64 playtest builds
 
 **v0.6.1** starts in fullscreen on Windows. Press **F11** or **Alt+Enter** to switch between fullscreen and windowed mode at the title screen or during play. Players need only the installer or the portable ZIP.
+
+In the updated source, choose **Graphics** in the left menu above Quit before starting a session. High (default), Medium and Low render the 3D world at 100%, 80% and 65% of each display dimension respectively. Medium and Low also reduce shadow resolution and filtering. Menus retain full resolution. The choice persists in `user://graphics.cfg` independently of game progress. Rebuild the Windows package to include this menu.
 
 ### Build the next version
 

@@ -8,15 +8,8 @@ const BEEP := preload("res://scripts/feedback_beep.gd")
 
 
 func _ready() -> void:
-	if upper_seal:
-		locked = true
-		starts_open = false
-	elif GameState.has_flag("f05_stair_unlocked"):
-		locked = false
-		starts_open = true
-	else:
-		locked = true
-		starts_open = false
+	locked = upper_seal or not GameState.has_flag("f05_stair_unlocked")
+	starts_open = false
 	super._ready()
 
 

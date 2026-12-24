@@ -386,21 +386,24 @@ func _finish_car(cell: Vector2i, edge: String, elevator_id: String, lit_floor: i
 
 func _service_panels() -> void:
 	# North wall of the down closet, where the black plate was. Face south, into the room.
-	var closet := _wall_cabinet(Vector3(18.0, 0.0, 11.88), PI, "DownPanelCabinet")
+	var closet := _wall_cabinet(Vector3(18.0, 0.0, 11.94), PI, "DownPanelCabinet")
 	var panel := PANEL.new()
 	panel.name = "F05DownElectrical"
 	panel.panel_id = "F05_DOWN_PANEL"
 	panel.show_plate = false
-	# Match Floor 4. The wall is 20 mm behind the cabinet origin and the
-	# housing starts 4 mm forward of the lamp origin.
-	panel.position = Vector3(0.0, 2.10, -0.024)
+	# Cabinet origin is flush with the plaster. Housing starts 4 mm forward.
+	panel.position = Vector3(0.0, 2.10, -0.004)
 	panel.rotation.y = PI
 	closet.add_child(panel)
 	var cabinet := CONDEMNED.new()
 	cabinet.name = "F05UpCabinet"
 	cabinet.panel_id = "F05_UP_PANEL"
 	# North wall of the up-panel room. Same mount as the down cabinet.
-	_mount_control(cabinet, Vector3(30.2, 0.0, 51.88), PI)
+	_mount_control(cabinet, Vector3(30.2, 0.0, 51.94), PI)
+	# Passive distribution boxes flank the condemned cabinet, above the rail.
+	var distribution := preload("res://models/blendkit/panel.glb")
+	for x in [28.58, 29.28, 31.18]:
+		_prop(distribution, Vector3(x, 1.25, 51.94), PI, "")
 
 
 func _wall_cabinet(at: Vector3, yaw: float, node_name: String) -> Node3D:
@@ -504,8 +507,11 @@ func _signs() -> void:
 	var doors := _car_doors.get(Vector2i(5, 13)) as Node3D
 	# On the right leaf, so the notice rides with the door.
 	_paper(_door_leaf(doors), "UpServiceSign", "OUT OF SERVICE", Vector3(0.0, 0.42, -0.046), Vector2(0.46, 0.13), Color(0.55, 0.08, 0.06))
-	# Gray header of the stair casing, just above the leaf.
-	_paper(self, "StairSign", "STAIR S5", Vector3(2.0, 2.42, 51.862), Vector2(0.50, 0.12), Color(0.12, 0.1, 0.08))
+	var sign := preload("res://scripts/exit_sign.gd").new()
+	sign.name = "StairExitSign"
+	sign.position = Vector3(2, 2.84, 51.94)
+	sign.rotation.y = PI
+	add_child(sign)
 
 
 func _door_leaf(doors: Node3D) -> Node3D:
@@ -618,11 +624,11 @@ func _build_stair() -> void:
 	_wall_box(Vector3(3.95, 2.95, 58.0), Vector3(0.2, 5.9, 12.36), wall)
 	_wall_box(Vector3(2.0, 2.95, 63.98), Vector3(4.24, 5.9, 0.2), wall)
 	_wall_box(Vector3(2.0, 5.98, 58.0), Vector3(4.24, 0.16, 12.36), wall)
-	# Keep the shell behind the vestibule finish (z 51.92) and inside the
-	# stair-side trim (z 52.12) so neither face competes with the door module.
-	_wall_box(Vector3(0.72, 2.95, 52.025), Vector3(1.48, 5.9, 0.17), wall)
-	_wall_box(Vector3(3.28, 2.95, 52.025), Vector3(1.48, 5.9, 0.17), wall)
-	_wall_box(Vector3(2.0, 4.45, 52.025), Vector3(1.28, 2.9, 0.17), wall)
+	# Shell spans 51.96 to 52.11, behind the 51.94 finish and inside the casing.
+	_wall_box(Vector3(0.68, 2.95, 52.035), Vector3(1.40, 5.9, 0.15), wall)
+	_wall_box(Vector3(3.32, 2.95, 52.035), Vector3(1.40, 5.9, 0.15), wall)
+	# Start at 2.48 m behind the black lintel to cover the vestibule finish.
+	_wall_box(Vector3(2.0, 4.19, 52.035), Vector3(1.24, 3.42, 0.15), wall)
 	# Flights and landings. Collision ramps stay under the treads.
 	# Embed the outer ends 1 cm into the side walls (inner faces x=0.15 and 3.85).
 	var west := 0.14
@@ -1075,9 +1081,9 @@ func _furnish() -> void:
 	_prop(RACK, Vector3(11.28, 0.0, 22.0), -PI * 0.5, "")
 	_prop(RACK, Vector3(0.85, 0.0, 37.4), PI * 0.5, "")
 	# Beside the elec_a door, on the west jamb. The opening itself is x 1.4–2.6.
-	_prop(WALL_PANEL, Vector3(0.70, 1.35, 15.896), PI, "ElecWallPanel")
-	_prop(WALL_PANEL, Vector3(2.0, 1.35, 43.82), PI, "")
-	_prop(WALL_PANEL, Vector3(14.2, 1.35, 15.82), PI, "")
+	_prop(WALL_PANEL, Vector3(0.70, 1.35, 15.94), PI, "ElecWallPanel")
+	_prop(WALL_PANEL, Vector3(2.0, 1.35, 43.94), PI, "")
+	_prop(WALL_PANEL, Vector3(14.2, 1.35, 15.94), PI, "")
 	_stock_shelf(Vector3(0.7, 0.0, 9.2), [-0.26, 0.18, -0.08])
 	_stock_shelf(Vector3(0.7, 0.0, 21.2), [0.20, -0.24, 0.27])
 	_stock_shelf(Vector3(0.7, 0.0, 41.2), [0.06, 0.26, -0.22])
@@ -1089,7 +1095,17 @@ func _furnish() -> void:
 	_prop(TABLE, Vector3(1.74, 0.0, 28.73), PI, "NightDesk")
 	_prop(CHAIR, Vector3(1.74, 0.0, 29.58), PI, "")
 	_prop(EXTINGUISHER, Vector3(24.6, 0.0, 48.6), 0.0, "")
-	_prop(EXTINGUISHER, Vector3(26.5, 0.0, 54.4), 0.2, "")
+	_prop(EXTINGUISHER, Vector3(27.58, 0.0, 53.75), 0.2, "AlcoveExtinguisher")
+	var alcove := _prop(SHELF, Vector3(25.28, 0, 55.55), PI, "AlcoveShelf")
+	preload("res://scripts/shelf_stock.gd").new().fill(alcove, alcove.position, true)
+	_prop(LADDER, Vector3(27.03, 0, 55.08), 0.0, "AlcoveLadder")
+	# Stair approach, service bays, down panel and office corridor.
+	for spot in [Vector2(5.2, 51.60), Vector2(4.40, 40.55), Vector2(4.40, 16.55),
+			Vector2(16.55, 7.60), Vector2(20.40, 21.2), Vector2(20.40, 38.5)]:
+		var unit := _prop(EXTINGUISHER, Vector3(spot.x, 0, spot.y), 0.0, "")
+		var bounds := _bounds_in(unit, unit)
+		unit.position += Vector3.UP * bounds.size.y * 0.5 - bounds.get_center()
+		unit.add_to_group(&"hall_extinguishers")
 	_prop(CABINET, Vector3(9.2, 0.0, 53.2), PI, "")
 	_furnish_offices()
 	_furnish_service()
@@ -1360,8 +1376,31 @@ func _door_frame(cell: Vector2i, edge: String, seal: bool, node_name: String) ->
 	var leaf := frame.get_node(^"Door")
 	leaf.set_script(STAIR)
 	leaf.set("upper_seal", seal)
+	# Keep the hinge, collision, audio and S5 lock on the original body.
+	for part in ["Leaf", "HandleFront", "HandleBack", "Seal"]:
+		leaf.get_node(part).hide()
+	var steel := _paint(Color("44494d"), 0.45)
+	steel.metallic = 0.35
+	var trim := _paint(Color("222629"), 0.55)
+	var silver := _paint(Color("999fa2"), 0.32)
+	silver.metallic = 0.5
+	_fire_part(leaf, Vector3(0.6, 1.18, -0.025), Vector3(1.2, 2.36, 0.06), steel)
+	_fire_part(leaf, Vector3(0.6, 1.04, -0.095), Vector3(0.94, 0.055, 0.08), silver)
+	_fire_part(frame, Vector3(2, 2.43, 0), Vector3(1.444, 0.144, 0.246), trim)
+	for x in [1.34, 2.66]:
+		_fire_part(frame, Vector3(x, 1.179, 0), Vector3(0.124, 2.358, 0.246), trim)
 	_place_node(frame, cell, edge)
 	return frame
+
+
+func _fire_part(parent: Node, at: Vector3, size: Vector3, material: Material) -> void:
+	var part := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	part.mesh = box
+	part.material_override = material
+	part.position = at
+	parent.add_child(part)
 
 
 func _shaft_doors(cell: Vector2i, edge: String) -> void:

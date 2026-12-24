@@ -148,15 +148,47 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed(&"ui_cancel"):
-		Input.mouse_mode = (
-			Input.MOUSE_MODE_VISIBLE
-			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-			else Input.MOUSE_MODE_CAPTURED
-		)
+		get_viewport().set_input_as_handled()
+		if not FloorTransition.arriving:
+			_show_exit_prompt()
 		return
 
 	if _is_interact_pressed(event):
 		_try_interact()
+
+
+func _show_exit_prompt() -> void:
+	var dialog := ConfirmationDialog.new()
+	dialog.name = "ExitPrompt"
+	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
+	dialog.title = "Game paused"
+	dialog.dialog_text = "Return to the main menu?\nContinue will resume from this floor."
+	dialog.ok_button_text = "Exit to Menu"
+	dialog.cancel_button_text = "Cancel"
+	dialog.dialog_hide_on_ok = false
+	add_child(dialog)
+	dialog.canceled.connect(func():
+		get_tree().paused = false
+		set_input_suspended(false)
+		dialog.queue_free()
+	)
+	dialog.confirmed.connect(_return_to_menu.bind(dialog))
+	set_input_suspended(true)
+	get_tree().paused = true
+	dialog.popup_centered(Vector2i(430, 170))
+	dialog.get_cancel_button().grab_focus()
+
+
+func _return_to_menu(dialog: ConfirmationDialog) -> void:
+	if GameState.session_started and not SaveManager.write_save():
+		dialog.dialog_text = "Could not save progress. Try again or cancel."
+		return
+	var tree := get_tree()
+	if tree.change_scene_to_file("res://scenes/title.tscn") != OK:
+		dialog.dialog_text = "Could not open the main menu."
+		return
+	GameState.session_started = false
+	tree.paused = false
 
 
 func _physics_process(delta: float) -> void:

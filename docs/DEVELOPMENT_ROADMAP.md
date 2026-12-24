@@ -441,3 +441,41 @@ Retained 24-40 m corridor fade. Enabled occlusion culling with inset quads insid
 Shared window walls now match the 60 mm painted face, skirting and chair rail on floors 03-06. Adjusted corner returns and outlets. [Floor 04 view](screenshots/window_wall_alignment.png). Corrected the previous electrical closet placement using paint depth instead of skirting bounds. Previous closet image predates that correction. Both regression runs passed 208 checks with live save hash unchanged.
 
 Before the window change, same Floor 04 corridor and hardware as above, OmniLight3D shadows on/off/off/on, 15 settling and 60 measured frames per sample. On averaged 16.96 FPS (9629 draws), off 22.28 FPS (1163 draws). Kept shadows enabled for wall separation. Godot reported certificate store errors during tests and resource cleanup warnings on capture exit.
+
+### Graphics presets
+
+[Title menu](screenshots/graphics_menu.png) defaults to High. Medium and Low reduce 3D scale and shadow atlas/filter quality while keeping dynamic shadows. Confirmed Low survives process restart in an isolated profile. Floor 04 corridor (18, 1.58, 82), +Z, GTX 950M 1080p D3D12, VSync off. After 18 settling frames per switch, 50-frame samples in H/M/L/L/M/H order returned 17.03/30.90/38.88/38.71/30.59/22.01 FPS. Static view only. 212 regression checks passed with unchanged live save hash. Windows certificate store warning persists. Installer not rebuilt.
+
+### Pause and shutdown
+
+[Esc during exploration](screenshots/pause_menu.png) pauses the scene. Cancel restores mouse capture. Exit to Menu writes the existing floor save before leaving. Title Quit and window close unload the scene and allow five frames for cleanup. Isolated D3D12 Floor 05 tests exercised both buttons, Continue availability, Quit and a simulated close notification. No leak warnings in final runs. The exact seven-texture warning was intermittent, with only an ObjectDB warning in the direct close baseline. 212 checks passed, live save hash unchanged. Headless certificate store error persists.
+
+### Corridor extinguishers
+
+Added six to [Floor 05](screenshots/fireF05.png) for eight total and ten to [Floor 06](screenshots/fireF06.png). Reused the existing prop with collision. All 214 checks passed, including clearance around new units and 72/71 doorways respectively. Live save unchanged. Rendered both stair approaches.
+
+### Shelf contents
+
+All nine F06 shelves use one decorative mesh each inside existing collision bounds. StandardFloor._prop automatically stocks shelf.glb for future floors, with an optional technical variant. Layouts are seeded by placement. [Records](screenshots/f06_records.png) and [Tools](screenshots/f06_tools.png). F05 retains existing stacks. 215 checks passed including F06 shelf bounds. Live save unchanged. Headless output included a certificate store error and five ObjectDB instances at shutdown.
+
+### S5 vestibule
+
+Separated the stair shell from the painted door surround by 20 mm. [Black S5 door and shared EXIT sign](screenshots/f05_stair_exit.png) checked from three angles. Kept the card lock, hinge and both stair transitions. The capture reported two ObjectDB instances on shutdown.
+
+### S5 return and storage
+
+S5 loads closed while retaining unlocked access from both sides. Verified the return ray and walk from F06 and reopening after elevator travel. [Fire alcove](screenshots/f05_alcove.png) now has a stocked shelf and ladder with a clear central aisle. [Title](screenshots/graphics_menu.png) places Graphics and Quit on the left. 217 checks passed, 72 F05 doorways clear, live save unchanged. Capture logged five ObjectDB instances at exit and headless tests reported the Windows certificate store error.
+
+### F05 electrical mounts
+
+Moved both cabinet backs to the plaster, corrected the down indicator offset and added three passive boxes beside the condemned cabinet. [Front](screenshots/f05_electrical.png) and [side](screenshots/f05_electrical_side.png). 218 checks passed including five rear bounds within 1 mm of the wall. Live save unchanged. Capture exit reported 18 ObjectDB instances and one resource still in use. Headless certificate error persists.
+
+### Distribution box audit
+
+Corrected six small boxes plus cabinet and lamp mounts on F03 and three individual boxes on F05. Regression now checks both small box models at two rear points against wall mesh triangles within 1 mm. Counts F03/F04/F05/F06 are 6/6/6/0. [F03](screenshots/mountF031.png), [F04](screenshots/mountF041.png), [F05](screenshots/mountF051.png). 223 checks passed with unchanged live save hash. Capture shutdown reported texture and ObjectDB leaks. The Windows certificate store error persists in headless mode.
+
+### F05 stair-side lintel
+
+Extended the stair finish down to 2.48 m behind the casing. Verified the [open doorway](screenshots/f05_stair_lintel.png) from two angles. All 223 checks passed with the live save unchanged.
+
+- F04 cabinet note mounted beside the up panel. Verified side and front views, Read prompt and reader in Godot. Both isolated regression runs passed 223 checks each. Live save hash unchanged.

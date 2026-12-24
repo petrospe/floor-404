@@ -138,6 +138,14 @@ func _furnish() -> void:
 		if side == -1:
 			lobby_indicator = red
 	_equip()
+	# Stair and lift approaches, cooling, transfer and server corridors.
+	for spot in [Vector2(1.0, 51.60), Vector2(19.0, 51.60), Vector2(35.60, 46),
+			Vector2(8.40, 31.3), Vector2(11.60, 23.45), Vector2(32.40, 26),
+			Vector2(41, 35.60), Vector2(27.5, 16.40), Vector2(9, 4.40), Vector2(24.6, 4.40)]:
+		var unit := _prop(EXTINGUISHER, Vector3(spot.x, 0, spot.y), 0.0, 0.7, 0.35)
+		var bounds := _world_bounds(unit)
+		unit.position += Vector3(spot.x, bounds.size.y * 0.5, spot.y) - bounds.get_center()
+		unit.add_to_group(&"hall_extinguishers")
 	var board := preload("res://scripts/transfer_board.gd").new()
 	board.name = "TransferBoard"
 	board.position = Vector3(26, 1.48, 12.22)
@@ -201,7 +209,8 @@ func _equip() -> void:
 				_workstation(wall, inward, yaw)
 				continue
 			# RACK is a complete bank of cabinets, authored at Floor 5 scale.
-			var item := _prop(models[kind], wall, yaw, 0.0, 0.0) if kind == "R" else _prop(models[kind], wall, yaw, 2.25, 1.15)
+			var technical: bool = room.name in ["Tools", "Ducts", "Parts", "Service"]
+			var item := _prop(models[kind], wall, yaw, 0.0, 0.0) if kind == "R" else _prop(models[kind], wall, yaw, 2.25, 1.15, technical)
 			var bounds := _world_bounds(item)
 			var depth := bounds.size.z if edge in ["s", "n"] else bounds.size.x
 			item.position += wall + inward * (0.23 + depth / 2) + Vector3.UP * bounds.size.y / 2 - bounds.get_center()

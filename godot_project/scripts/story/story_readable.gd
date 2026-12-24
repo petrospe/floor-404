@@ -38,6 +38,9 @@ func _ready() -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(_plate.x, _plate.y, maxf(_plate.z, 0.03))
 	shape.shape = box
+	if entry_id == "f04_up_panel_sticky":
+		# The wall collider extends 40 mm beyond the plaster.
+		shape.position.z = 0.04
 	add_child(shape)
 
 

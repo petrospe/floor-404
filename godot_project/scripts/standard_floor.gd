@@ -797,7 +797,7 @@ func _face_into(edge: String) -> float:
 			return PI * 0.5
 
 
-func _prop(packed: PackedScene, at: Vector3, yaw: float, max_height: float, max_span: float) -> Node3D:
+func _prop(packed: PackedScene, at: Vector3, yaw: float, max_height: float, max_span: float, technical := false) -> Node3D:
 	var node := packed.instantiate() as Node3D
 	node.position = at
 	node.rotation.y = yaw
@@ -813,6 +813,8 @@ func _prop(packed: PackedScene, at: Vector3, yaw: float, max_height: float, max_
 		node.scale = Vector3.ONE * factor
 	_sit(node)
 	_box_around(node)
+	if packed == SHELF:
+		preload("res://scripts/shelf_stock.gd").new().fill(node, at, technical)
 	return node
 
 

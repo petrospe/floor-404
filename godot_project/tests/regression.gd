@@ -35,6 +35,14 @@ func check(ok: bool, label: String) -> void:
 	print("PASS " if ok else "FAIL ", label)
 
 func run() -> void:
+	var window := get_window()
+	var atlas := window.positional_shadow_atlas_size
+	check(WindowControls.quality == 0 and is_equal_approx(window.scaling_3d_scale, 1.0), "Default graphics High")
+	for index in [1, 2, 0]:
+		WindowControls.select_quality(index)
+		var config := ConfigFile.new()
+		var saved: bool = config.load(WindowControls.GRAPHICS_FILE) == OK and config.get_value("graphics", "quality") == WindowControls.PRESETS[index]
+		check(saved and window.positional_shadow_atlas_size == (atlas >> index) and is_equal_approx(window.scaling_3d_scale, WindowControls.SCALES[index]), "Graphics " + WindowControls.PRESETS[index])
 	if OS.get_environment("F404_CAPTURE_SIX") == "1" and not capture.is_empty():
 		await capture_six()
 		return
@@ -56,7 +64,10 @@ func run() -> void:
 	check_restrooms(GameState.current_floor)
 	check(GameState.complete_panel("F04_UP_PANEL"), "activate return car")
 	await travel("F05", "FromF04", "F04_UP")
-	check(not level.get_node("S5Card").visible and level.get_node("StairDoor/Door").is_open(), "card absent and door open on revisit")
+	var stair := level.get_node("StairDoor/Door") as Door
+	check(not level.get_node("S5Card").visible and not stair.locked and not stair.is_open(), "card absent and stair closed but unlocked on revisit")
+	stair.interact(player)
+	check(stair.is_open(), "unlocked stair reopens without another card")
 	check(GameState.continue_floor() == "F05" and GameState.is_panel_complete("F05_DOWN_PANEL"), "progress survives round trip")
 	await check_optional_records()
 	get_tree().unload_current_scene()
@@ -91,7 +102,44 @@ func check_optional_records() -> void:
 	check(SaveManager.load_save() and GameState.discovered_entries == order, "optional records persist in reverse order")
 
 
+func check_panel_mounts(id: String) -> void:
+	var walls := []
+	var boxes := []
+	for node in level.find_children("*", "Node3D", true, false):
+		match node.scene_file_path.get_file():
+			"wall_4x3.tscn", "window_wall.tscn", "door_frame.tscn":
+				walls.append(node)
+			"panel.glb", "electrical_wall_panel.glb":
+				boxes.append(node)
+	var missed := []
+	for box in boxes:
+		var rear := INF
+		var inverse: Transform3D = box.global_transform.affine_inverse()
+		for mesh in box.find_children("*", "MeshInstance3D", true, false):
+			var bounds: AABB = inverse * mesh.global_transform * mesh.get_aabb()
+			rear = minf(rear, bounds.position.z)
+		for x in [-0.19, 0.19]:
+			var point: Vector3 = box.to_global(Vector3(x, 0.23, rear))
+			var touching := false
+			for wall in walls:
+				if wall.to_local(point).abs().z > 0.15 or absf(wall.to_local(point).x - 2) > 2:
+					continue
+				var model: Node = wall.get_node("Frame" if wall.has_node("Frame") else "Mesh")
+				for mesh in model.find_children("*", "MeshInstance3D", true, false):
+					var local: Vector3 = mesh.to_local(point)
+					var faces: PackedVector3Array = mesh.mesh.get_faces()
+					for i in range(0, faces.size(), 3):
+						var hit = Geometry3D.segment_intersects_triangle(local + Vector3.BACK * 0.01, local + Vector3.FORWARD * 0.01, faces[i], faces[i + 1], faces[i + 2])
+						if hit != null and local.distance_to(hit) < 0.001:
+							touching = true
+							break
+			if not touching:
+				missed.append(point)
+	check(boxes.size() == (0 if id == "F06" else 6) and missed.is_empty(), "%s distribution boxes %d gaps %s" % [id, boxes.size(), missed])
+
+
 func check_window_rain(id: String) -> void:
+	check_panel_mounts(id)
 	var rain := Atmosphere._rain
 	var clip := rain.stream as AudioStreamWAV
 	var windows := 0
@@ -352,6 +400,20 @@ func check_furniture(id: String) -> void:
 # A second entrance can hide a blocked doorway from the room flood fill.
 func check_doorways() -> void:
 	var space := player.get_world_3d().direct_space_state
+	var floor_id := GameState.current_floor
+	if floor_id in ["F05", "F06"]:
+		var units := get_tree().get_nodes_in_group(&"hall_extinguishers")
+		var conflicts := []
+		for unit in units:
+			var probe := PhysicsShapeQueryParameters3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(0.44, 0.72, 0.44)
+			probe.shape = box
+			probe.transform.origin = unit.global_position + Vector3.UP * 0.39
+			for hit in space.intersect_shape(probe):
+				if not unit.is_ancestor_of(hit.collider) and hit.collider != player:
+					conflicts.append([unit.global_position, hit.collider.name])
+		check(units.size() == (6 if floor_id == "F05" else 10) and conflicts.is_empty(), "%s hall extinguishers %d conflicts %s" % [floor_id, units.size(), conflicts])
 	var query := capsule_query()
 	var blocked := []
 	var tested := 0
@@ -636,6 +698,14 @@ func reload_flag(id: String) -> bool:
 	return SaveManager.load_save() and GameState.has_flag(id)
 
 func solve_panel() -> void:
+	var mounted := 0
+	for item in level.get_children():
+		if item.name in ["F05UpCabinet", "DownPanelCabinet"] or item.scene_file_path == "res://models/blendkit/panel.glb":
+			var bounds: AABB = level._bounds_in(level, item)
+			var face := 11.94 if item.name == "DownPanelCabinet" else 51.94
+			if absf(bounds.end.z - face) < 0.001:
+				mounted += 1
+	check(mounted == 5, "F05 five electrical boxes flush with plaster")
 	var panel := level.find_child("F05DownElectrical", true, false)
 	panel.interact(player)
 	for ui in get_tree().root.get_children():
@@ -706,6 +776,16 @@ func stairs(door: Node) -> void:
 	await stair_trip("Floor6Door", "F06", "FromStair")
 	check_outlets("F06")
 	await check_window_rain("F06")
+	var stocked := 0
+	for shelf in level.find_children("*", "Node3D", true, false):
+		if shelf.scene_file_path != "res://models/blendkit/shelf.glb":
+			continue
+		var stock := shelf.get_node_or_null("ShelfStock") as MeshInstance3D
+		if stock and stock.mesh and stock.mesh.get_surface_count() == 1:
+			var bounds := stock.get_aabb()
+			if bounds.position.y >= 0.586 and bounds.end.y < 2.0 and absf(bounds.position.x) < 0.54 and bounds.end.x < 0.54 and bounds.position.z > -0.15 and bounds.end.z < 0.148:
+				stocked += 1
+	check(stocked == 9, "F06 stocked shelves inside board edges %d" % stocked)
 	await open_room_doors()
 	check_doorways()
 	check_indoor_lights(GameState.current_floor)
@@ -805,6 +885,13 @@ func stairs(door: Node) -> void:
 	await walk(0.94, 57.65)
 	await walk(0.94, 53.14)
 	await walk(2, 53.14)
+	var exit_door := level.get_node("StairDoor/Door") as Door
+	var eye := player.global_position + Vector3.UP * Player.EYE_HEIGHT
+	var ray := PhysicsRayQueryParameters3D.create(eye, eye + Vector3.FORWARD * player.interaction_distance, player.collision_mask, [player.get_rid()])
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(ray)
+	check(not exit_door.is_open() and not exit_door.locked and hit.get("collider") == exit_door, "S5 closed and reachable from stairs")
+	exit_door.interact(player)
+	await get_tree().create_timer(0.7).timeout
 	await walk(2, 50.5)
 	check(player.is_on_floor() and absf(player.position.y) < 0.08, "back to vestibule")
 	player.set_physics_process(true)

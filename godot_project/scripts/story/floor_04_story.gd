@@ -80,8 +80,8 @@ static func _world(host: Node3D) -> void:
 	_readable(host, "f04_down_panel_tag", "sheet", "Cabinet tagged for service.\nLeave the conductors as found.", Vector3(0.24, 0.16, 0.012), Vector3(-3.82, 1.48, 20.75), PI * 0.5, false)
 	# West wall of the south stair, beside the flight, not on the red door.
 	_readable(host, "f04_stair_wall", "wall", "The stairs only go back.", Vector3(1.7, 0.26, 0.02), Vector3(0.18, 1.62, 71.0), PI * 0.5, false)
-	# Open floor of the up-panel room. The east wall is a shelf and the south wall is the cabinet.
-	_readable(host, "f04_up_panel_sticky", "sticky", "Do not block\nthe cabinet.", Vector3(0.16, 0.12, 0.008), Vector3(26.0, 1.15, 90.0), 0.0, false)
+	# South wall beside the cabinet. The plaster is 60 mm from the grid line.
+	_readable(host, "f04_up_panel_sticky", "sticky", "Do not block\nthe cabinet.", Vector3(0.16, 0.12, 0.008), Vector3(25.68, 1.55, 88.064), 0.0, false)
 	# Front face of the east server rack in the aisle at z ≈ 102. The face is the rack's local +Z.
 	var rack := _nearest(host.get_parent(), Vector2(-18.563, 102.665), "Industrial Servers")
 	if rack != null:

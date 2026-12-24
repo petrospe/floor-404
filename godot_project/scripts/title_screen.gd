@@ -34,6 +34,20 @@ func _ready() -> void:
 	_button("New Game", 300, _new_game)
 	var continue_button := _button("Continue", 360, _continue)
 	continue_button.disabled = not SaveManager.has_save()
+	var graphics := OptionButton.new()
+	graphics.name = "Graphics"
+	graphics.add_theme_font_size_override("font_size", 20)
+	for preset in WindowControls.PRESETS:
+		graphics.add_item("Graphics   " + preset)
+	graphics.select(WindowControls.quality)
+	graphics.item_selected.connect(WindowControls.select_quality)
+	add_child(graphics)
+	var quit := _button("Quit", 360, WindowControls.request_quit)
+	graphics.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	graphics.position = Vector2(40, 300)
+	graphics.size = Vector2(220, 46)
+	quit.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	quit.position = Vector2(40, 360)
 
 
 func _button(text: String, top: float, callback: Callable) -> Button:
