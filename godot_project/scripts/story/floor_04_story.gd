@@ -6,7 +6,7 @@ extends RefCounted
 const DESK := Vector3(2.1, 0.0, 43.5)
 const TABLE := preload("res://models/blendkit/conference.glb")
 const CRT := preload("res://models/blendkit/crt.glb")
-const KEYBOARD := preload("res://models/blendkit/keyboard.glb")
+const KEYBOARD := preload("res://models/blendkit/keyboard_white_1k.glb")
 const TOWER := preload("res://models/blendkit/tower.glb")
 const CHAIR := preload("res://models/blendkit/swivel_chair.glb")
 const CHAIR_WOOD := preload("res://models/blendkit/wooden_chair.glb")

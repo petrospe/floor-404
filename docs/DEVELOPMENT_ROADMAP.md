@@ -479,3 +479,38 @@ Corrected six small boxes plus cabinet and lamp mounts on F03 and three individu
 Extended the stair finish down to 2.48 m behind the casing. Verified the [open doorway](screenshots/f05_stair_lintel.png) from two angles. All 223 checks passed with the live save unchanged.
 
 - F04 cabinet note mounted beside the up panel. Verified side and front views, Read prompt and reader in Godot. Both isolated regression runs passed 223 checks each. Live save hash unchanged.
+
+### Windows x64 playtest v0.6.2
+
+Built the installer and portable ZIP under releases/v0.6.2. All four SHA-256 checks matched. Two isolated runs passed 223 checks each. The extracted game exited with code 0 after a headless startup test. Windows certificate store error persists. Live save hash unchanged. Installer upgrade and interactive playtest pending.
+
+### F06 door signs after v0.6.2
+
+Player confirmed v0.6.2 installation. Mounted 54 × 12 cm signs on the corridor faces of R02, R14, R25 and [R36](screenshots/f06_transfer_sign.png) at 1.58 m. Verified all four texts and movement with their doors. Both isolated runs passed 223 checks. Save hash unchanged. Certificate store error in headless mode and four ObjectDB instances at capture shutdown.
+
+## Floor 7 design draft
+
+[After Hours](FLOOR_7_DESIGN.md) proposes a visitor pass route through three wings with two return shortcuts. Review the puzzle before building the greybox. No gameplay or route changes.
+
+### Floor 7 plan 01
+
+[Plan](../floor_07_layout.png) and [grid data](floor_07_layout.json) for review. Checked connectivity across eight selector settings at three progression stages with both returns latched. Physical clearance and visibility await greyboxing.
+
+### Floor 7 standalone lighting study
+
+[Preview controls and captures](FLOOR_7_DESIGN.md#previewing-the-lighting-study). Rendered on GTX 950M. Grid flood fill reached all 273 cells and 70 enclosed rooms through 83 ordinary doors. Both isolated regression runs passed 223 checks for existing gameplay with unchanged save hash. Windows certificate store error persists. Physical route testing, room fit-out, puzzle integration, lift travel and performance profiling remain pending.
+
+### Floor 7 furniture preview
+
+[Views and controls](FLOOR_7_DESIGN.md#furniture-preview). Rendered F1–F8 preview on GTX 950M. All 70 rooms contained props and 83 open door centre lines cleared a 2.6 m player-body sweep. Full navigation and puzzle interactions pending. Both regression runs passed 223 checks. Live save unchanged. Headless certificate store error persists.
+
+### F07 reception desk
+
+[Visitor side](screenshots/f07/rec_front.png), [three staff stations](screenshots/f07/rec_staff.png), [phone](screenshots/f07/rec_phone.png) and [leaflets](screenshots/f07/rec_forms.png). Added four plants. Rendered in isolation and checked the 10 m rear aisle with the player body. Both existing regression runs passed 223 checks. Live save unchanged. Headless certificate error and shutdown diagnostics (18 ObjectDB instances, one resource) remain.
+
+### Reception IP phones
+
+Replaced the three procedural handsets with a shared [IP phone by Demycs](https://www.blendkit.com/asset-gallery-detail/5276a205-8a62-4062-bb21-cef0609dcd47/) from Blendkit (Royalty Free, resolution_1K). Blender 5.2 export at 82% scale, 31 cm overall including the cord. [Godot view](screenshots/f07/rec_phone.png). All three bases measured at 0.78 m with 1024 px maps. Rear aisle clear. Two isolated runs passed 223 checks each. Save unchanged. Windows certificate warning persists.
+- Floor 7 reception phones ring within 1 m horizontally. E answers once per approach. Local ElevenLabs Modern office desk phone ringing twice and freesound_community-sit_verfuegbar-108238 (first 1.5 s repeated three times) converted to mono WAV. Verified three triggers, prompt, pickup and reset in rendered preview with dummy audio. Listening check pending.
+- Floor 7 lobby preview checked in Forward+. Three off-state displays spaced 1 m apart (BlendKit Tv screen led, 6ca4c365-8d52-4c1e-bf83-538c2adc2f23, royalty_free, 1K converted to GLB with dark glass), four Floor 4 style cameras with red indicators and two counter lamps.
+- Existing keyboards on floors 3, 4, 5 and 7 use the keyboard mesh from BlendKit Keyboard and Mouse white (278d7a2d-9eaf-4df4-a33b-4ee305933aa6, royalty_free, 1K). Checked orientation at reception. No separate keyboard placement on floor 6.

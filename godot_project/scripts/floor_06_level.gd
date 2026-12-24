@@ -217,10 +217,10 @@ func _equip() -> void:
 	var auxiliary := preload("res://scripts/floor_06_aux.gd").new()
 	auxiliary.name = "Auxiliary"
 	add_child(auxiliary)
-	_notice("R02   /   DISPATCH", Vector3(26, 2.68, 51.86), PI)
-	_notice("R14   /   RELAY", Vector3(20.14, 2.68, 46), PI / 2)
-	_notice("R25   /   COOLING", Vector3(11.86, 2.68, 22), -PI / 2)
-	_notice("R36   /   TRANSFER", Vector3(26, 2.68, 16.14), 0)
+	_notice("R02 / DISPATCH", Vector2i(6, 13), "s")
+	_notice("R14 / RELAY", Vector2i(4, 11), "e")
+	_notice("R25 / COOLING", Vector2i(3, 5), "w")
+	_notice("R36 / TRANSFER", Vector2i(6, 3), "n")
 	var fan := AudioStreamPlayer3D.new()
 	fan.stream = preload("res://scripts/audio/audio_beds.gd").fan()
 	fan.position = Vector3(19, 1.4, 22)
@@ -231,14 +231,18 @@ func _equip() -> void:
 	fan.play()
 
 
-func _notice(message: String, at: Vector3, yaw: float) -> void:
+func _notice(message: String, cell: Vector2i, edge: String) -> void:
+	var frame := _door_frames[_canon_key(cell, edge)] as Node3D
+	var door := frame.find_child("Door", true, false) as Node3D
+	var outward := _edge_dir(edge).dot(door.global_basis.z) > 0.0
 	var plate := Node3D.new()
-	plate.position = at
-	plate.rotation.y = yaw
-	add_child(plate)
-	_bit(plate, Vector3.ZERO, Vector3(1.12, 0.42, 0.025), _flat(Color("d4d0b9"), 0.8))
+	plate.name = "RoomSign"
+	plate.position = Vector3(0.6, 1.58, 0.0 if outward else -0.05)
+	plate.rotation.y = 0.0 if outward else PI
+	door.add_child(plate)
+	_bit(plate, Vector3(0, 0, 0.004), Vector3(0.54, 0.12, 0.008), _flat(Color("d4d0b9"), 0.8))
 	var label := Label3D.new()
-	label.position.z = 0.016
+	label.position.z = 0.009
 	label.double_sided = false
 	label.modulate = Color("15212b")
 	label.font_size = 48
