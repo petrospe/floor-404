@@ -856,6 +856,10 @@ func stairs(door: Node) -> void:
 		eye.y = Player.EYE_HEIGHT
 		var ray := PhysicsRayQueryParameters3D.create(eye, key.global_position, player.collision_mask, [player.get_rid()])
 		check(player.get_world_3d().direct_space_state.intersect_ray(ray).get("collider") == key, "F06 auxiliary key sightline %d" % key.index)
+		if key.index < 2:
+			for side in [-1,1]:
+				ray.to = key.global_position + key.global_basis.x * side * 0.27
+				check(player.get_world_3d().direct_space_state.intersect_ray(ray).get("collider") == key, "F06 CRT off-centre aim %d" % key.index)
 	aux.activate(3)
 	aux.activate(1)
 	aux.activate(3)
@@ -1079,8 +1083,8 @@ func capture_six() -> void:
 		["return", Vector3(2.4, 0, 49.6), Vector3(2.96, 1.36, 52)],
 		["north", Vector3(2, 0, 50), Vector3(19, 1.55, 50)],
 		["south", Vector3(19, 0, 6), Vector3(22, 1.45, 4)],
-		["relay", Vector3(18, 0, 45.9), Vector3(18, 1.6, 48)],
-		["dispatch", Vector3(30, 0, 54), Vector3(30, 1.6, 52)],
+		["relay", Vector3(18, 0, 45.9), level.get_node("Auxiliary").controls[1].global_position],
+		["dispatch", Vector3(30, 0, 54), level.get_node("Auxiliary").controls[0].global_position],
 		["cooling", Vector3(17, 0, 23), Vector3(18, 1.5, 20)],
 		["board", Vector3(26, 0, 13.7), Vector3(26, 1.5, 12.22)],
 		["entrance", Vector3(26, 0, 19), Vector3(26, 2, 16)],
@@ -1096,8 +1100,8 @@ func capture_six() -> void:
 	aux.activate(0)
 	aux.activate(1)
 	for view in [
-		["start_dispatch", Vector3(30, 0, 54), Vector3(30, 1.6, 52)],
-		["start_relay", Vector3(18, 0, 46), Vector3(18, 1.6, 48)],
+		["start_dispatch", Vector3(30, 0, 54), aux.controls[0].global_position],
+		["start_relay", Vector3(18, 0, 46), aux.controls[1].global_position],
 		["start_cooling", Vector3(17.5, 0, 22), Vector3(17.5, 1.55, 20)]
 	]:
 		player.travel_to(Transform3D(Basis.IDENTITY, view[1]))
