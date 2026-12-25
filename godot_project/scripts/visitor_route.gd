@@ -96,7 +96,10 @@ func _terminal(id: String, action: Callable) -> void:
 
 
 func _read_guide() -> void:
-	StoryReader.open("", {"title":"VISITOR SERVICES / 07", "body":GUIDE})
+	var body := GUIDE
+	if stage == 3:
+		body += "\n\nCLOSING LOG   /   07\nPass returned. No visitors remain.\nLine 02 called reception.\nOrigin: Reception, line 02.\nThe session on Floor 03 is still open."
+	StoryReader.open("", {"title":"VISITOR SERVICES / 07", "body":body})
 
 
 func _screen(crt: Node3D, id: String, action: Callable) -> void:
@@ -159,11 +162,6 @@ func install(level: Node3D) -> void:
 		labels[key] = _sign(door,normal,"")
 		restrictions[key] = _restriction(labels[key].get_parent())
 	for i in 3:
-		var auxiliary: Door = doors[ROOMS[CORRECT[i] ^ 1]]
-		if stage < 3:
-			auxiliary.interaction_enabled = false
-			auxiliary._target_open = true
-			auxiliary._apply_open_amount(1.0)
 		_terminal("ABC"[i],select_room.bind(i))
 		screens.append(_text(host.displays[[1,0,2][i]],Vector3.BACK,0.095,""))
 		_terminal(["issue","witness","return"][i],complete.bind(i))
@@ -177,10 +175,7 @@ func install(level: Node3D) -> void:
 
 func select_room(i: int) -> void:
 	var current: Door = doors[ROOMS[selected[i]]]
-	if stage > i:
-		message("ALREADY LOGGED")
-		return
-	if selected[i] == CORRECT[i] and (current.is_open() or current._open_amount > 0.001):
+	if current.is_open() or current._open_amount > 0.001:
 		message("CLOSE " + ROOMS[selected[i]] + " BEFORE SWITCHING")
 		return
 	selected[i] ^= 1
@@ -195,6 +190,8 @@ func complete(i: int) -> void:
 	if selected[i] != CORRECT[i] or not _save(FLAGS[i]):
 		return
 	stage += 1
+	if stage == 3:
+		host.start_closing()
 	refresh()
 	message(["BADGE ISSUED   /   B OPEN","SIGNATURE WITNESSED   /   C OPEN","PASS RETURNED   /   LIFT HELD"][i])
 
@@ -217,20 +214,14 @@ func _rejected(player: Node3D, key: String, center: Vector3, normal: Vector3) ->
 func refresh() -> void:
 	host.set_stage(stage)
 	for i in 6:
-		var ready := i not in CORRECT or i in selected
-		if i not in CORRECT and stage == 3:
-			doors[ROOMS[i]].interaction_enabled = true
-		_status(ROOMS[i], ready, ROOMS[i])
+		_status(ROOMS[i], i in selected, ROOMS[i])
 	for key in ["RB","RC"]:
 		_status(key, _has("f07_"+key), "RECEPTION" if _has("f07_"+key) else "STAFF RETURN ONLY")
 	_status("AB",stage >= 1,"B   /   INTERVIEWS" if stage >= 1 else "B   /   BADGE REQUIRED")
 	_status("BC",stage >= 2,"C   /   RELEASE" if stage >= 2 else "C   /   SIGNATURE REQUIRED")
 	for i in 3:
 		var wing := "ABC"[i]
-		var target: String = ROOMS[CORRECT[i]]
-		var access := "READY" if selected[i] == CORRECT[i] else "HELD"
-		var command := "LOGGED" if stage > i else "[E] LOCK" if access == "READY" else "[E] UNLOCK"
-		pads[wing].text = wing + " / " + target + "\n" + access + "\n\n" + command
+		pads[wing].text = wing + " / " + ROOMS[selected[i]] + "\n\n[E] SWITCH TO\n" + ROOMS[selected[i] ^ 1]
 		pads[wing].modulate = GREEN
 		var pad: Label3D = pads[["issue","witness","return"][i]]
 		var prompt: String = ["TAKE BADGE","WITNESS PASS","RETURN PASS"][i] if stage <= i else "LOGGED"
@@ -240,8 +231,11 @@ func refresh() -> void:
 		screens[i].text = wing + "    /    " + ["BADGES","INTERVIEWS","RELEASE"][i] + "\n\n" + state
 		screens[i].modulate = GREEN if stage >= i else AMBER
 	if stage == 3:
-		screens[1].text = "ACTIVE USERS: 1\nVISITORS: 0"
-		screens[2].text = "PASS RETURNED\nLIFT HELD"
+		screens[0].text = "PASS RETURNED"
+		screens[1].text = "ACTIVE USERS: 1"
+		screens[2].text = "VISITORS: 0"
+		pads.guide.text = "VISITOR SERVICES / 07\n\nCLOSING LOG\nLINE 02 > LINE 02\n\n[E] READ"
+		pads.witness.text = "07 / WITNESS\n\nOBSERVER ID\nSAME AS VISITOR"
 
 
 func _status(key: String, ready: bool, title: String) -> void:

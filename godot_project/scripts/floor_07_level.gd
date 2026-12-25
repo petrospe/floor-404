@@ -1,5 +1,6 @@
 extends "res://scripts/standard_floor.gd"
 ## Visitor Services. Direct scene previews keep their progress in memory.
+const ReceptionCallsScript := preload("res://scripts/reception_calls.gd")
 const PLAN := preload("res://scenes/floors/floor_07_plan.json")
 const LIGHT := preload("res://scenes/modular/light_panel.tscn")
 const FAULT := preload("res://scripts/floor_05_lamp.gd")
@@ -10,6 +11,7 @@ var finishes := {}
 var faults := {}
 var changes := []
 var stage := 0
+var closing := false
 var reception_crt: Node3D
 var visitor_desks := {}
 var visits := preload("res://scripts/visitor_route.gd").new()
@@ -168,7 +170,7 @@ func _lamp(cell: Vector2i, room: String) -> void:
 		phase = 1
 	elif room in ["B04","B05"] and cell.y == 17:
 		phase = 2
-	elif zone == "Lobby" and room == "hall" and cell not in [Vector2i(9,0), Vector2i(6,1)]:
+	elif zone == "Lobby" and room == "hall":
 		phase = 3
 	if phase:
 		var mesh := panel.get_node("Mesh/LightPanel") as MeshInstance3D
@@ -180,14 +182,38 @@ func _lamp(cell: Vector2i, room: String) -> void:
 				break
 
 
+func start_closing() -> void:
+	closing = true
+	var calls := get_node("ReceptionCalls") as ReceptionCallsScript
+	calls.lobby_reached.connect(_close_lobby, CONNECT_ONE_SHOT)
+	calls.ring_middle()
+
+
+func _close_lobby() -> void:
+	# Start at the corridor and leave the row over the displays until last.
+	var sequence := create_tween().set_parallel()
+	for change in changes:
+		if change[0] == 3:
+			var glow: OmniLight3D = change[1]
+			var delay := clampf((20.0-glow.global_position.z)/4.0,0.0,5.0)*0.85
+			sequence.tween_callback(_switch_panel.bind(change,false)).set_delay(delay)
+	await sequence.finished
+	closing = false
+
+
 func set_stage(value: int) -> void:
 	stage = clampi(value, 0, 3)
 	for change in changes:
 		var on: bool = stage >= change[0] if change[0] == 2 else stage < change[0]
-		change[1].visible = on
-		var mat: StandardMaterial3D = change[2].get_active_material(change[3])
-		mat.emission_enabled = on
-		mat.albedo_color = Color.WHITE if on else Color("222326")
+		if not (closing and change[0] == 3):
+			_switch_panel(change,on)
+
+
+func _switch_panel(change: Array, on: bool) -> void:
+	change[1].visible = on
+	var mat: StandardMaterial3D = change[2].get_active_material(change[3])
+	mat.emission_enabled = on
+	mat.albedo_color = Color.WHITE if on else Color("222326")
 
 
 func _show_stage() -> void:
@@ -217,19 +243,44 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_show_stage()
 
 
+func _partition(at: Vector3, span: float, trim: Material) -> void:
+	# Keep the original collision span. Draw one sheet after the exterior rain.
+	var body := StaticBody3D.new()
+	body.position = at + Vector3.UP*1.7
+	add_child(body)
+	var hit := CollisionShape3D.new()
+	hit.shape = BoxShape3D.new()
+	hit.shape.size = Vector3(0.035,3.4,span)
+	body.add_child(hit)
+	var glass := _flat(Color("91babb2e"), 0.18)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass.render_priority = 1
+	var pane := MeshInstance3D.new()
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(span-0.24,3.4)
+	pane.mesh = sheet
+	pane.rotation.y = PI/2
+	pane.material_override = glass
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(pane)
+	# End posts straddle the inside wall faces, 10 cm from each grid line.
+	for y in [0.12,1.04,3.28]:
+		_bit(self, at + Vector3.UP*y, Vector3(0.09,0.07,span-0.24), trim)
+	for side in [-1,1]:
+		_bit(self, at + Vector3(0,1.70,side*(span*0.5-0.12)), Vector3(0.08,3.4,0.06), trim)
+	for z in range(2,int(span),2):
+		_bit(self, at + Vector3(0,1.70,z-span*0.5), Vector3(0.08,3.4,0.06), trim)
+
+
 func _furnish() -> void:
 	for room in PLAN.data.rooms:
 		if room.type not in ["hall", "lift"]:
 			_fit_room(room)
 	var trim := _flat(Color("343942"), 0.42, 0.45)
-	var glass := _flat(Color("91babb2e"), 0.18)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for at in [Vector3(24,0,2), Vector3(16,0,66), Vector3(16,0,70)]:
-		_solid(at + Vector3.UP * 1.70, Vector3(0.035,3.4,4), glass)
-		for y in [0.12,1.04,3.28]:
-			_bit(self, at + Vector3.UP*y, Vector3(0.09,0.07,4), trim)
-		for z in [-1.97,0.0,1.97]:
-			_bit(self, at + Vector3(0,1.70,z), Vector3(0.08,3.4,0.06), trim)
+	_partition(Vector3(24,0,2), 4.0, trim)
+	_partition(Vector3(16,0,68), 8.0, trim)
+
 	for x in [12.16]:
 		_bit(self, Vector3(x,2.55,2), Vector3(0.15,0.14,2.15), trim)
 		for edge in [-1,1]:
@@ -350,14 +401,18 @@ func _fit_room(room: Dictionary) -> void:
 	if room.name == "WC":
 		_washroom(cells)
 		return
-	if room.id in ["A06","C06"]:
-		var left: bool = room.id == "A06"
-		_station("A" if left else "C", Vector3(40 if left else 24,0,30), Vector3.RIGHT if left else Vector3.LEFT, PI/2 if left else -PI/2)
-		_station("copier",Vector3(44 if left else 20,0,32),Vector3.FORWARD,PI)
+	if room.id in ["A07","C07"]:
+		var left: bool = room.id == "A07"
+		_station("A" if left else "C", Vector3(40 if left else 24,0,26), Vector3.RIGHT if left else Vector3.LEFT, PI/2 if left else -PI/2)
+		_station("rack" if left else "cabinet",Vector3(44 if left else 20,0,28),Vector3.FORWARD,PI)
+		return
+	if room.id == "B06":
+		_station("B", Vector3(6,0,72), Vector3.FORWARD, PI)
+		_station("seats", Vector3(8,0,68), Vector3.LEFT, -PI/2)
 		return
 	if room.id == "B04":
 		# A single chair faces the observation glass across a narrow writing table.
-		_station("B", Vector3(18.9,0,68.6), Vector3.RIGHT, PI/2)
+		_station("desk", Vector3(18.9,0,68.6), Vector3.RIGHT, PI/2)
 		_prop(PLANT, Vector3(23,0,71), 0, 1.65, 1.1)
 		return
 	if room.id == "B05":

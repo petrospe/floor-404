@@ -139,7 +139,8 @@ func check_panel_mounts(id: String) -> void:
 
 
 func check_window_rain(id: String) -> void:
-	check_panel_mounts(id)
+	if id != "F07":
+		check_panel_mounts(id)
 	var rain := Atmosphere._rain
 	var clip := rain.stream as AudioStreamWAV
 	var windows := 0
@@ -944,8 +945,9 @@ func check_office_power(powered: bool) -> void:
 
 func check_seven() -> void:
 	await ride_seven("F06_UP", "F07", "FromF06")
+	await check_window_rain("F07")
 	var route = level.visits
-	check(route.stage == 0 and route.selected == [1,2,5], "F07 initial desk routing")
+	check(route.stage == 0 and route.selected == [1,2,5] and not route.doors.INTERVIEW.locked and route.doors.OBSERVATION.locked, "F07 initial desk routing")
 	for id in ["A","B","C","issue","witness","return","guide"]:
 		var screen: Label3D = route.pads[id]
 		var eye := screen.global_position + screen.global_basis.z * 1.9
@@ -959,8 +961,8 @@ func check_seven() -> void:
 		for i in 3:
 			var target := 2*i + ((mask >> i) & 1)
 			if route.selected[i] != target:
-				route.select_room(i)
-			check(not route.doors[route.ROOMS[target]].locked and route.doors[route.ROOMS[route.CORRECT[i] ^ 1]].is_open() and route.doors[route.ROOMS[route.CORRECT[i]]].locked == (target != route.CORRECT[i]), "F07 routing %d desk %d" % [mask,i])
+				route.pads["ABC"[i]].get_parent().interact(player)
+			check(not route.doors[route.ROOMS[target]].locked and route.doors[route.ROOMS[target ^ 1]].locked, "F07 routing %d desk %d" % [mask,i])
 		for key in route.doors:
 			check(route.restrictions[key].visible == route.doors[key].locked, "F07 restriction %d %s" % [mask,key])
 	route.complete(1)
@@ -977,11 +979,27 @@ func check_seven() -> void:
 		reader.interact(player)
 		reader.interact(player)
 		check(route.stage == i+1 and SaveManager.load_save() and GameState.has_flag(route.FLAGS[i]), "F07 idempotent and saved step %d" % i)
+		if i == 2:
+			var calls = level.get_node("ReceptionCalls")
+			check(calls.active == calls.phones[1] and calls.playing and calls.waiting_for_lobby and not calls.prompt.visible, "F07 distant closing call")
+			player.set_physics_process(false)
+			player.global_position = calls.active.global_position + Vector3(0,-0.75,0.8)
+			calls._process(0.0)
+			var answer := InputEventKey.new()
+			answer.keycode = KEY_E
+			answer.pressed = true
+			calls._input(answer)
+			check(calls.answered and calls.max_distance == 6 and calls.stream.resource_path.ends_with("out_of_service_europe_105771.mp3"), "F07 answer closing call")
+			var panels: Array = level.changes.filter(func(change): return change[0] == 3)
+			await get_tree().create_timer(2.0).timeout
+			check(panels.any(func(c): return c[1].visible) and panels.any(func(c): return not c[1].visible), "F07 staged blackout")
+			await get_tree().create_timer(3.0).timeout
+			check(not level.closing and panels.all(func(c): return not c[1].visible), "F07 blackout complete")
 		await FloorTransition.go_to("F07","ContinueSpawn")
 		level = get_tree().current_scene
 		player = get_tree().get_first_node_in_group("player")
 		route = level.visits
-		check(route.stage == i+1, "F07 restored step %d" % i)
+		check(route.stage == i+1 and route.doors.OBSERVATION.locked == (i == 0), "F07 restored step %d" % i)
 	for key in ["RC","RB"]:
 		var normal: Vector3 = route.labels[key].global_basis.z
 		var point: Vector3 = route.labels[key].global_position
@@ -992,7 +1010,8 @@ func check_seven() -> void:
 		player.global_position = point - normal
 		route.doors[key].interact(player)
 		check(not route.doors[key].locked and GameState.has_flag("f07_"+key), "F07 wing release "+key)
-	check(not GameState.is_elevator_active("F07_UP") and route.screens[1].text.contains("VISITORS: 0"), "F07 final display and hold")
+	check(not level.closing and not level.get_node("ReceptionCalls").closing_call, "F07 no closing replay")
+	check(not GameState.is_elevator_active("F07_UP") and route.screens[1].text == "ACTIVE USERS: 1" and route.screens[2].text == "VISITORS: 0", "F07 final display and hold")
 	await ride_seven("F07_DOWN","F06","FromF07")
 
 

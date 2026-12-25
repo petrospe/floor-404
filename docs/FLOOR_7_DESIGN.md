@@ -44,9 +44,9 @@ Keep the outside windows rainy. Reuse shared lighting, sockets, ventilation, doo
 
 ## Puzzle — One visitor at a time
 
-Use E on the CRT inside PRINT, INTERVIEW or DISPOSAL to release the corresponding task room. Both plates use black lettering. The active door reads READY. The other reads HELD and shows a small no-entry symbol below the plate. Each door has a free mechanical exit from inside. Changing a selection never closes a moving door or traps a player.
+Use E on the CRT in A07 Security, B06 Waiting or C07 Logs to alternate access between the two nearby doors. Each selector room has an independent entrance. Both plates use black lettering. The active door reads READY. The other reads HELD and shows a small no-entry symbol below the plate. Each door has a free mechanical exit from inside. Changing a selection never closes a moving door or traps a player.
 
-The first reception CRT reads **Collect badge → Witness signature → Return badge**. Each selector names its target room. The player infers which room performs the next task from the space around it. No inventory screen or required document collection.
+The first reception CRT reads **Collect badge → Witness signature → Return badge**. Each selector shows the current room and the alternative. The player infers which room performs the next task from the space around it. No inventory screen or required document collection.
 
 | Desk | Choices | Evidence and result |
 |---|---|---|
@@ -54,13 +54,13 @@ The first reception CRT reads **Collect badge → Witness signature → Return b
 | B | INTERVIEW / OBSERVATION | The interview desk has one chair. Behind the glass a second desk is labelled WITNESS. Stamp the pass in OBSERVATION to release B–C. |
 | C | RETURNS / DISPOSAL | A posted closing procedure says signed passes must be logged before shredding. Feed the signed pass into RETURNS to clear the lift hold. DISPOSAL only accepts expired blanks. |
 
-PRINT, INTERVIEW and DISPOSAL stay physically open until all three steps are logged. Completed steps retain access. A wrong room provides a useful clue and a short exit. Readers explain what is missing. Repeated interactions cannot consume progress twice.
+Initially PRINT, INTERVIEW and DISPOSAL are unlocked. Reloading restores the correct selection for each completed step. A wrong room provides a useful clue and a short exit. Readers explain what is missing. Repeated interactions cannot consume progress twice.
 
 On the first visit to B and C, the player can unlatch the respective return door from the wing side. Each becomes a permanent two-way shortcut. The long route remains usable. After returning the badge, earlier doors retain clearance. Returning to Floor 6 is always possible.
 
-## Optional story beat
+## Reception closing sequence
 
-The Floor 3 terminal already says `ACTIVE USERS: 1`. Echo it once behind reception. After the pass is returned, the same display still reads `ACTIVE USERS: 1`, with a second line underneath, `VISITORS: 0`. Leave the discrepancy unexplained. This is draft screen text only.
+Returning the pass starts a call on the middle phone. Within 10 m of that phone the lobby ceiling lights go out in rows, starting at the corridor. Answer with E within 1 m. The three displays read PASS RETURNED, ACTIVE USERS: 1 and VISITORS: 0. The first reception CRT links the call to the open Floor 03 session. The witness terminal matches the observer to the visitor. Reloading a completed visit restores the dark lobby without replaying the call.
 
 ## Integration and acceptance
 

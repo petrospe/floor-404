@@ -48,7 +48,7 @@ func set_music_db(db: float) -> void:
 
 func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
-	if camera != null and active_floor in ["F03", "F04", "F05", "F06"]:
+	if camera != null and active_floor != "":
 		_update_rain(camera.global_position)
 	elif _rain.playing:
 		_rain.stop()
