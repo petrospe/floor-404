@@ -11,6 +11,7 @@ var discovered_entries: Array[String] = []
 ## Optional progression that is not a panel or an elevator. Absent on older saves.
 var world_flags: Array[String] = []
 const KNOWN_FLAGS: Array[String] = [
+	"f07_issue", "f07_witness", "f07_return", "f07_RB", "f07_RC",
 	"f05_stair_key", "f05_stair_unlocked",
 	"f06_dispatch", "f06_relay", "f06_exhaust", "f06_pump", "f06_interlock"
 ]
@@ -27,6 +28,10 @@ func is_panel_complete(panel_id: String) -> bool:
 
 
 func is_elevator_active(elevator_id: String) -> bool:
+	if elevator_id == "F07_DOWN":
+		return true
+	if elevator_id == "F07_UP":
+		return false
 	return activated_elevators.has(elevator_id)
 
 

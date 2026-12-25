@@ -234,7 +234,7 @@ func refresh_auxiliary() -> void:
 func _refresh(message := "") -> void:
 	if not solved and message.is_empty():
 		message = "AUX READY" if GameState.has_flag("f06_interlock") else "AUX OFF   /   SEE R25"
-	meter.text = "%d / 6    %s" % [demand(mask), "POWER ON   /   LIFT OUT OF SERVICE" if solved else message]
+	meter.text = "%d / 6    %s" % [demand(mask), "POWER ON   /   LIFT 07 READY" if solved else message]
 	meter.modulate = Color("ffac73") if message not in ["", "AUX READY"] else Color("adf9dc")
 	for i in 4:
 		var on := bool(mask & (1 << i))

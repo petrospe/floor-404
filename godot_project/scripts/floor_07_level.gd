@@ -1,5 +1,5 @@
 extends "res://scripts/standard_floor.gd"
-## Detached lighting study. Never register the preview as a save destination.
+## Visitor Services. Direct scene previews keep their progress in memory.
 const PLAN := preload("res://scenes/floors/floor_07_plan.json")
 const LIGHT := preload("res://scenes/modular/light_panel.tscn")
 const FAULT := preload("res://scripts/floor_05_lamp.gd")
@@ -10,11 +10,16 @@ var finishes := {}
 var faults := {}
 var changes := []
 var stage := 0
+var reception_crt: Node3D
+var visitor_desks := {}
+var visits := preload("res://scripts/visitor_route.gd").new()
+var displays: Array[Vector3] = []
 var preview_label := Label.new()
 var preview_timer := Timer.new()
 
 
 func _ready() -> void:
+	GameState.note_floor(floor_id)
 	_environment(false)
 	_build(_plan())
 	preload("res://scripts/wall_corners.gd").install(self)
@@ -29,11 +34,18 @@ func _ready() -> void:
 	preview_timer.one_shot = true
 	preview_timer.timeout.connect(preview_label.hide)
 	add_child(preview_timer)
-	set_stage(0)
+	add_child(visits)
+	visits.install(self)
+	FloorTransition.apply_pending_spawn(self)
+	Atmosphere.claim(floor_id)
 	var player := get_node("CharacterBody3D")
 	player.footstep_triggered.connect(func(surface: StringName):
 		player.get_node("Footstep").volume_db = {&"carpet": -8.0, &"marble": -1.0, &"tile": -3.0}.get(surface, -2.0)
 	)
+
+
+func _exit_tree() -> void:
+	Atmosphere.release(floor_id)
 
 
 # Sheet origin is the upper left. Both world axes decrease across the page.
@@ -86,7 +98,11 @@ func _plan() -> Dictionary:
 		edges[_boundary(12, y, true)] = "glass"
 	edges[_boundary(10, 17.5, true)] = "glass"
 	var start := Vector3(38, 0.05, 2)
-	return {"rooms":rooms, "overrides":edges, "floor":CONCRETE, "cars":[], "panels":[],
+	rooms["10,0"] = "down_car"
+	zones[Vector2i(10,0)] = "S"
+	edges[_boundary(6,17.5,true)] = "elevator"
+	return {"rooms":rooms, "overrides":edges, "floor":CONCRETE, "code":"07",
+		"cars":[{"x":10,"z":0,"edge":"w","id":"F07_DOWN","lit":6}], "panels":[],
 		"continue_at":start, "continue_yaw":PI/2,
 		"arrivals":{"FromF06":{"at":start, "yaw":PI/2}}}
 
@@ -132,6 +148,8 @@ func _finish(zone: String) -> Material:
 
 
 func _lamp(cell: Vector2i, room: String) -> void:
+	if room.ends_with("car"):
+		return
 	var panel := LIGHT.instantiate() as Node3D
 	panel.position = Vector3(cell.x * CELL + 2, 3.30, cell.y * CELL + 2)
 	var glow := panel.get_node("Glow") as OmniLight3D
@@ -164,7 +182,6 @@ func _lamp(cell: Vector2i, room: String) -> void:
 
 func set_stage(value: int) -> void:
 	stage = clampi(value, 0, 3)
-	_show_stage()
 	for change in changes:
 		var on: bool = stage >= change[0] if change[0] == 2 else stage < change[0]
 		change[1].visible = on
@@ -181,10 +198,13 @@ func _show_stage() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if GameState.session_started:
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode in [KEY_F1, KEY_F2, KEY_F3, KEY_F4]:
 		set_stage(event.keycode - KEY_F1)
+		_show_stage()
 	elif event.keycode in [KEY_F5, KEY_F6, KEY_F7, KEY_F8]:
 		var player := get_node("CharacterBody3D")
 		if player.is_input_suspended():
@@ -210,7 +230,7 @@ func _furnish() -> void:
 			_bit(self, at + Vector3.UP*y, Vector3(0.09,0.07,4), trim)
 		for z in [-1.97,0.0,1.97]:
 			_bit(self, at + Vector3(0,1.70,z), Vector3(0.08,3.4,0.06), trim)
-	for x in [39.84,12.16]:
+	for x in [12.16]:
 		_bit(self, Vector3(x,2.55,2), Vector3(0.15,0.14,2.15), trim)
 		for edge in [-1,1]:
 			_bit(self, Vector3(x,1.24,2+edge*1.03), Vector3(0.15,2.48,0.09), trim)
@@ -235,10 +255,12 @@ func _reception(trim: Material) -> void:
 	for x in [28.44,30.80,33.20,35.56]:
 		_solid(Vector3(x,0.36,12.07), Vector3(0.08,0.72,1.14), wood)
 	for x in [29.6,32.0,34.4]:
-		_reception_item(CRT, Vector3(x,0.78,11.99), 0.55, 0.64)
+		var monitor := _reception_item(CRT, Vector3(x,0.78,11.99), 0.55, 0.64)
+		if reception_crt == null:
+			reception_crt = monitor
 		_reception_item(KEYBOARD, Vector3(x,0.78,12.47), 0.075, 0.46)
 		_reception_item(DESKTOP, Vector3(x+0.87,0,12.22), 0.57, 0.55)
-		_reception_item(SWIVEL, Vector3(x,0,13.25), 1.14, 0.71, PI)
+		_reception_item(SWIVEL, Vector3(x - (0.72 if x == 29.6 else 0.0),0,13.25), 1.14, 0.71, PI)
 		if x != 32.0:
 			_reception_item(PENCILS, Vector3(x+0.52,0.78,12.10), 0.20, 0.14)
 	ACCESSORIES.install(self)
@@ -260,6 +282,7 @@ func _lobby_equipment() -> void:
 		add_child(tv)
 		var bounds := _world_bounds(tv)
 		spacing = bounds.size.x + 1.0
+		displays.append(Vector3(32 + index * spacing, 1.89, 0.1 + bounds.size.z))
 		tv.position += Vector3(32 + index * spacing, 1.89, 0.099) - Vector3(bounds.get_center().x, bounds.get_center().y, bounds.position.z)
 		_box_around(tv)
 
@@ -306,12 +329,13 @@ func _counter_lamp(x: float, trim: Material) -> void:
 
 
 # The imported models have different origins. Seat each mesh by its actual bounds.
-func _reception_item(model: PackedScene, at: Vector3, height: float, span: float, yaw := 0.0) -> void:
+func _reception_item(model: PackedScene, at: Vector3, height: float, span: float, yaw := 0.0) -> Node3D:
 	var item := _prop(model, at, yaw, height, span)
 	if model == SWIVEL:
 		item.scale *= 1.26
 	var bounds := _world_bounds(item)
 	item.position += at + Vector3.UP * bounds.size.y * 0.5 - bounds.get_center()
+	return item
 
 
 const CLEANING := preload("res://scenes/modular/cleaning_station.tscn")
@@ -326,13 +350,18 @@ func _fit_room(room: Dictionary) -> void:
 	if room.name == "WC":
 		_washroom(cells)
 		return
+	if room.id in ["A06","C06"]:
+		var left: bool = room.id == "A06"
+		_station("A" if left else "C", Vector3(40 if left else 24,0,30), Vector3.RIGHT if left else Vector3.LEFT, PI/2 if left else -PI/2)
+		_station("copier",Vector3(44 if left else 20,0,32),Vector3.FORWARD,PI)
+		return
 	if room.id == "B04":
 		# A single chair faces the observation glass across a narrow writing table.
-		_station("desk", Vector3(18.9,0,68.6), Vector3.RIGHT, PI/2)
+		_station("B", Vector3(18.9,0,68.6), Vector3.RIGHT, PI/2)
 		_prop(PLANT, Vector3(23,0,71), 0, 1.65, 1.1)
 		return
 	if room.id == "B05":
-		_station("terminal", Vector3(16,0,68.6), Vector3.LEFT, -PI/2)
+		_station("witness", Vector3(16,0,68.6), Vector3.LEFT, -PI/2)
 		_station("rack", Vector3(8,0,70), Vector3.RIGHT, PI/2)
 		_station("cabinet", Vector3(8,0,66), Vector3.RIGHT, PI/2)
 		return
@@ -340,7 +369,7 @@ func _fit_room(room: Dictionary) -> void:
 		var issue: bool = room.id == "A05"
 		var direction := Vector3.RIGHT if issue else Vector3.LEFT
 		var origin := Vector3(40 if issue else 24,0,34)
-		_station("counter", origin + direction*1.65, direction, PI/2 if issue else -PI/2)
+		_station("issue" if issue else "return", origin + direction*1.65, direction, PI/2 if issue else -PI/2)
 		_station("cabinet", origin, direction, PI/2 if issue else -PI/2)
 		_station("terminal", origin + direction*6 + Vector3.BACK*2, Vector3.FORWARD, PI)
 		_station("plant", origin + direction*3.5 + Vector3.FORWARD*2, Vector3.BACK, 0)
@@ -406,21 +435,32 @@ func _station(kind: String, wall: Vector3, inward: Vector3, yaw: float) -> void:
 			cart.position = wall + inward * 0.60
 			cart.rotation.y = yaw
 			add_child(cart)
-		"counter", "desk", "terminal", "files":
+		"counter", "desk", "terminal", "files", "issue", "return", "witness", "A", "B", "C":
 			var top := Node3D.new()
 			top.position = wall + inward * 0.59 + Vector3.UP * 0.75
 			top.rotation.y = yaw
 			add_child(top)
-			_solid(top.position, across.abs()*1.84 + inward.abs()*0.78 + Vector3.UP*0.06, _flat(Color("875f48"), 0.6))
+			var selector := kind in ["A", "B", "C"]
+			var computer := selector or kind in ["terminal", "issue", "return", "witness"]
+			var extra := 0.12 if computer else 0.0
+			_solid(top.position + inward*extra*0.5, across.abs()*1.84 + inward.abs()*(0.78+extra) + Vector3.UP*0.06, _flat(Color("875f48"), 0.6))
 			for side in [-1,1]:
 				_solid(top.position + across*0.84*side - Vector3.UP*0.39, across.abs()*0.06 + inward.abs()*0.70 + Vector3.UP*0.72, _flat(Color("544840"), 0.7))
+			if computer:
+				_reception_item(KEYBOARD, top.position + inward*0.38 + Vector3.UP*0.03, 0.075, 0.46, yaw)
+				_reception_item(DESKTOP, top.position + across*0.59 - Vector3.UP*0.75, 0.57, 0.55, yaw)
 			if kind == "terminal":
-				_on_table(CRT, top, -across*0.18, yaw, 0.52, 0.68)
+				_on_table(CRT, top, -inward*0.07, yaw, 0.52, 0.68)
 			if kind == "counter":
 				var tray := _flat(Color("344052"), 0.45)
 				_bit(top, Vector3(0,0.05,0), Vector3(0.42,0.04,0.32), tray)
 				_bit(top, Vector3(0,0.072,0), Vector3(0.34,0.005,0.25), _flat(Color("ddd7bb"), 0.8))
-			_on_table(BOOKS, top, across*0.61, yaw, 0.22, 0.33)
+			if selector or kind in ["issue", "return", "witness"]:
+				visitor_desks[kind] = top
+			if not selector and kind != "witness":
+				_on_table(BOOKS, top, across*0.61, yaw, 0.22, 0.33)
+			if kind == "witness" or kind == "B":
+				_prop(CHAIR, wall + inward*1.35 - across*0.78, yaw + PI, 1.0, 0.56)
 			if kind in ["desk", "terminal"]:
 				_prop(CHAIR, wall + inward*1.35, yaw + PI, 1.0, 0.56)
 		"seats":
@@ -455,4 +495,3 @@ func _washroom(cells: Array[Vector2i]) -> void:
 		_toilet_stall("n", x, x+4, z, z+8, x+2, 1.25)
 		_sink_one("s", x, x+4, z, z+8, x+2)
 		_prop(BIN, Vector3(x+0.6,0,z+0.5), 0, 0.52, 0.38)
-

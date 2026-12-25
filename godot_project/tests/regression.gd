@@ -259,7 +259,7 @@ func check_registry() -> void:
 	for id in FloorRegistry._elevators:
 		var e := FloorRegistry.elevator(id)
 		valid = valid and FloorRegistry.has_floor(e.source) and FloorRegistry.has_floor(e.destination) and FloorRegistry.elevator_id_for_panel(e.panel) == id
-	check(valid and FloorRegistry.scene_path("F06") != "" and FloorRegistry.scene_path("F07").is_empty(), "registry routes and panel mappings")
+	check(valid and FloorRegistry.scene_path("F06") != "" and FloorRegistry.scene_path("F07") != "" and FloorRegistry.scene_path("F08").is_empty(), "registry routes and panel mappings")
 	var counts := {}
 	for id in StoryCatalog.ENTRIES:
 		var floor_id: String = StoryCatalog.entry(id).floor
@@ -790,6 +790,8 @@ func stairs(door: Node) -> void:
 	check_doorways()
 	check_indoor_lights(GameState.current_floor)
 	check_restrooms(GameState.current_floor)
+	level._car_doors[Vector2i(5,0)].force_open()
+	await get_tree().create_timer(0.9).timeout
 	check_six_routes()
 	var counts := {}
 	var racks_ok := true
@@ -869,6 +871,7 @@ func stairs(door: Node) -> void:
 	board.press(5)
 	check(board.solved and SaveManager.load_save() and GameState.is_panel_complete("F06_UP_PANEL") and GameState.is_elevator_active("F06_UP") and not FloorTransition.arriving, "F06 transfer persists")
 	check_office_power(false)
+	await check_seven()
 	# Simulate a pre-auxiliary solved save without the five new flags.
 	var legacy := GameState.to_dictionary().duplicate(true)
 	legacy.world_flags = ["f05_stair_key", "f05_stair_unlocked"]
@@ -937,6 +940,74 @@ func check_office_power(powered: bool) -> void:
 		var expected: bool = powered or (not office and glow not in level.hall_cutoff)
 		valid = valid and lit == expected and (glow.light_energy > 0) == expected
 	check(valid and offices == 43 and level.hall_cutoff.size() == 32, "F06 office lights and diffusers %d powered %s" % [offices, powered])
+
+
+func check_seven() -> void:
+	await ride_seven("F06_UP", "F07", "FromF06")
+	var route = level.visits
+	check(route.stage == 0 and route.selected == [1,2,5], "F07 initial desk routing")
+	for id in ["A","B","C","issue","witness","return","guide"]:
+		var screen: Label3D = route.pads[id]
+		var eye := screen.global_position + screen.global_basis.z * 1.9
+		eye.y = 1.65
+		for side in [-1,1]:
+			var aim: Vector3 = screen.global_position + screen.global_basis.x * side * 0.27
+			var query := PhysicsRayQueryParameters3D.create(eye,aim)
+			var result := player.get_world_3d().direct_space_state.intersect_ray(query)
+			check(result.get("collider") == screen.get_parent(),"F07 off-centre aim " + id)
+	for mask in 8:
+		for i in 3:
+			var target := 2*i + ((mask >> i) & 1)
+			if route.selected[i] != target:
+				route.select_room(i)
+			check(not route.doors[route.ROOMS[target]].locked and route.doors[route.ROOMS[route.CORRECT[i] ^ 1]].is_open() and route.doors[route.ROOMS[route.CORRECT[i]]].locked == (target != route.CORRECT[i]), "F07 routing %d desk %d" % [mask,i])
+		for key in route.doors:
+			check(route.restrictions[key].visible == route.doors[key].locked, "F07 restriction %d %s" % [mask,key])
+	route.complete(1)
+	check(route.stage == 0 and route.doors.AB.locked and route.doors.BC.locked, "F07 no signature without badge")
+	for i in 3:
+		if route.selected[i] != route.CORRECT[i]:
+			route.select_room(i)
+		var pad = route.pads[["issue","witness","return"][i]]
+		var at: Vector3 = pad.global_position + pad.global_basis.z * 1.65
+		at.y = 1.65
+		var ray := PhysicsRayQueryParameters3D.create(at, pad.global_position - pad.global_basis.z * 0.06)
+		var reader = player.get_world_3d().direct_space_state.intersect_ray(ray).get("collider")
+		check(reader != null and reader.has_method("interact"), "F07 reader in reach %d" % i)
+		reader.interact(player)
+		reader.interact(player)
+		check(route.stage == i+1 and SaveManager.load_save() and GameState.has_flag(route.FLAGS[i]), "F07 idempotent and saved step %d" % i)
+		await FloorTransition.go_to("F07","ContinueSpawn")
+		level = get_tree().current_scene
+		player = get_tree().get_first_node_in_group("player")
+		route = level.visits
+		check(route.stage == i+1, "F07 restored step %d" % i)
+	for key in ["RC","RB"]:
+		var normal: Vector3 = route.labels[key].global_basis.z
+		var point: Vector3 = route.labels[key].global_position
+		point.y = 0.05
+		player.global_position = point + normal
+		route.doors[key].interact(player)
+		check(route.doors[key].locked, "F07 lobby cannot bypass "+key)
+		player.global_position = point - normal
+		route.doors[key].interact(player)
+		check(not route.doors[key].locked and GameState.has_flag("f07_"+key), "F07 wing release "+key)
+	check(not GameState.is_elevator_active("F07_UP") and route.screens[1].text.contains("VISITORS: 0"), "F07 final display and hold")
+	await ride_seven("F07_DOWN","F06","FromF07")
+
+
+func ride_seven(car: String, destination: String, marker: String) -> void:
+	for node in level.find_children("*","StaticBody3D",true,false):
+		if node is ElevatorPanel and node.elevator_id == car:
+			node.interact(player)
+			break
+	check(FloorTransition.arriving, car + " started")
+	var deadline := Time.get_ticks_msec() + 45000
+	while FloorTransition.arriving and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	level = get_tree().current_scene
+	player = get_tree().get_first_node_in_group("player")
+	check(not FloorTransition.arriving and GameState.current_floor == destination and player.position.distance_to(level.get_node(marker).position) < 0.15, car + " safe arrival")
 
 
 func check_six_routes() -> void:

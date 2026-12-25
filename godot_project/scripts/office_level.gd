@@ -101,6 +101,8 @@ var _dead_lamp_mat: StandardMaterial3D
 var _bottle_mat: StandardMaterial3D
 
 
+var _calls := preload("res://scripts/office_calls.gd").new()
+
 func _ready() -> void:
 	GameState.note_floor("F04")
 	_geometry = Node3D.new()
@@ -2129,6 +2131,8 @@ func _cubicle(at: Vector3, yaw: float = 0.0) -> void:
 		node.add_child(body)
 	_crt(node, Vector3(0.0, 0.84, 0.46), 0.0)
 	_keyboard(node, Vector3(0.02, 0.84, 0.7))
+	if _calls.phones.size() < 2:
+		_calls.place(self, 4, node.to_global(Vector3(-0.49, 0.84, 0.57)), yaw)
 	_maybe_pencil(node, Vector3(0.48, 0.84, 0.38))
 	# The task chair's origin is the middle of the base. Yaw PI points the seat at the desk.
 	# Pulled forward of the 0.84 m top so the larger seat stays clear of it.
@@ -2607,6 +2611,8 @@ func _furnish_room(room: Array, variant: int) -> void:
 			_table(pos)
 			_crt(_geometry, pos + Vector3(-0.1, 0.82, -0.12), 0.0)
 			_keyboard(_geometry, pos + Vector3(-0.05, 0.82, 0.18))
+			if Vector2i(pos.x, pos.z) in [Vector2i(26,26), Vector2i(26,74), Vector2i(-14,98), Vector2i(-14,146)]:
+				_calls.place(self, 4, pos + Vector3(0.98, 0.815, 0.16), 0.0)
 			_maybe_pencil(_geometry, pos + Vector3(0.55, 0.82, 0.28))
 			_seat(pos, "n", 0.0, "swivel")
 		3:

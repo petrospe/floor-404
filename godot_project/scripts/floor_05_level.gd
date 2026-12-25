@@ -89,6 +89,7 @@ func _ready() -> void:
 	_service_panels()
 	_build_stair()
 	_furnish()
+	_dark_phones()
 	_card()
 	STORY.install(self)
 	_signs()
@@ -1048,6 +1049,21 @@ func _mirror(at: Vector3) -> void:
 	glass.roughness = 0.07
 	for mesh in mirror.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = glass
+
+
+func _dark_phones() -> void:
+	var calls := preload("res://scripts/office_calls.gd").new()
+	var paint := _paint(Color("504840"), 0.65)
+	for cell in [Vector2i(7,3), Vector2i(6,5), Vector2i(8,9)]:
+		for edge in ["e", "w", "n", "s"]:
+			if _kind(cell, edge) != "wall":
+				continue
+			var d := _delta(edge)
+			var outward := Vector3(d.x, 0, d.y)
+			var at := Vector3(cell.x * CELL + 2, 0.88, cell.y * CELL + 2) + outward * 1.72
+			_wall_box(at, Vector3(0.62, 0.05, 0.62) - outward.abs() * 0.22, paint)
+			calls.place(self, 5, at + Vector3.UP * 0.025, atan2(-outward.x, -outward.z))
+			break
 
 
 func _furnish() -> void:

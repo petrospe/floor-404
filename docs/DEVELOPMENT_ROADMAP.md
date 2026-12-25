@@ -514,3 +514,18 @@ Replaced the three procedural handsets with a shared [IP phone by Demycs](https:
 - Floor 7 reception phones ring within 1 m horizontally. E answers once per approach. Local ElevenLabs Modern office desk phone ringing twice and freesound_community-sit_verfuegbar-108238 (first 1.5 s repeated three times) converted to mono WAV. Verified three triggers, prompt, pickup and reset in rendered preview with dummy audio. Listening check pending.
 - Floor 7 lobby preview checked in Forward+. Three off-state displays spaced 1 m apart (BlendKit Tv screen led, 6ca4c365-8d52-4c1e-bf83-538c2adc2f23, royalty_free, 1K converted to GLB with dark glass), four Floor 4 style cameras with red indicators and two counter lamps.
 - Existing keyboards on floors 3, 4, 5 and 7 use the keyboard mesh from BlendKit Keyboard and Mouse white (278d7a2d-9eaf-4df4-a33b-4ee305933aa6, royalty_free, 1K). Checked orientation at reception. No separate keyboard placement on floor 6.
+- Office phones F03/F04/F05/F06 (5/6/3/5). Single call with 25% chance per approach, nearby blocked line of sight can trigger a distant ring. E within 1 m. F05 answers silently, F06 office power transfer cuts phones. Verified 19 pickups with forced probability in detached test and viewed F05 prompt.
+- Phone answers use the original freesound_community Pixabay MP3s from Downloads. Reception plays Out of Service Europe (105771), F03/F04 play Dialing Tone Europe (105990). F05 stays silent and F06 retains the existing WAV.
+
+### Floor 7 visitor route (2026-12-25)
+
+- Connected the solved Floor 6 transfer to Floor 7 and enabled the return trip. Floor 8 remains held.
+- E switches room access and operates the readers. The three transactions and two wing-side latches use existing world flags. Lighting and lobby displays follow completed steps.
+- Isolated regression passed 268 checks including eight selection combinations, repeated reader use, reload after each transaction, shortcut release from C then B and lift travel both ways. Live save hash unchanged.
+- Forward+ eye-height captures show [arrival displays](screenshots/f07/vis_screens.png), [witness desk](screenshots/f07/vis_witness.png) and [return displays](screenshots/f07/vis_final.png). The visitor count appears on the central TV.
+- Pending manual end-to-end navigation, all inside exits, reverse shortcut order, forced save failure and Low/High comparisons.
+- Removed the overlapping Floor 6 destination label above the Floor 7 lift. The floor indicator remains.
+- Floor 7 uses [door-mounted plates](screenshots/f07/vis_door.png) on ten puzzle doors and green CRT prompts at Issue, Observation and Returns. Wall selectors remain in place. Checked both plate faces and three desk views in Forward+. Regression passed 268 checks with unchanged live save.
+- Added white keyboards and under-desk towers to Floor 7 CRT stations. Verified all three reader views and a standalone scene reload from stage 3 to 0. Regression passed 268 checks. Live save unchanged.
+- Replaced the three Floor 7 wall selectors with [CRT desks](screenshots/f07/vis_selector.png) between each pair of doors. Black lettering and a 13.5 cm no-entry symbol indicate access on ten doors. The symbol uses the supplied 58595b2a4f6ae202fedf2837.png. Checked A/B/C in Forward+ and added lock visibility checks across eight selector combinations.
+- Floor 7 selectors moved into Print, Interview and Disposal. Their doors stay open until completion. Enlarged CRT targets and moved chairs aside. The [first reception CRT](screenshots/f07/vis_guide.png) opens the [route instructions](screenshots/f07/vis_read.png) through StoryReader without changing the catalog. Verified all three open entrances in Forward+.

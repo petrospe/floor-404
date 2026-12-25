@@ -1,6 +1,6 @@
 # Floor 7 — After Hours
 
-Standalone shell and lighting preview. The puzzle and story below remain design targets.
+The visitor route and round trip from Floor 6 are playable. The design below describes the targets. See the roadmap for test coverage.
 
 ## The first minute
 
@@ -44,17 +44,17 @@ Keep the outside windows rainy. Reuse shared lighting, sockets, ventilation, doo
 
 ## Puzzle — One visitor at a time
 
-Each local desk routes a single visitor pass to one of two doors. Press E at a labelled selector to switch which door accepts entry. The active door shows a steady lamp and the word READY. The other reads HELD. Each door has a free mechanical exit from inside. Changing a selection never closes a moving door or traps a player.
+Use E on the CRT inside PRINT, INTERVIEW or DISPOSAL to release the corresponding task room. Both plates use black lettering. The active door reads READY. The other reads HELD and shows a small no-entry symbol below the plate. Each door has a free mechanical exit from inside. Changing a selection never closes a moving door or traps a player.
 
-The route card at reception reads **Collect badge → Witness signature → Return badge**. Each desk names the two rooms it serves. The player infers which room performs the next task from the space around it. No inventory screen or required document collection.
+The first reception CRT reads **Collect badge → Witness signature → Return badge**. Each selector names its target room. The player infers which room performs the next task from the space around it. No inventory screen or required document collection.
 
 | Desk | Choices | Evidence and result |
 |---|---|---|
-| A | PRINT / ISSUE | A sign at the printer directs collections to ISSUE. Use the tray there to take the visitor pass. The A–B reader now accepts it. |
+| A | PRINT / ISSUE | A sign at the printer directs collections to ISSUE. Use the CRT there to take the visitor pass. The A–B reader now accepts it. |
 | B | INTERVIEW / OBSERVATION | The interview desk has one chair. Behind the glass a second desk is labelled WITNESS. Stamp the pass in OBSERVATION to release B–C. |
 | C | RETURNS / DISPOSAL | A posted closing procedure says signed passes must be logged before shredding. Feed the signed pass into RETURNS to clear the lift hold. DISPOSAL only accepts expired blanks. |
 
-Start A on PRINT, B on OBSERVATION and C on DISPOSAL. The middle desk already points the right way. Avoid teaching the player to toggle every switch automatically. A wrong room provides a useful clue and a short exit. Readers explain what is missing. Repeated interactions cannot consume progress twice.
+PRINT, INTERVIEW and DISPOSAL stay physically open until all three steps are logged. Completed steps retain access. A wrong room provides a useful clue and a short exit. Readers explain what is missing. Repeated interactions cannot consume progress twice.
 
 On the first visit to B and C, the player can unlatch the respective return door from the wing side. Each becomes a permanent two-way shortcut. The long route remains usable. After returning the badge, earlier doors retain clearance. Returning to Floor 6 is always possible.
 
@@ -65,7 +65,7 @@ The Floor 3 terminal already says `ACTIVE USERS: 1`. Echo it once behind recepti
 ## Integration and acceptance
 
 - Start with a greybox of reception, the six choice rooms, both gates and both shortcuts. Playtest the route without developer directions before furnishing the full floor.
-- Floor 6 already defines FromF07 and persists F06_UP_PANEL. Its lift frontage is still solid. Connect both directions only after adding a functioning cabin, registry routes and safe FromF06, ContinueSpawn and FromF07 arrivals. Respect existing solved saves and never force travel.
+- Floor 6 already defines FromF07 and persists F06_UP_PANEL. The shared lift now connects both directions via FromF06 and FromF07. ContinueSpawn restores the visitor stage. Respect existing solved saves and never force travel.
 - Persist pass issuance, witnessing, return and both shortcuts through existing world flags. Derive access from completed steps. Restore a usable desk selection on reload. Confirm a successful save before showing irreversible completion.
 - Until Floor 8 exists, show PASS RETURNED / LIFT HELD and keep the onward lift unavailable. Never send the player to a missing scene.
 - Test all eight selector combinations, free exit from every room, both shortcuts in both orders, repeat use, save failure, reload after every step and a round trip through Floor 6. Check actual player clearance with furniture and swinging doors.
@@ -73,7 +73,7 @@ The Floor 3 terminal already says `ACTIVE USERS: 1`. Echo it once behind recepti
 
 ## Previewing the lighting study
 
-Open `res://scenes/floors/floor_07.tscn` in Godot 4.7.2 and press F6 to run the current scene. Walk with WASD and use E on doors. This preview skips floor registration. Lift fronts are placeholders and the doors are ordinary hinged leaves. No puzzle progress is saved.
+Open `res://scenes/floors/floor_07.tscn` in Godot 4.7.2 and press F6 to run the current scene. Walk with WASD and use E on doors. Use E at selectors and desk readers. Close the selected door before switching. Standalone visitor progress stays local. In normal sessions, completed steps and released shortcuts persist and the lighting follows progress.
 
 | Key | Preview |
 |---|---|
@@ -88,7 +88,7 @@ The runtime grid snaps openings on grid intersections to the next cell centre al
 
 ## Furniture preview
 
-The 70 rooms now have a first furniture pass. The six puzzle rooms contain props only. Try the following sequences in the standalone scene. Jumping keeps the current lighting stage. The stage indicator hides after three seconds.
+The 70 rooms now have a first furniture pass. The six puzzle rooms now include readers or directional clues. Try the following sequences in the standalone scene. Jumping keeps the current lighting stage. The stage indicator hides after three seconds.
 
 | Jump | View | Lighting comparison |
 |---|---|---|

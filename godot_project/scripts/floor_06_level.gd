@@ -7,8 +7,10 @@ const FIRE := preload("res://scripts/sealed_fire_door.gd")
 
 var office_lights: Array[OmniLight3D] = []
 var hall_cutoff: Array[OmniLight3D] = []
-var lobby_indicator: StandardMaterial3D
 
+
+
+var _calls := preload("res://scripts/office_calls.gd").new()
 
 func _ready() -> void:
 	_environment(true)
@@ -45,7 +47,7 @@ func _spec(_id: String) -> Dictionary:
 			rooms["%d,%d" % point] = use
 	for point in plan.zones.Hall:
 		rooms["%d,%d" % point] = "hall"
-	# The stair geometry lives on Five. Both lift fronts and the void stay solid.
+	rooms["5,0"] = "up_car"
 	var edges := {}
 	for group in ["doors", "windows"]:
 		for pair in plan[group]:
@@ -58,9 +60,10 @@ func _spec(_id: String) -> Dictionary:
 				edge = "e" if b.x > a.x else "w"
 			edges[_canon_key(a, edge)] = "door" if group == "doors" else "window"
 	var start := Vector3(2.96, 0.05, 50.6)
+	edges[_canon_key(Vector2i(5,0), "n")] = "elevator"
 	return {
 		"rooms": rooms, "overrides": edges, "floor": CONCRETE, "carpet_rooms": carpet,
-		"cars": [], "panels": [], "continue_at": start, "continue_yaw": 0.0,
+		"code":"06", "cars": [{"x":5,"z":0,"edge":"n","id":"F06_UP","lit":7}], "panels": [], "continue_at": start, "continue_yaw": 0.0,
 		"arrivals": {
 			"FromStair": {"at": start, "yaw": 0.0},
 			"FromF07": {"at": Vector3(22, 0.05, 6), "yaw": PI}
@@ -69,6 +72,8 @@ func _spec(_id: String) -> Dictionary:
 
 
 func _lamp(cell: Vector2i, room: String) -> void:
+	if room.ends_with("car"):
+		return
 	var panel := LIGHT.instantiate() as Node3D
 	panel.position = Vector3(cell.x * CELL + 2, 2.9 + LIFT, cell.y * CELL + 2)
 	var glow := panel.get_node("Glow") as OmniLight3D
@@ -125,8 +130,8 @@ func _furnish() -> void:
 	sign.position = Vector3(door.position.x, 2.84, 51.94)
 	sign.rotation.y = PI
 	add_child(sign)
-	# Opposing faces on solid walls. No call buttons or legacy activation path.
-	for side in [-1, 1]:
+	# Only the condemned shaft remains a solid frontage.
+	for side in [1]:
 		var z := 52.0 if side == 1 else 4.0
 		_bit(self, Vector3(22, 1.2, z - side * 0.13), Vector3(2.12, 2.4, 0.06), trim)
 		for half in [-1, 1]:
@@ -135,8 +140,6 @@ func _furnish() -> void:
 		red.emission_enabled = true
 		red.emission = Color("fd3218")
 		_bit(self, Vector3(22, 2.32, z - side * 0.17), Vector3(0.16, 0.045, 0.025), red)
-		if side == -1:
-			lobby_indicator = red
 	_equip()
 	# Stair and lift approaches, cooling, transfer and server corridors.
 	for spot in [Vector2(1.0, 51.60), Vector2(19.0, 51.60), Vector2(35.60, 46),
@@ -156,6 +159,7 @@ func _furnish() -> void:
 
 
 func _transfer() -> void:
+	_calls.cut_power()
 	for glow: OmniLight3D in office_lights + hall_cutoff:
 		glow.light_energy = 0.0
 		# The diffuser is independent of Glow. Never edit the shared GLB material.
@@ -167,8 +171,6 @@ func _transfer() -> void:
 					dark.emission_enabled = false
 					dark.albedo_color = Color(0.12, 0.13, 0.14)
 					mesh.set_surface_override_material(i, dark)
-	lobby_indicator.emission = Color("ffc24a")
-	lobby_indicator.albedo_color = lobby_indicator.emission
 
 
 func _equip() -> void:
@@ -206,7 +208,7 @@ func _equip() -> void:
 			var inward := Vector3.BACK.rotated(Vector3.UP, yaw)
 			var wall := Vector3(cell[0] * CELL + 2, 0, cell[1] * CELL + 2) - inward * 2
 			if kind == "T":
-				_workstation(wall, inward, yaw)
+				_workstation(wall, inward, yaw, room.id in ["R03","R10","R17","R35","R41"])
 				continue
 			# RACK is a complete bank of cabinets, authored at Floor 5 scale.
 			var technical: bool = room.name in ["Tools", "Ducts", "Parts", "Service"]
@@ -252,9 +254,11 @@ func _notice(message: String, cell: Vector2i, edge: String) -> void:
 	plate.add_child(label)
 
 
-func _workstation(wall: Vector3, inward: Vector3, yaw: float) -> void:
+func _workstation(wall: Vector3, inward: Vector3, yaw: float, with_phone: bool) -> void:
 	var across := Vector3.RIGHT.rotated(Vector3.UP, yaw)
 	var center := wall + inward * 0.53
+	if with_phone:
+		_calls.place(self, 6, center - across * 0.48 + Vector3.UP * 0.76, yaw)
 	var top := _flat(Color("847466"), 0.55)
 	var metal := _flat(Color("43474a"), 0.4, 0.3)
 	_solid(center + Vector3.UP * 0.73, (across.abs() * 1.55 + inward.abs() * 0.66) + Vector3.UP * 0.06, top)

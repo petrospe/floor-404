@@ -9,8 +9,8 @@ static func is_open() -> bool:
 	return _open
 
 
-static func open(entry_id: String) -> void:
-	if _open or entry_id == "":
+static func open(entry_id: String, notice: Dictionary = {}) -> void:
+	if _open or (entry_id == "" and notice.is_empty()):
 		return
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
@@ -18,15 +18,17 @@ static func open(entry_id: String) -> void:
 	for node in tree.root.get_children():
 		if node is ElectricalPanelUI:
 			return
-	if not StoryCatalog.has_entry(entry_id):
+	if entry_id != "" and not StoryCatalog.has_entry(entry_id):
 		push_warning("Floor 404 unknown story entry %s" % entry_id)
 		return
 	var reader := StoryReader.new()
 	reader._entry_id = entry_id
+	reader._notice = notice
 	reader.layer = 30
 	tree.root.add_child(reader)
 
 
+var _notice := {}
 var _entry_id := ""
 var _born := 0
 var _released := false
@@ -36,10 +38,11 @@ func _ready() -> void:
 	_open = true
 	_born = Engine.get_process_frames()
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var info := StoryCatalog.entry(_entry_id)
+	var info := StoryCatalog.entry(_entry_id) if _entry_id != "" else _notice
 	_suspend(true)
 	_build(str(info.get("title", "Note")), str(info.get("body", "")))
-	GameState.note_discovery(_entry_id)
+	if _entry_id != "":
+		GameState.note_discovery(_entry_id)
 
 
 func _exit_tree() -> void:

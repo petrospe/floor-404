@@ -81,6 +81,8 @@ var _stall_white: StandardMaterial3D
 var _mirror_glass: StandardMaterial3D
 
 
+var _calls := preload("res://scripts/office_calls.gd").new()
+
 func _ready() -> void:
 	GameState.note_floor("F03")
 	_environment()
@@ -775,6 +777,10 @@ func _furnish_office(id: String, _small: bool) -> void:
 		_on_desk(KEYBOARD, desk_node, local_aim * 0.2, face)
 		var screen := _on_desk(CRT, desk_node, -local_aim * 0.06, face)
 		screen.name = "DeskScreen"
+		if _calls.phones.size() < 5:
+			var top := _local_aabb(desk_node)
+			var spot := top.get_center() + Vector3(-0.54, top.size.y * 0.5, 0.12)
+			_calls.place(self, 3, desk_node.global_transform * spot, face)
 	if manager_node != null and desk_node != null:
 		_multi_work += 1
 	_dress_work(id, blockers)

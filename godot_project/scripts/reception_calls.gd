@@ -64,7 +64,15 @@ func _input(event: InputEvent) -> void:
 	answered = true
 	prompt.hide()
 	stop()
-	stream = ANSWER
+	_play_answer()
+
+
+func _play_answer() -> void:
+	_play_clip(preload("res://audio/out_of_service_europe_105771.mp3"))
+
+
+func _play_clip(clip: AudioStream) -> void:
+	stream = clip
 	volume_db = -11.0
 	play()
 
