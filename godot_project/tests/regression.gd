@@ -861,7 +861,13 @@ func stairs(door: Node) -> void:
 				ray.to = key.global_position + key.global_basis.x * side * 0.27
 				check(player.get_world_3d().direct_space_state.intersect_ray(ray).get("collider") == key, "F06 CRT off-centre aim %d" % key.index)
 	aux.activate(3)
+	var landing = level.get_node("SealedLanding")
+	check(not landing._open, "F06 shaft closed before first record")
 	aux.activate(1)
+	check(landing._open and landing._close_timer.is_stopped(), "F06 relay alone reveals shaft")
+	await get_tree().create_timer(0.9).timeout
+	var threshold := PhysicsRayQueryParameters3D.create(Vector3(22,1,51),Vector3(22,1,53),player.collision_mask,[player.get_rid()])
+	check(player.get_world_3d().direct_space_state.intersect_ray(threshold).get("collider") == landing, "F06 shaft threshold blocks entry")
 	aux.activate(3)
 	check(not GameState.has_flag("f06_exhaust"), "F06 both records required")
 	aux.activate(0)
@@ -886,6 +892,7 @@ func stairs(door: Node) -> void:
 	player = get_tree().get_first_node_in_group("player")
 	check_office_power(false)
 	check(level.get_node("Auxiliary").completed and level.get_node("TransferBoard").solved, "F06 previous solves stay valid")
+	check(level.get_node("SealedLanding")._open, "F06 restored shaft remains open")
 	await get_tree().physics_frame
 	await stair_trip("Floor5Door", "F05", "FromF06Stair")
 	player.set_physics_process(false)

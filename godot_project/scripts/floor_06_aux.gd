@@ -1,4 +1,5 @@
 extends Node3D
+signal instruction_read
 ## Dispatch and Relay each supply one constraint for the R25 starter.
 const FLAGS := ["f06_dispatch", "f06_relay", "f06_interlock", "f06_exhaust", "f06_pump"]
 const ORDER := [3, 4, 2]
@@ -145,6 +146,8 @@ func activate(i: int) -> void:
 			_refresh("SAVE FAILED   /   RETRY")
 		return
 	_refresh()
+	if i < 2:
+		instruction_read.emit()
 	if i == 2:
 		get_parent().get_node("TransferBoard").refresh_auxiliary()
 

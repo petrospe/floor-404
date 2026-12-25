@@ -42,20 +42,30 @@ const LEAF_CENTER_Y := 1.26
 const LEAF_HEIGHT := 2.48
 const FRAME_TOP := 3.4
 const WALL_DEPTH := 0.12
+const WALL_MODEL := preload("res://models/office/wall_4x3.glb")
+const CORNERS := preload("res://scripts/wall_corners.gd")
+
+
+func _landing_walls() -> void:
+	add_to_group("lift_front")
+	for left in [true, false]:
+		var wall := WALL_MODEL.instantiate() as Node3D
+		var visual := wall.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		visual.mesh = CORNERS.landing_wall(visual.mesh, 1.16, left)
+		wall.scale.y = FRAME_TOP / 3.0
+		add_child(wall)
 
 
 func build(floor_number: String, outside_z: float) -> void:
 	var steel := _material(Color(0.74, 0.75, 0.77), 0.22, 0.82)
 	var trim := _material(Color(0.55, 0.56, 0.58), 0.4, 0.65)
-	var wall := _material(Color(0.62, 0.63, 0.65), 0.7, 0.15)
 	var lamp := _material(Color(0.9, 0.92, 0.9), 0.4, 0.0, Color(0.9, 0.95, 0.92), 4.0)
 	var frame_center := FRAME_TOP * 0.5
 	var header_bottom := 2.4
 	var header_height := FRAME_TOP - header_bottom
 	var header_center := header_bottom + header_height * 0.5
 
-	_mesh(Vector3(0.58, frame_center, 0.0), Vector3(1.16, FRAME_TOP, WALL_DEPTH), wall)
-	_mesh(Vector3(3.42, frame_center, 0.0), Vector3(1.16, FRAME_TOP, WALL_DEPTH), wall)
+	_landing_walls()
 	_mesh(Vector3(2.0, header_center, 0.0), Vector3(1.7, header_height, 0.14), trim)
 	_mesh(Vector3(2.0, 2.58, -0.06), Vector3(1.15, 0.06, 0.04), lamp)
 
@@ -72,7 +82,7 @@ func build(floor_number: String, outside_z: float) -> void:
 	# One call button on the corridor face of the right jamb. The lamp reports the car.
 	var corridor := 1.0 if outside_z > 0.0 else -1.0
 	var normal := Vector3.BACK * corridor
-	var face := Vector3(3.18, 1.18, 0) + normal * (WALL_DEPTH * 0.5)
+	var face := Vector3(3.18, 1.29, 0) + normal * (WALL_DEPTH * 0.5)
 	# Seat each part 1 mm into its support on either side of the shaft.
 	_mesh(face + normal * 0.008, Vector3(0.1, 0.16, 0.018), trim)
 	_indicator = _mesh(face + normal * 0.022, Vector3(0.045, 0.045, 0.012),

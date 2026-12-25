@@ -12,6 +12,39 @@ var hall_cutoff: Array[OmniLight3D] = []
 
 var _calls := preload("res://scripts/office_calls.gd").new()
 
+class SealedDoors extends ElevatorDoors:
+	func reveal() -> void:
+		if _open:
+			return
+		get_node("ShaftLight").show()
+		force_open()
+		_close_timer.stop()
+		_paint_readout(_hall, "88")
+		_set_lamp(true)
+
+	func _ready() -> void:
+		# Keep the landing impassable even after the leaves retract.
+		_shape(Vector3(2, 1.2, 0.06), Vector3(1.7, 2.4, 0.12))
+		var blink := create_tween().set_loops()
+		blink.tween_interval(0.8)
+		blink.tween_callback(_set_lamp.bind(false))
+		blink.tween_interval(0.8)
+		blink.tween_callback(_set_lamp.bind(true))
+
+	func _set_lamp(lit: bool) -> void:
+		var lamp := _indicator.material_override as StandardMaterial3D
+		lamp.albedo_color = lamp.emission if lit else Color("390909")
+		lamp.emission_energy_multiplier = 1.0 if lit else 0.0
+		if _open:
+			for digit in _hall:
+				for segment in digit:
+					segment.material_override = _seg_on if lit else _seg_off
+
+	func call_here() -> void:
+		# No cabin behind this landing.
+		pass
+
+
 func _ready() -> void:
 	_environment(true)
 	super._ready()
@@ -59,6 +92,7 @@ func _spec(_id: String) -> Dictionary:
 			if a.x != b.x:
 				edge = "e" if b.x > a.x else "w"
 			edges[_canon_key(a, edge)] = "door" if group == "doors" else "window"
+	edges[_canon_key(Vector2i(5,12), "n")] = "none" # SealedDoors supplies the wall and collision.
 	var start := Vector3(2.96, 0.05, 50.6)
 	edges[_canon_key(Vector2i(5,0), "n")] = "elevator"
 	return {
@@ -130,17 +164,17 @@ func _furnish() -> void:
 	sign.position = Vector3(door.position.x, 2.84, 51.94)
 	sign.rotation.y = PI
 	add_child(sign)
-	# Only the condemned shaft remains a solid frontage.
-	for side in [1]:
-		var z := 52.0 if side == 1 else 4.0
-		_bit(self, Vector3(22, 1.2, z - side * 0.13), Vector3(2.12, 2.4, 0.06), trim)
-		for half in [-1, 1]:
-			_bit(self, Vector3(22 + half * 0.47, 1.12, z - side * 0.17), Vector3(0.925, 2.24, 0.04), steel)
-		var red := _flat(Color("a31910"), 0.5)
-		red.emission_enabled = true
-		red.emission = Color("fd3218")
-		_bit(self, Vector3(22, 2.32, z - side * 0.17), Vector3(0.16, 0.045, 0.025), red)
+	var sealed := SealedDoors.new()
+	sealed.name = "SealedLanding"
+	sealed.build("05", -1.0)
+	_place_node(sealed, Vector2i(5,12), "n")
+	_build_empty_shaft(sealed)
 	_equip()
+	var aux := get_node("Auxiliary")
+	if aux.completed or GameState.has_flag(aux.FLAGS[0]) or GameState.has_flag(aux.FLAGS[1]):
+		sealed.reveal()
+	else:
+		aux.instruction_read.connect(sealed.reveal, CONNECT_ONE_SHOT)
 	# Stair and lift approaches, cooling, transfer and server corridors.
 	for spot in [Vector2(1.0, 51.60), Vector2(19.0, 51.60), Vector2(35.60, 46),
 			Vector2(8.40, 31.3), Vector2(11.60, 23.45), Vector2(32.40, 26),
@@ -156,6 +190,44 @@ func _furnish() -> void:
 	add_child(board)
 	if board.solved:
 		_transfer()
+
+
+func _build_empty_shaft(landing: Node3D) -> void:
+	var concrete := _flat(Color("44474a"), 0.95)
+	var steel := _flat(Color("818689"), 0.46, 0.55)
+	var iron := _flat(Color("32363a"), 0.65, 0.35)
+	var dark := _flat(Color("0b0c0e"), 1.0)
+	_bit(landing, Vector3(2,0,3.55), Vector3(3.6,20,0.12), concrete)
+	for side in [-1,1]:
+		_bit(landing, Vector3(2+side*1.77,0,1.81), Vector3(0.1,20,3.56), concrete)
+		_bit(landing, Vector3(2,side*10,1.8), Vector3(3.6,0.1,3.6), dark)
+		_bit(landing, Vector3(2,side*5+1.2,0.14), Vector3(3.6,7.6,0.1), dark)
+		var rail: float = 2+side*0.92
+		_bit(landing, Vector3(rail,0,3.26), Vector3(0.16,20,0.04), iron)
+		_bit(landing, Vector3(rail,0,3.19), Vector3(0.05,20,0.12), steel)
+		for y in range(-9,10,2):
+			_bit(landing, Vector3(rail,y,3.38), Vector3(0.36,0.12,0.24), iron)
+	for x in [1.55,1.63,1.71,2.52,2.60]:
+		var cable := MeshInstance3D.new()
+		var wire := CylinderMesh.new()
+		wire.top_radius = 0.021
+		wire.bottom_radius = 0.021
+		wire.radial_segments = 8
+		wire.height = 20
+		cable.mesh = wire
+		cable.material_override = iron
+		cable.position = Vector3(x,0,1.85)
+		landing.add_child(cable)
+	_bit(landing, Vector3(2,0.01,0.085), Vector3(1.68,0.04,0.22), steel)
+	var glow := OmniLight3D.new()
+	glow.name = "ShaftLight"
+	glow.hide()
+	glow.position = Vector3(2.4,2.1,1.38)
+	glow.light_color = Color("accced")
+	glow.light_energy = 0.75
+	glow.omni_range = 3.6
+	glow.shadow_enabled = true
+	landing.add_child(glow)
 
 
 func _transfer() -> void:
