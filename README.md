@@ -4,7 +4,7 @@
 
 The older subtitle "The Null Pointer" is a retired working title. A luminous Ground Floor ending is also retired. The ending is intentionally undecided. Narrative direction lives in `docs/`. Panel, elevator, and save behavior that is already in the scenes stays as implemented until a change is explicitly approved.
 
-> **Phase 5C** starts on Floor 4. The 49 readable entries include 22 on Floor 3, 19 on Floor 4 and eight on Floor 5. Five optional records on Floor 5 tell the story of [the second copy](docs/FLOOR_5_NARRATIVE.md). Each working eight-wire board repairs one elevator and autosaves. Floor 5's up car remains out of service. The S5 card unlocks the switchback stair to Floor 6. Floors 3 through 6 have playable scenes.
+> **v0.7.0** starts on Floor 4. The 49 readable entries include 22 on Floor 3, 19 on Floor 4 and eight on Floor 5. Five optional records on Floor 5 tell the story of [the second copy](docs/FLOOR_5_NARRATIVE.md). Each working eight-wire board repairs one elevator and autosaves. Floor 5's up car remains out of service. The S5 card unlocks the switchback stair to Floor 6. Restoring power on Floor 6 opens the lift to Visitor Services on Floor 7. Floors 3 through 7 are playable.
 
 [System requirements](#system-requirements) · [Windows x64 builds, installation and updates](#windows-x64-playtest-builds)
 
@@ -69,6 +69,8 @@ floor-404/
       office_level.tscn         # Floor 4
       floors/floor_03.tscn
       floors/floor_05.tscn      # Floor 5, corporate wing and service wing
+      floors/floor_06.tscn      # Technical Services
+      floors/floor_07.tscn      # Visitor Services
       player.tscn
       ui/electrical_panel_ui.tscn
       modular/
@@ -97,14 +99,15 @@ Godot's `.godot/` cache should not be committed.
 | Feature | Current build | Still ahead |
 |---|---|---|
 | Floor 4 office | Playable. Story entries are added after the builder finishes | Keep the layout |
-| Floor 3 labyrinth | Built in code. 85 rooms, fully reachable. 22 story notes and its own quiet ambience layer | Do not regenerate it |
-| Floor 5 | 55 rooms. Down car still uses the eight-wire panel. Up car is out of service. An S5 card opens the maintenance stair, which leads to Floor 6 | Return freely through the stair door |
-| Floor 6 | [Technical Services](docs/FLOOR_6_DESIGN.md) has 45 furnished rooms, a transfer board and two sealed lifts | Onward travel pending |
+| Floor 3 labyrinth | Built in code. 85 rooms. Open ten distinct room doors to access the electrical rooms. 22 story notes and its own quiet ambience layer | Do not regenerate it |
+| Floor 5 | 55 rooms. Open ten distinct room doors on this floor to access the electrical rooms. Down car still uses the eight-wire panel. Up car is out of service. An S5 card opens the maintenance stair, which leads to Floor 6 | Return freely through the stair door |
+| Floor 6 | [Technical Services](docs/FLOOR_6_DESIGN.md) has 45 furnished rooms, ringing phones and CRT instructions for the cooling and transfer puzzle | Restore the lift to Floor 7 |
+| Floor 7 | [Visitor Services](docs/FLOOR_7_DESIGN.md) includes reception, three pairs of controlled rooms and a badge return sequence | Floor 8 remains unavailable |
 | Movement and E ray | In `player.gd` | — |
 | Eight-wire panel | In the cabinet UI. Correct seats stay until Esc. Completion autosaves | In-editor playtest of every wire case is still worth doing |
 | Elevator travel | A repaired button loads the destination scene | Floor 4's two shafts still share one "car is here" lamp |
-| Save / Continue | `user://savegame.json`, version 1, plus optional `discovered_entries` and `world_flags` | — |
-| Floors 1–2, 6–15, basements | Registry ids only. Travel is refused | Build one floor at a time |
+| Save / Continue | `user://savegame.json`, version 1, plus optional `discovered_entries`, `world_flags` and `opened_doors` | — |
+| Floors 1–2, 8–15, basements | Registry ids only. Travel is refused | Build one floor at a time |
 | Ending | Not built. The old white-light Ground Floor ending is not the current story | Decide later |
 | Journal UI | Discovery ids are saved for it | Do not build the journal yet |
 
@@ -190,14 +193,15 @@ Extend [regression.gd](godot_project/tests/regression.gd) with floor-specific ch
 
 1. Walk the Floor 3 notes and listen to Floor 3 and Floor 4 in a window. The rendered close-ups are not a substitute for pressing E on each note.
 2. Walk both Floor 4 wire boards and one elevator trip, and the two Floor 3 boards the same way.
-3. Take the S5 card, climb to Floor 6, interact with the fire door and return through the door marked FLOOR 5. Check Continue on each side.
-4. Build later floors one at a time. Give them their own puzzles. Do not copy the wire board onto every floor. Recorded ambience, licensed music, and a subjective mix are still outstanding and do not block that work.
+3. Take the S5 card, climb to Floor 6, interact with the fire door and return through the black door under the EXIT sign. Check Continue on each side.
+4. Answer a desk phone on Floor 6, read both CRT records and finish the transfer. Ride to Floor 7 and check Continue before and after the badge return. Verify that returning to Floor 6 works.
+5. Build later floors one at a time. Give them their own puzzles. Do not copy the wire board onto every floor. Recorded ambience, licensed music, and a subjective mix are still outstanding and do not block that work.
 
 Do not mark a feature implemented until it has been tested in Godot. A headless scene load is not a playtest.
 
 ## Windows x64 playtest builds
 
-**v0.6.2** starts in fullscreen on Windows. Press **F11** or **Alt+Enter** to switch between fullscreen and windowed mode at the title screen or during play. Players need only the installer or the portable ZIP.
+**v0.7.0** starts in fullscreen on Windows. Press **F11** or **Alt+Enter** to switch between fullscreen and windowed mode at the title screen or during play. Players need only the installer or the portable ZIP.
 
 Choose **Graphics** in the left menu above Quit before starting a session. High (default), Medium and Low render the 3D world at 100%, 80% and 65% of each display dimension respectively. Medium and Low also reduce shadow resolution and filtering. Menus retain full resolution. The choice persists in `user://graphics.cfg` independently of game progress.
 
@@ -207,10 +211,10 @@ Run these commands in PowerShell. Adjust the checkout path if necessary.
 
 ```powershell
 Set-Location 'C:\projects\floor-404'
-powershell -NoProfile -File .\packaging\windows\build.ps1 -Version 0.6.2
+powershell -NoProfile -File .\packaging\windows\build.ps1 -Version 0.7.0
 ```
 
-Use three numeric components (`major.minor.patch`). **Reusing a version replaces its files.** Omitting `-Version` defaults to `0.6.2`. Choose a new number to preserve previous builds. Before packaging, run the [Windows regression tests](#regression-tests-on-windows) and review the release notes generated by [build.ps1](packaging/windows/build.ps1). The version changes automatically, but the changelog description is written in the script.
+Use three numeric components (`major.minor.patch`). **Reusing a version replaces its files.** Omitting `-Version` defaults to `0.7.0`. Choose a new number to preserve previous builds. Before packaging, run the [Windows regression tests](#regression-tests-on-windows) and review the release notes generated by [build.ps1](packaging/windows/build.ps1). The version changes automatically, but the changelog description is written in the script.
 
 ### Build prerequisites
 
@@ -229,18 +233,18 @@ The script stages a clean copy in `.cache\windows\build-<id>`, excludes editor p
 Wait for the final `Release` message and a zero exit code. The example produces these local files, excluded from Git.
 
 ```text
-releases\v0.6.2\
-    Floor404_Setup_v0.6.2.exe
-    Floor404_Portable_v0.6.2.zip
+releases\v0.7.0\
+    Floor404_Setup_v0.7.0.exe
+    Floor404_Portable_v0.7.0.zip
     README.txt
     CHANGELOG.txt
     SHA256SUMS.txt
 ```
 
-From the repository root, set `$version` to the build you want to check. This example verifies all four files listed in the v0.6.2 manifest.
+From the repository root, set `$version` to the build you want to check. This example verifies all four files listed in the v0.7.0 manifest.
 
 ```powershell
-$version = '0.6.2'
+$version = '0.7.0'
 $folder = ".\releases\v$version"
 Get-Content -LiteralPath "$folder\SHA256SUMS.txt" -ErrorAction Stop | ForEach-Object {
     $expected, $file = $_ -split '  ', 2

@@ -1,5 +1,5 @@
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.6.2',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.7.0',
     [string]$Godot = 'C:\Gamedev\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe',
     [string]$Compiler = "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
 )
@@ -52,14 +52,12 @@ Copy-Item "$root\LICENSE" "$payload\LICENSE.txt"
     'Uninstalling leaves saves in place. Do not redistribute this test build.'
 ))
 [IO.File]::WriteAllLines("$payload\CHANGELOG.txt",@("v$Version",
-    'Choose High, Medium or Low graphics in the title menu. Your choice is saved separately from progress.',
-    'Press Esc during play for Exit to Menu or Cancel. Use Quit on the title screen to close the game.',
-    'Updated corridor lighting, dynamic shadows and ceiling lights to reduce light leaks and square shadows.',
-    'Improved CRT displays, server racks, wall corners, windows, door trim and elevator interiors.',
-    'Updated restrooms, stocked shelves, fire extinguishers and wall-mounted electrical boxes.',
-    'Fixed the floating Floor 4 cabinet note and the wall above the Floor 5 stair door.',
-    'The S5 door now starts closed on return and can be reopened after unlocking.',
-    'Playable floors 3 through 6. S5 stairs, auxiliary startup and lighting transfer.','Floor 7 is not available in this build.'))
+    'Floor 7 opens from Floor 6. Explore Visitor Services, route visitors from CRT desks and return the badge.',
+    'Reception reacts to the final return with a phone call, staged lighting and new records. Floor 8 remains unavailable.',
+    'Floor 6 adds phone-controlled room access, CRT instructions and a damaged lift with local sound and lighting effects.',
+    'On Floors 3 and 5, explore ten different room doors per floor to unlock electrical rooms. Progress persists across visits.',
+    'Updated lift walls, reception furniture, keyboards, desk phones, glass partitions and rain ambience.',
+    'Back up your save before switching builds. Older builds may discard new progress fields.'))
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = "$stage\Floor404_Portable_v$Version.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($payload,$zip,[IO.Compression.CompressionLevel]::Fastest,$false)
