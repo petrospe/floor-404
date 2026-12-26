@@ -63,14 +63,15 @@ func _sign(door: Door, normal: Vector3, text: String) -> Label3D:
 	plate.position = Vector3(0.6,1.58,0.0 if front else -0.05)
 	plate.rotation.y = 0.0 if front else PI
 	door.add_child(plate)
-	host._bit(plate,Vector3(0,0,0.004),Vector3(0.54,0.12,0.008),host._flat(Color("d4d0b9"),0.8))
+	host._bit(plate,Vector3(0,0,0.004),Vector3(0.54,0.12,0.008),host._flat(Color("243c54"),0.8))
 	var label := Label3D.new()
 	label.position.z = 0.009
 	label.font_size = 48
 	label.pixel_size = 0.00072
 	label.outline_size = 0
 	label.double_sided = false
-	label.modulate = Color.BLACK
+	label.modulate = Color.WHITE
+	label.shaded = false
 	label.text = text
 	plate.add_child(label)
 	return label

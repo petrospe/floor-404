@@ -545,3 +545,14 @@ Replaced the three procedural handsets with a shared [IP phone by Demycs](https:
 ## 0.7.0 private Windows playtest
 
 Built the x64 installer and portable ZIP. All 412 regression checks passed. Verified four manifest hashes and compared extracted files with the staging payload. Portable title startup passed headless. Tested the exported PCK through Godot 4.7.2 on a GTX 950M at 1920 x 1080 with D3D12. A fixed reception view on Floor 7 averaged 18.2 FPS High, 40.0 Medium and 54.8 Low over 90 frames per preset after 24 warm-up frames. These are single-view measurements. Installer upgrade, end-to-end exported playthrough and Windows 11 testing remain outstanding.
+
+## After 0.7.0
+
+- Floor 6 and the service wing of Floor 5 share graphite and light grey walls with oxide red room doors. The [service aisle](screenshots/service/aisle.png) meets the carpeted links at the existing flooring change. The [office corridor](screenshots/service/office.png) keeps its original finish. See [Floor 6](screenshots/service/six.png).
+
+- Floor 7 now uses ivory and dusty blue plaster, satin white doors, light grey frames and navy signs. Checked [reception](screenshots/f07/ivory_lobby.png), the [corridor](screenshots/f07/ivory_hall.png) and [restricted door](screenshots/f07/ivory_HELD.png) in Godot.
+
+- Floor 8 uses two-tone sage plaster with a charcoal rail at 1.12 m and dark skirting. See the [arrival aisle](screenshots/f08/arrival.png) and [lift landing](screenshots/f08/lift.png). Material overrides are local to the preview.
+
+- Player confirmed successful installation. The proposed [upper floors](BUILDING_DESIGN.md) include recreation, auditoriums and a workplace beyond the established period.
+- [Floor 8](FLOOR_8_DESIGN.md) has a standalone walkable preview with 30 rooms, 56 hinged doors, two lift cabins, signage, floor finishes and fluorescent lighting. The player capsule reached 340/340 cells with doors open. Next, furnish Intake and the stacks, retest clearance, implement the records puzzle and verify travel and persistence before enabling Floor 8 in the campaign.

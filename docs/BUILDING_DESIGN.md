@@ -15,14 +15,23 @@
 | 5 | 55 | Broken elevator, alternative stairwell |
 | 6 | 45 | Circuit breakers, switches |
 | 7 | 70 | Interconnected locked rooms |
-| 8 | 30 | Sparse, quiet floor |
+| 8 | 30 | [Records & Archives](FLOOR_8_DESIGN.md), quiet stacks and print circulation |
 | 9 | 50 | Employee records, combinations |
-| 10 | 65 | Nearly identical rooms, subtle differences |
-| 11 | 40 | Unusual spatial connections |
-| 12 | 75 | Complex multiroute labyrinth |
+| 10 | 65 | Staff recreation, gyms, table tennis and arcade rooms |
+| 11 | 40 | Conference centre, tiered auditoriums and projection booths |
+| 12 | 75 | Advanced workplace, glass galleries and multiple routes |
 | 13 | 25 | Unnaturally empty and silent |
 | 14 | 55 | Combination of learned mechanics |
 | 15 | 35 | Research/revelation sequence |
+
+## Proposed sequence after the archive
+
+These placements are provisional. Treat the old room counts as estimates. Give large shared spaces priority over subdivisions.
+
+- **09 / Personnel.** A meeting appears on Ellis's attendance record. He remembers neither the meeting nor the room. Keep the employee files distinct from the paper circulation puzzle on 08.
+- **10 / Staff Recreation.** Rubber flooring in two gyms, a mirrored exercise studio, changing rooms, showers, paired table tennis halls and a carpeted arcade with original cabinet games. The scoreboards in two nearly identical rooms disagree about who won the last match. A ball rolls to a stop on the empty court. Keep all clues available visually.
+- **11 / Conference Centre.** Two large raked auditoriums, a shared foyer, translation booths and backstage passages. A second route brings the player to the projection booth above the seats. Project the seating plan for the meeting from 09. The only occupied seat on the plan is the one the player is standing beside.
+- **12 / Advanced Workplace.** Make the break with 2003 unmistakable at the lift threshold. Seamless translucent walls, flush light ceilings, frameless displays, silent automatic partitions and contactless desks replace the familiar office equipment. Multiple paths cross a glazed atrium. A new display still reports the old 18:07 session. Leave the date and the cause unexplained.
 
 ## Spatial principles
 - Vary room size, shape, density, and corridor topology between floors.

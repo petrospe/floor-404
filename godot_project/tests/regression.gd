@@ -47,6 +47,7 @@ func run() -> void:
 		await capture_six()
 		return
 	check_registry()
+	await check_eight_preview()
 	var music := Atmosphere.get_node("MusicBed")
 	GameState.begin_session()
 	await travel("F03", "ContinueSpawn")
@@ -1115,12 +1116,28 @@ func check_record_access() -> void:
 	await get_tree().physics_frame
 
 
-func check_six_routes() -> void:
+func check_eight_preview() -> void:
+	level = load("res://scenes/floors/floor_08.tscn").instantiate()
+	add_child(level)
+	player = get_tree().get_first_node_in_group("player")
+	check(level.room_names.size() == 30 and level._door_frames.size() == 56 and level._car_doors.size() == 2, "F08 room and door counts")
+	await open_room_doors()
+	for doors in level._car_doors.values():
+		doors.force_open()
+	await get_tree().create_timer(1.0).timeout
+	await get_tree().physics_frame
+	var reached := reachable_cells(Vector2i(1,8))
+	check(reached.size() == 340, "F08 capsule reaches %d/340 cells" % reached.size())
+	level.queue_free()
+	await get_tree().process_frame
+	await get_tree().physics_frame
+
+
+func reachable_cells(start: Vector2i) -> Dictionary:
 	var space := player.get_world_3d().direct_space_state
 	var query := capsule_query()
-	var todo := [Vector2i(0, 12)]
+	var todo := [start]
 	var seen := {}
-	var rooms := {}
 	while not todo.is_empty():
 		var cell: Vector2i = todo.pop_back()
 		if seen.has(cell):
@@ -1134,6 +1151,12 @@ func check_six_routes() -> void:
 			query.motion = Vector3(offset.x, 0, offset.y) * 4
 			if space.cast_motion(query)[0] >= 1.0:
 				todo.append(other)
+	return seen
+
+
+func check_six_routes() -> void:
+	var seen := reachable_cells(Vector2i(0, 12))
+	var rooms := {}
 	for room in level.PLAN.data.rooms:
 		var first: Array = room.cells[0]
 		if seen.has(Vector2i(first[0], first[1])):

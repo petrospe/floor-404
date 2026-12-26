@@ -87,10 +87,11 @@ func _ready() -> void:
 	_define()
 	_environment()
 	_shell()
-	preload("res://scripts/wall_corners.gd").install(self)
+	preload("res://scripts/wall_corners.gd").install(self, true)
 	_cars()
 	_service_panels()
 	_build_stair()
+	preload("res://scripts/service_finish.gd").install(self, _rooms)
 	_furnish()
 	_dark_phones()
 	_card()
@@ -625,8 +626,9 @@ func _build_stair() -> void:
 	# One slab for the three shaft cells. Meet the vestibule at z = 52
 	# without overlapping its tile or doubling up the floor below the stairs.
 	_wall_box(Vector3(2.0, -0.12, 58.0), Vector3(CELL, 0.24, 3.0 * CELL), concrete)
-	_wall_box(Vector3(0.05, 2.95, 58.0), Vector3(0.2, 5.9, 12.36), wall)
-	_wall_box(Vector3(3.95, 2.95, 58.0), Vector3(0.2, 5.9, 12.36), wall)
+	# Start inside the doorway shell at z=52, keeping the far end at 64.18.
+	for x in [0.05, 3.95]:
+		_wall_box(Vector3(x, 2.95, 58.09), Vector3(0.2, 5.9, 12.18), wall)
 	_wall_box(Vector3(2.0, 2.95, 63.98), Vector3(4.24, 5.9, 0.2), wall)
 	_wall_box(Vector3(2.0, 5.98, 58.0), Vector3(4.24, 0.16, 12.36), wall)
 	# Shell spans 51.96 to 52.11, behind the 51.94 finish and inside the casing.

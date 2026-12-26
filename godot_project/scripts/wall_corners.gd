@@ -6,7 +6,7 @@ const DOOR := "res://scenes/modular/door_frame.tscn"
 const WALL := "res://scenes/modular/wall_4x3.tscn"
 
 
-static func install(shell: Node) -> void:
+static func install(shell: Node, miter: bool = false) -> void:
 	var ends := {}
 	for part in shell.get_children():
 		if part.scene_file_path not in [WALL, DOOR, WINDOW] and not part.is_in_group("lift_front"):
@@ -30,6 +30,16 @@ static func install(shell: Node) -> void:
 		var other: Node3D = pair[1][0]
 		if absf(wall.basis.x.dot(other.basis.x)) > 0.001:
 			continue
+		if miter and not other.is_in_group("lift_front"):
+			# Cut both ends on the bisector so each finish stops at the bend.
+			for i in 2:
+				var segment: Node3D = pair[i][0]
+				var neighbor: Node3D = pair[1-i][0]
+				var inward := neighbor.basis.x * (1 if pair[1-i][1] == 0 else -1)
+				if not extensions.has(segment):
+					extensions[segment] = [0.0, 0.0]
+				extensions[segment][pair[i][1]] = -signf(segment.basis.z.dot(inward))
+			continue
 		if not extensions.has(wall):
 			extensions[wall] = [0.0, 0.0]
 		extensions[wall][pair[0][1]] = 0.06
@@ -42,7 +52,7 @@ static func install(shell: Node) -> void:
 		var widths: Array = extensions[wall]
 		var key := [visual.mesh, widths]
 		if not cache.has(key):
-			cache[key] = _extended(visual.mesh, widths)
+			cache[key] = _extended(visual.mesh, widths, miter)
 		visual.mesh = cache[key]
 
 
@@ -51,7 +61,7 @@ static func landing_wall(source: Mesh, width: float, left: bool) -> ArrayMesh:
 	return _extended(source, [0.0, width - 4.0] if left else [width - 4.0, 0.0])
 
 
-static func _extended(source: Mesh, widths: Array) -> ArrayMesh:
+static func _extended(source: Mesh, widths: Array, miter: bool = false) -> ArrayMesh:
 	var result := ArrayMesh.new()
 	for surface in source.get_surface_count():
 		var arrays := source.surface_get_arrays(surface)
@@ -64,6 +74,8 @@ static func _extended(source: Mesh, widths: Array) -> ArrayMesh:
 			# The skirting and chair rail project beyond the painted face.
 			var depth := absf(points[i].z)
 			var delta := (side * 2 - 1) * (depth if widths[side] > 0 and depth > 0.081 else float(widths[side]))
+			if miter and absf(widths[side]) == 1.0:
+				delta = (side * 2 - 1) * points[i].z * widths[side]
 			points[i].x += delta
 			if absf(arrays[Mesh.ARRAY_NORMAL][i].x) < 0.5:
 				uv[i].x += delta

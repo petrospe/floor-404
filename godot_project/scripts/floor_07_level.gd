@@ -25,6 +25,7 @@ func _ready() -> void:
 	_environment(false)
 	_build(_plan())
 	preload("res://scripts/wall_corners.gd").install(self)
+	_paint_visitor_services()
 	preload("res://scripts/wall_outlets.gd").new().install(self, _rooms, _shell_edge)
 	preload("res://scripts/indoor_lighting.gd").install(self)
 	var overlay := CanvasLayer.new()
@@ -44,6 +45,38 @@ func _ready() -> void:
 	player.footstep_triggered.connect(func(surface: StringName):
 		player.get_node("Footstep").volume_db = {&"carpet": -8.0, &"marble": -1.0, &"tile": -3.0}.get(surface, -2.0)
 	)
+
+
+func _paint_visitor_services() -> void:
+	var satin := _flat(Color("e8e8e2"), 0.42)
+	var finishes_by_texture := {}
+	var trim := ShaderMaterial.new()
+	trim.shader = preload("res://scripts/floor_07_ivory.gdshader")
+	trim.set_shader_parameter("trim", true)
+	var casing := trim.duplicate() as ShaderMaterial
+	casing.set_shader_parameter("door_frame", true)
+	for part in get_children():
+		var framed := part.scene_file_path == DOOR.resource_path
+		if framed:
+			part.get_node("Door/Leaf/DoorLeaf").set_surface_override_material(0, satin)
+			part.get_node("Door/Seal").set_surface_override_material(0, satin)
+		elif part.scene_file_path not in [WALL.resource_path, WINDOW.resource_path] and not part.is_in_group("lift_front"):
+			continue
+		for visual: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
+			var mesh := visual.mesh
+			if not mesh or mesh.get_surface_count() < 2:
+				continue
+			var plaster := mesh.surface_get_material(0) as StandardMaterial3D
+			if not plaster or plaster.resource_name != "WallPaint":
+				continue
+			var texture := plaster.albedo_texture
+			if not finishes_by_texture.has(texture):
+				var paint := ShaderMaterial.new()
+				paint.shader = trim.shader
+				paint.set_shader_parameter("plaster", texture)
+				finishes_by_texture[texture] = paint
+			visual.set_surface_override_material(0, finishes_by_texture[texture])
+			visual.set_surface_override_material(1, casing if framed else trim)
 
 
 func _exit_tree() -> void:

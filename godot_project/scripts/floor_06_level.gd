@@ -85,6 +85,7 @@ class SealedDoors extends ElevatorDoors:
 func _ready() -> void:
 	_environment(true)
 	super._ready()
+	preload("res://scripts/service_finish.gd").install(self)
 	Atmosphere.claim(floor_id)
 	Atmosphere.set_music_db(-28.0)
 
