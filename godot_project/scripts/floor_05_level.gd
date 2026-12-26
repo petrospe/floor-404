@@ -78,6 +78,9 @@ var _concrete := {
 }
 
 
+var panel_access := preload("res://scripts/panel_access.gd").new("F05")
+
+
 func _ready() -> void:
 	add_to_group(&"f05_floor")
 	GameState.note_floor(floor_id)
@@ -323,6 +326,7 @@ func _shell() -> void:
 					_lift(_place(WINDOW, cell, edge))
 				"door":
 					var frame := _place(DOOR, cell, edge)
+					panel_access.register(frame, id, _rooms[cell], _rooms.get(other, ""), _delta(edge))
 					if _reverse_swing(cell, edge):
 						frame.get_node(^"Door").set("open_angle_degrees", -90.0)
 				"elevator":

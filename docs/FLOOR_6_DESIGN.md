@@ -48,3 +48,7 @@ On success use GameState.complete_panel with F06_UP_PANEL, verify persistence an
 ## Construction checks
 
 The design graph reached all rooms from (0,12) with lifts disabled. The shortest hall route to (5,1) takes 16 grid steps. Check physical clearance separately with furniture, both directions of stair travel, legacy saves, Continue after solving and failed save recovery. Test emergency visibility with A off and the audio falloff around R25. No scene or save changes in 5A.
+
+## Implemented phone access
+
+Before the first record, answer any F06 desk phone with E within one metre. Ringing alone leaves R02 and both R14 doors locked, including the Audit entrance. Answering removes all three no-entry signs and saves f06_call_answered. Ambient calls then resume their normal probability. Saves with a record already read or a completed transfer retain access. The first CRT read still triggers the shaft reveal.

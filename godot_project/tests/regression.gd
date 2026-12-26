@@ -50,11 +50,13 @@ func run() -> void:
 	var music := Atmosphere.get_node("MusicBed")
 	GameState.begin_session()
 	await travel("F03", "ContinueSpawn")
+	check_panel_access("F03", 2)
 	await open_room_doors()
 	check_doorways()
 	check_indoor_lights(GameState.current_floor)
 	check_restrooms(GameState.current_floor)
 	await travel("F05", "FromF04")
+	check_panel_access("F05", 3)
 	await floor_five()
 	await solve_panel()
 	await travel("F04", "FromF05", "F05_DOWN")
@@ -441,6 +443,45 @@ func check_doorways() -> void:
 		"%s doorways tested: %d, locked: %d, blocked: %s" % [id, tested, locked, blocked])
 
 
+func check_panel_access(id: String, expected: int) -> void:
+	var access = level.panel_access
+	check(access.entrances.size() == expected and GameState.opened_doors[id].is_empty(), id + " separate door count")
+	for door in access.entrances:
+		door.interact(player)
+		check(door.locked and not door.is_open() and door.get_node("NoEntry").visible, id + " panel door secured")
+	var todo := [Vector2i(floori(player.position.x/4), floori(player.position.z/4))]
+	var seen := {}
+	var route: Array[Door] = []
+	while not todo.is_empty() and route.size() < 10:
+		var cell: Vector2i = todo.pop_front()
+		if seen.has(cell):
+			continue
+		seen[cell] = true
+		for side in ["n","s","e","w"]:
+			var other: Vector2i = cell + level._delta(side)
+			if seen.has(other) or not level._cells.has(other):
+				continue
+			var edge: String = level._canon_key(cell,side) if id == "F03" else level._canon(cell,side)
+			var kind: String = level._edge_kind(cell,side) if id == "F03" else level._kind(cell,side)
+			if access.ordinary.has(edge):
+				route.append(access.ordinary[edge])
+			elif kind != "none":
+				continue
+			todo.append(other)
+	check(route.size() >= 10, id + " ten reachable doors before panels")
+	if route.size() < 10:
+		return
+	for i in 9:
+		route[i].interact(player)
+	check(SaveManager.load_save() and GameState.opened_doors[id].size() == 9, id + " nine doors persisted")
+	route[0].interact(player)
+	route[0].interact(player)
+	check(GameState.opened_doors[id].size() == 9 and access.entrances.all(func(d): return d.locked), id + " duplicate ignored")
+	route[9].interact(player)
+	check(SaveManager.load_save() and GameState.opened_doors[id].size() == 10, id + " tenth door saved")
+	check(access.entrances.all(func(d): return not d.locked and not d.get_node("NoEntry").visible), id + " all panel doors released")
+
+
 func open_room_doors() -> void:
 	for door in level.find_children("*", "Node3D", true, false):
 		if door is Door and not door.locked and not door.is_open():
@@ -777,6 +818,7 @@ func stairs(door: Node) -> void:
 	await stair_trip("Floor6Door", "F06", "FromStair")
 	check_outlets("F06")
 	await check_window_rain("F06")
+	await check_record_access()
 	var stocked := 0
 	for shelf in level.find_children("*", "Node3D", true, false):
 		if shelf.scene_file_path != "res://models/blendkit/shelf.glb":
@@ -865,7 +907,11 @@ func stairs(door: Node) -> void:
 	check(not landing._open, "F06 shaft closed before first record")
 	aux.activate(1)
 	check(landing._open and landing._close_timer.is_stopped(), "F06 relay alone reveals shaft")
-	await get_tree().create_timer(0.9).timeout
+	check(landing.get_node("DoorImpact").playing and landing.get_node("ShaftAir").playing, "F06 opening and shaft sounds")
+	await get_tree().create_timer(1.13).timeout
+	check(level.shaft_lamps.size() == 3 and level.shaft_lamps.all(func(l): return not l.visible), "F06 three hall panels dip")
+	await get_tree().create_timer(0.45).timeout
+	check(level.shaft_lamps.all(func(l): return l.visible), "F06 hall panels recover")
 	var threshold := PhysicsRayQueryParameters3D.create(Vector3(22,1,51),Vector3(22,1,53),player.collision_mask,[player.get_rid()])
 	check(player.get_world_3d().direct_space_state.intersect_ray(threshold).get("collider") == landing, "F06 shaft threshold blocks entry")
 	aux.activate(3)
@@ -893,6 +939,7 @@ func stairs(door: Node) -> void:
 	check_office_power(false)
 	check(level.get_node("Auxiliary").completed and level.get_node("TransferBoard").solved, "F06 previous solves stay valid")
 	check(level.get_node("SealedLanding")._open, "F06 restored shaft remains open")
+	check(level.get_node("SealedLanding/ShaftAir").playing and not level.has_node("SealedLanding/DoorImpact"), "F06 restore ambience without impact")
 	await get_tree().physics_frame
 	await stair_trip("Floor5Door", "F05", "FromF06Stair")
 	player.set_physics_process(false)
@@ -1038,6 +1085,34 @@ func ride_seven(car: String, destination: String, marker: String) -> void:
 	level = get_tree().current_scene
 	player = get_tree().get_first_node_in_group("player")
 	check(not FloorTransition.arriving and GameState.current_floor == destination and player.position.distance_to(level.get_node(marker).position) < 0.15, car + " safe arrival")
+
+
+func check_record_access() -> void:
+	var calls = level.get_node("OfficeCalls")
+	var origin := player.global_transform
+	var physics := player.is_physics_processing()
+	player.set_physics_process(false)
+	check(level.record_doors.size() == 3, "F06 includes Audit entrance")
+	for door in level.record_doors:
+		door.interact(player)
+		check(door.locked and not door.is_open() and door.get_node("RoomSign/NoEntry").visible, "F06 record entrance locked")
+	for phone in calls.phones:
+		var at: Vector3 = phone.global_position + phone.global_basis.z * 0.8 - phone.global_basis.x * 0.24
+		at.y = 0.05
+		player.global_position = at
+		calls._process(0.0)
+		check(calls.active == phone and calls.playing and calls.prompt.visible, "F06 guaranteed call at desk")
+	check(level.record_doors.all(func(d): return d.locked), "F06 ringing alone does not grant access")
+	var answer := InputEventKey.new()
+	answer.keycode = KEY_E
+	answer.pressed = true
+	calls._input(answer)
+	check(calls.answered and SaveManager.load_save() and GameState.has_flag("f06_call_answered"), "F06 answer saved")
+	for door in level.record_doors:
+		check(not door.locked and not door.get_node("RoomSign/NoEntry").visible, "F06 record access granted")
+	player.global_transform = origin
+	player.set_physics_process(physics)
+	await get_tree().physics_frame
 
 
 func check_six_routes() -> void:

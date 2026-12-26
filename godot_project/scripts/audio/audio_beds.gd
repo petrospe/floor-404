@@ -9,6 +9,43 @@ static var _electric: AudioStreamWAV
 static var _fan: AudioStreamWAV
 static var _machine: AudioStreamWAV
 static var _drone: AudioStreamWAV
+static var _shaft_air: AudioStreamWAV
+static var _slide: AudioStreamWAV
+static var _knock: AudioStreamWAV
+
+
+static func shaft_air() -> AudioStreamWAV:
+	if _shaft_air == null:
+		_shaft_air = _loop(_air(6.0, 0.012, 36.0), 6.0)
+	return _shaft_air
+
+
+static func shaft_metal(sliding: bool) -> AudioStreamWAV:
+	if sliding and _slide != null:
+		return _slide
+	if not sliding and _knock != null:
+		return _knock
+	var samples := PackedFloat32Array()
+	samples.resize(int(MIX * (1.8 if sliding else 1.1)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 606
+	var rumble := 0.0
+	for i in samples.size():
+		var t := float(i) / MIX
+		var noise := rng.randf_range(-1.0, 1.0)
+		rumble += (noise - rumble) * 0.12
+		# Latch, rolling track, then a second impact at the 0.7 s travel limit.
+		var age := t - 0.7 if sliding and t >= 0.7 else t
+		var ring := sin(TAU*173*age)*0.43 + sin(TAU*441*age)*0.22 + sin(TAU*973*age)*0.12
+		samples[i] = ring*exp(-7*age) + noise*0.52*exp(-65*age)
+		if sliding and t < 0.7:
+			samples[i] += (rumble*0.85 + noise*0.08)*sin(PI*t/0.7)
+	var clip := _pack(samples, MIX)
+	if sliding:
+		_slide = clip
+	else:
+		_knock = clip
+	return clip
 
 
 static func hvac() -> AudioStreamWAV:

@@ -7,12 +7,42 @@ const FIRE := preload("res://scripts/sealed_fire_door.gd")
 
 var office_lights: Array[OmniLight3D] = []
 var hall_cutoff: Array[OmniLight3D] = []
+var shaft_lamps: Array[OmniLight3D] = []
+var record_doors: Array[Door] = []
 
 
 
 var _calls := preload("res://scripts/office_calls.gd").new()
 
 class SealedDoors extends ElevatorDoors:
+	const BEDS := preload("res://scripts/audio/audio_beds.gd")
+
+	func _sound(id: String, clip: AudioStream, db: float, reach: float) -> AudioStreamPlayer3D:
+		var source := AudioStreamPlayer3D.new()
+		source.name = id
+		source.stream = clip
+		source.position = Vector3(2,1.3,0.5)
+		source.bus = &"Ambience"
+		source.volume_db = db
+		source.unit_size = 2.5
+		source.max_distance = reach
+		add_child(source)
+		tree_exiting.connect(source.stop)
+		return source
+
+	func _knock(source: AudioStreamPlayer3D, interval: Timer) -> void:
+		source.pitch_scale = randf_range(0.69,1.08)
+		source.play()
+		interval.start(randf_range(9.0,19.0))
+
+	func open_first_time() -> void:
+		reveal()
+		var slide := _sound("DoorImpact", BEDS.shaft_metal(true), -5.0, 30.0)
+		slide.bus = &"SFX"
+		slide.unit_size = 8.0
+		slide.play()
+		get_parent()._flicker_shaft()
+
 	func reveal() -> void:
 		if _open:
 			return
@@ -21,6 +51,13 @@ class SealedDoors extends ElevatorDoors:
 		_close_timer.stop()
 		_paint_readout(_hall, "88")
 		_set_lamp(true)
+		_sound("ShaftAir", BEDS.shaft_air(), -8.0, 8.0).play()
+		var knock := _sound("CableKnock", BEDS.shaft_metal(false), -15.0, 9.0)
+		var interval := Timer.new()
+		interval.one_shot = true
+		add_child(interval)
+		interval.timeout.connect(_knock.bind(knock,interval))
+		interval.start(4.5)
 
 	func _ready() -> void:
 		# Keep the landing impassable even after the leaves retract.
@@ -113,6 +150,8 @@ func _lamp(cell: Vector2i, room: String) -> void:
 	var glow := panel.get_node("Glow") as OmniLight3D
 	if room == "hall":
 		panel.add_to_group(&"corridor_panel")
+		if cell.y == 12 and absi(cell.x - 5) <= 1:
+			shaft_lamps.append(glow)
 	glow.position.y = 2.95 - panel.position.y
 	glow.light_color = Color(0.75, 0.85, 0.97)
 	glow.light_energy = 0.95 if room == "hall" else 0.68
@@ -174,7 +213,7 @@ func _furnish() -> void:
 	if aux.completed or GameState.has_flag(aux.FLAGS[0]) or GameState.has_flag(aux.FLAGS[1]):
 		sealed.reveal()
 	else:
-		aux.instruction_read.connect(sealed.reveal, CONNECT_ONE_SHOT)
+		aux.instruction_read.connect(sealed.open_first_time, CONNECT_ONE_SHOT)
 	# Stair and lift approaches, cooling, transfer and server corridors.
 	for spot in [Vector2(1.0, 51.60), Vector2(19.0, 51.60), Vector2(35.60, 46),
 			Vector2(8.40, 31.3), Vector2(11.60, 23.45), Vector2(32.40, 26),
@@ -228,6 +267,30 @@ func _build_empty_shaft(landing: Node3D) -> void:
 	glow.omni_range = 3.6
 	glow.shadow_enabled = true
 	landing.add_child(glow)
+
+
+func _flicker_shaft() -> void:
+	for glow in shaft_lamps:
+		var mesh := glow.get_parent().get_node("Mesh/LightPanel") as MeshInstance3D
+		for i in mesh.mesh.get_surface_count():
+			var source := mesh.get_active_material(i) as StandardMaterial3D
+			if not source or not source.emission_enabled:
+				continue
+			var dark := source.duplicate() as StandardMaterial3D
+			dark.emission_enabled = false
+			dark.albedo_color = Color("222326")
+			var pulse := create_tween().set_parallel()
+			for delay: float in [0.04, 0.46, 1.01]:
+				pulse.tween_callback(_pulse_panel.bind(glow,mesh,i,dark)).set_delay(delay)
+				var duration := 0.38 if delay > 1.0 else 0.21
+				pulse.tween_callback(_pulse_panel.bind(glow,mesh,i,source)).set_delay(delay+duration)
+			break
+
+
+func _pulse_panel(glow: OmniLight3D, mesh: MeshInstance3D, index: int, face: StandardMaterial3D) -> void:
+	if glow.light_energy > 0.0:
+		glow.visible = face.emission_enabled
+		mesh.set_surface_override_material(index, face)
 
 
 func _transfer() -> void:
@@ -291,8 +354,12 @@ func _equip() -> void:
 	var auxiliary := preload("res://scripts/floor_06_aux.gd").new()
 	auxiliary.name = "Auxiliary"
 	add_child(auxiliary)
-	_notice("R02 / DISPATCH", Vector2i(6, 13), "s")
-	_notice("R14 / RELAY", Vector2i(4, 11), "e")
+	_calls.answer_required = not (auxiliary.completed or GameState.has_flag("f06_call_answered")
+		or GameState.has_flag("f06_dispatch") or GameState.has_flag("f06_relay"))
+	_calls.call_answered.connect(_release_records)
+	_notice("R02 / DISPATCH", Vector2i(6, 13), "s", true)
+	_notice("R14 / RELAY", Vector2i(4, 11), "e", true)
+	_notice("R14 / RELAY", Vector2i(4, 11), "s", true)
 	_notice("R25 / COOLING", Vector2i(3, 5), "w")
 	_notice("R36 / TRANSFER", Vector2i(6, 3), "n")
 	var fan := AudioStreamPlayer3D.new()
@@ -305,9 +372,18 @@ func _equip() -> void:
 	fan.play()
 
 
-func _notice(message: String, cell: Vector2i, edge: String) -> void:
+func _release_records() -> void:
+	if not _calls.answer_required or not GameState.set_flag("f06_call_answered"):
+		return
+	_calls.answer_required = false
+	for door in record_doors:
+		door.unlock()
+		door.get_node("RoomSign/NoEntry").hide()
+
+
+func _notice(message: String, cell: Vector2i, edge: String, record := false) -> void:
 	var frame := _door_frames[_canon_key(cell, edge)] as Node3D
-	var door := frame.find_child("Door", true, false) as Node3D
+	var door := frame.find_child("Door", true, false) as Door
 	var outward := _edge_dir(edge).dot(door.global_basis.z) > 0.0
 	var plate := Node3D.new()
 	plate.name = "RoomSign"
@@ -324,6 +400,17 @@ func _notice(message: String, cell: Vector2i, edge: String) -> void:
 	label.outline_size = 0
 	label.text = message
 	plate.add_child(label)
+	if record:
+		record_doors.append(door)
+		door.locked = _calls.answer_required
+		var icon := Sprite3D.new()
+		icon.name = "NoEntry"
+		icon.texture = preload("res://models/no_entry_f07.png")
+		icon.pixel_size = 0.135 / icon.texture.get_width()
+		icon.position = Vector3(0,-0.16,0.003)
+		icon.double_sided = false
+		icon.visible = door.locked
+		plate.add_child(icon)
 
 
 func _workstation(wall: Vector3, inward: Vector3, yaw: float, with_phone: bool) -> void:

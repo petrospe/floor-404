@@ -83,6 +83,9 @@ var _mirror_glass: StandardMaterial3D
 
 var _calls := preload("res://scripts/office_calls.gd").new()
 
+var panel_access := preload("res://scripts/panel_access.gd").new("F03")
+
+
 func _ready() -> void:
 	GameState.note_floor("F03")
 	_environment()
@@ -640,7 +643,9 @@ func _build_shell() -> void:
 				"window":
 					_lift(_place(WINDOW, cell, edge))
 				"door":
-					_place(DOOR, cell, edge)
+					var frame := _place(DOOR, cell, edge)
+					var step := _delta(edge)
+					panel_access.register(frame, canon, _cells[cell], _cells.get(cell + step, ""), step)
 				"elevator":
 					_shaft(cell, edge)
 				"exit":

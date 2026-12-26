@@ -10,10 +10,11 @@ var activated_elevators: Array[String] = []
 var discovered_entries: Array[String] = []
 ## Optional progression that is not a panel or an elevator. Absent on older saves.
 var world_flags: Array[String] = []
+var opened_doors := {"F03": [], "F05": []}
 const KNOWN_FLAGS: Array[String] = [
 	"f07_issue", "f07_witness", "f07_return", "f07_RB", "f07_RC",
 	"f05_stair_key", "f05_stair_unlocked",
-	"f06_dispatch", "f06_relay", "f06_exhaust", "f06_pump", "f06_interlock"
+	"f06_call_answered", "f06_dispatch", "f06_relay", "f06_exhaust", "f06_pump", "f06_interlock"
 ]
 var last_activation_floor := "F04"
 var last_activation_panel := ""
@@ -59,6 +60,7 @@ func reset() -> void:
 	activated_elevators.clear()
 	discovered_entries.clear()
 	world_flags.clear()
+	opened_doors = {"F03": [], "F05": []}
 	last_activation_floor = "F04"
 	last_activation_panel = ""
 	current_floor = "F04"
@@ -133,11 +135,20 @@ func to_dictionary() -> Dictionary:
 		"game_completed": game_completed,
 		"discovered_entries": discovered_entries.duplicate(),
 		"world_flags": world_flags.duplicate(),
+		"opened_doors": opened_doors.duplicate(true),
 	}
 
 
 func apply_dictionary(data: Dictionary) -> void:
 	reset()
+	var opened: Variant = data.get("opened_doors", {})
+	if opened is Dictionary:
+		for id in opened_doors:
+			var edges: Variant = opened.get(id, [])
+			if edges is Array:
+				for edge in edges:
+					if edge is String and not opened_doors[id].has(edge):
+						opened_doors[id].append(edge)
 	var panels: Variant = data.get("completed_panels", [])
 	if panels is Array:
 		for item in panels:

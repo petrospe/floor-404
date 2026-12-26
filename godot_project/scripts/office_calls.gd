@@ -1,5 +1,8 @@
 extends "res://scripts/reception_calls.gd"
 
+signal call_answered
+var answer_required := false
+
 const PHONE := preload("res://models/blendkit/ip_phone_1k.glb")
 var level: int
 var powered := true
@@ -46,6 +49,18 @@ func _process(delta: float) -> void:
 	if not player or not powered or player.is_input_suspended():
 		prompt.hide()
 		return
+	# A required call must not depend on the ambient roll or a remote phone.
+	if answer_required and not (answered and playing):
+		for phone in phones:
+			if _near(player, phone):
+				if active != phone or answered or not playing:
+					_ring(phone, false)
+				prompt.show()
+				return
+		stop()
+		active = null
+		prompt.hide()
+		return
 	if active:
 		remaining -= delta
 		if _near(player, active):
@@ -77,15 +92,19 @@ func _process(delta: float) -> void:
 		approached[phone] = true
 		if rng.randf() >= chance:
 			continue
-		active = phone
-		remote = through_wall
-		answered = false
-		remaining = 15.0
-		global_position = phone.global_position + Vector3.UP * 0.08
-		stream = RING
-		volume_db = -4.0
-		play()
-		prompt.visible = not remote
+		_ring(phone, through_wall)
+
+
+func _ring(phone: Node3D, distant: bool) -> void:
+	active = phone
+	remote = distant
+	answered = false
+	remaining = 15.0
+	global_position = phone.global_position + Vector3.UP * 0.08
+	stream = RING
+	volume_db = -4.0
+	play()
+	prompt.visible = not remote
 
 
 func _play_answer() -> void:
@@ -93,3 +112,4 @@ func _play_answer() -> void:
 		_play_clip(preload("res://audio/dialing_tone_europe_105990.mp3"))
 	elif level == 6:
 		_play_clip(ANSWER)
+		call_answered.emit()
