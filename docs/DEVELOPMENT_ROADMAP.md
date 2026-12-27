@@ -548,6 +548,21 @@ Built the x64 installer and portable ZIP. All 412 regression checks passed. Veri
 
 ## After 0.7.0
 
+- Restored all 200 [Floor 8 filing cabinets](screenshots/f08/cabs.png) to native size with 48 cm centre spacing. All 56 doorways and 340 cell centres remained accessible. All 426 regression checks passed.
+
+- Floor 8 [desks](screenshots/f08/folders.png) have 20 [closed folders](https://www.blendkit.com/get-blendkit/531a6a5c-ba89-44d1-81fb-c24f74158641/) and 80 [binders](https://www.blendkit.com/get-blendkit/4fc0ddad-ab8a-4408-aefb-30c65a5532d6/). These props are decorative.
+- Each of 12 break areas now has one [vending machine](https://www.blendkit.com/get-blendkit/bc605b52-1cc5-4fc9-9c70-87c1af246a64/), microwave and coffee maker. Counts verified across floors 3, 4, 5, 7 (including Staff) and 8. Floor 6 has no break room. Checked the [Floor 5 clearance](screenshots/break4/fifth.png) after shortening the table. All 425 checks passed.
+
+- First furniture pass across all 30 rooms on Floor 8. Archive bays use instanced boxes and one collision shape per bay. The furnished layout passed 56 doorway sweeps and 340/340 reachable cells. All 420 regression checks passed.
+- Floor 8 / The Second Copy is playable in standalone preview. Verified nine interaction sightlines, incorrect submissions, four held-folder save round trips and closure in an isolated session. All 451 checks passed. Follow-up completed.
+- Connected 07 and 08 after pass return and the line 02 call. Mounted the slip on the copier and the notice on a carton. Added time and signature decoys. Verified 11 sightlines, six folder saves, Continue and round-trip elevator travel. All 468 checks passed. Floor 09 remains held.
+- Removed the white Records sign on 07. The landing and cabin stay locked until the final call is answered. Verified pending calls and saved answers across reloads. All 471 checks passed.
+
+- Floor 5 now separates the service aisle from the carpeted corridors with three initially closed, unlocked doors at rows 1, 6 and 11. Row 12 closes the second bay of the wide link. Each door counts once towards electrical access. Verified both faces and all 75 doorways. All 418 regression checks passed.
+
+- Floor 4 [break room](screenshots/break4/room.png) now has a matching second counter with the BlendKit [microwave](https://www.blendkit.com/get-blendkit/c629cd93-3bc3-4830-b999-ac6e59f7cb7c/) and a [coffee maker](https://www.blendkit.com/get-blendkit/94c9e2ea-0f05-4734-b51f-a59d5edefc3d/) beside the existing note. Both textures are 1024 square. The coffee texture was resampled from 700 square.
+- Verified the Floor 5 [service corridor bend](screenshots/service/return.png) and [stair exit](screenshots/service/exit.png) in Godot after mitering the wall ends and shortening the shaft sides. All 414 regression checks passed.
+
 - Floor 6 and the service wing of Floor 5 share graphite and light grey walls with oxide red room doors. The [service aisle](screenshots/service/aisle.png) meets the carpeted links at the existing flooring change. The [office corridor](screenshots/service/office.png) keeps its original finish. See [Floor 6](screenshots/service/six.png).
 
 - Floor 7 now uses ivory and dusty blue plaster, satin white doors, light grey frames and navy signs. Checked [reception](screenshots/f07/ivory_lobby.png), the [corridor](screenshots/f07/ivory_hall.png) and [restricted door](screenshots/f07/ivory_HELD.png) in Godot.
@@ -555,4 +570,4 @@ Built the x64 installer and portable ZIP. All 412 regression checks passed. Veri
 - Floor 8 uses two-tone sage plaster with a charcoal rail at 1.12 m and dark skirting. See the [arrival aisle](screenshots/f08/arrival.png) and [lift landing](screenshots/f08/lift.png). Material overrides are local to the preview.
 
 - Player confirmed successful installation. The proposed [upper floors](BUILDING_DESIGN.md) include recreation, auditoriums and a workplace beyond the established period.
-- [Floor 8](FLOOR_8_DESIGN.md) has a standalone walkable preview with 30 rooms, 56 hinged doors, two lift cabins, signage, floor finishes and fluorescent lighting. The player capsule reached 340/340 cells with doors open. Next, furnish Intake and the stacks, retest clearance, implement the records puzzle and verify travel and persistence before enabling Floor 8 in the campaign.
+- [Floor 8](FLOOR_8_DESIGN.md) has a standalone walkable preview with 30 rooms, 56 hinged doors, two lift cabins, signage, floor finishes and fluorescent lighting. The player capsule reached 340/340 cells with doors open. Travel and persistence still need verification before campaign integration.

@@ -3,6 +3,7 @@ extends "res://scripts/standard_floor.gd"
 const PLAN := preload("res://scenes/floors/floor_08_plan.json")
 const STRIP := preload("res://scenes/modular/light_panel.tscn")
 
+var job := preload("res://scripts/archive_job.gd").new()
 var room_names := {}
 var openings := {}
 var vinyl := ShaderMaterial.new()
@@ -14,7 +15,9 @@ func _ready() -> void:
 	vinyl.set_shader_parameter("tint", Vector3(0.27, 0.35, 0.31))
 	ceramic.albedo_texture = preload("res://models/blendkit/white_tiles.jpg")
 	_environment(true)
+	add_child(job)
 	super._ready()
+	job.restore()
 	_paint_archive()
 	Atmosphere.claim(floor_id)
 	Atmosphere.set_music_db(-34)
@@ -110,7 +113,7 @@ func _lamp(cell: Vector2i, room: String) -> void:
 
 func _furnish() -> void:
 	for item in get_children():
-		if item is ElevatorPanel:
+		if item is ElevatorPanel and item.elevator_id == "F08_UP":
 			item.hold_out_of_service = true
 	var enamel := _flat(Color("d4d0b9"), 0.8)
 	# Keep lettering readable in the unlit bays between fluorescent strips.
@@ -139,3 +142,153 @@ func _furnish() -> void:
 			label.outline_size = 0
 			label.text = id + " / " + str(room_names[id]).to_upper()
 			plate.add_child(label)
+	_fit_rooms()
+
+
+const BAY := preload("res://scripts/archive_bay.gd")
+const KEYBOARD := preload("res://models/blendkit/keyboard_white_1k.glb")
+const TOWER := preload("res://models/blendkit/tower.glb")
+const BOOKS := preload("res://models/blendkit/books.glb")
+const MANILLA := preload("res://models/blendkit/records_break/manilla.glb")
+const BINDER := preload("res://models/blendkit/records_break/folders.glb")
+
+
+func _bay(x: float, z: float, across := false, notice_box := false) -> void:
+	var unit := BAY.new()
+	unit.position = Vector3(x,0,z)
+	unit.rotation.y = 0.0 if across else PI/2
+	unit.build(hash(Vector2(x,z)),notice_box)
+	unit.add_to_group("archive_bays")
+	add_child(unit)
+
+
+func _place_item(model: PackedScene, at: Vector3, yaw: float, height: float, span: float) -> Node3D:
+	var obj := _prop(model, at, yaw, height, span)
+	var bounds := _world_bounds(obj)
+	obj.position += at + Vector3.UP * bounds.size.y * 0.5 - bounds.get_center()
+	return obj
+
+
+func _desk(x: float, z: float, yaw: float, computer := true, room := "") -> void:
+	var center := Vector3(x,0,z)
+	var forward := Vector3.BACK.rotated(Vector3.UP,yaw)
+	var right := Vector3.RIGHT.rotated(Vector3.UP,yaw)
+	var wood := _flat(Color("826349"),0.6)
+	var legs := _flat(Color("414c4b"),0.65)
+	_solid(center + Vector3.UP*0.75, right.abs()*2.2 + forward.abs()*0.96 + Vector3.UP*0.06,wood)
+	for side in [-1,1]:
+		_solid(center + right*side*1.01 + Vector3.UP*0.36, right.abs()*0.07 + forward.abs()*0.84 + Vector3.UP*0.72, legs)
+	var surface := center + Vector3.UP*0.78
+	if computer:
+		var crt := _place_item(CRT,surface-forward*0.13,yaw,0.52,0.62)
+		if room in job.SCREENS:
+			job.screen(self,crt,room)
+		_place_item(KEYBOARD,surface+forward*0.30,yaw,0.075,0.46)
+		_place_item(TOWER,center+right*0.75,yaw,0.57,0.53)
+	_place_item(BOOKS,surface-right*0.72,yaw,0.19,0.4)
+	_place_item(MANILLA,surface+right*0.59+forward*0.21,yaw+0.12,0.05,0.33)
+	for index in 4:
+		_place_item(BINDER,surface+right*(0.62+index*0.068)-forward*0.24,yaw,0.33,0.28)
+	var shift := 0.78 if room in job.SCREENS else 0.24
+	_place_item(SWIVEL,center+forward*1.03+right*shift,yaw+PI-0.18,1.08,0.7)
+
+
+func _files(x: float, z: float, count: int, yaw := 0.0) -> void:
+	# Native cabinet width is 0.449 m. Leave 3 cm between adjacent cases.
+	for i in count:
+		var at := Vector3(x,0,z) + Vector3.RIGHT.rotated(Vector3.UP,yaw) * (i-(count-1)*0.5)*0.48
+		_place_item(CABINET,at,yaw,0.0,0.0)
+
+
+func _fit_rooms() -> void:
+	for r in PLAN.data.rooms:
+		var x := float(r.x)*CELL
+		var z := float(r.z)*CELL
+		var width := float(r.w)*CELL
+		var depth := float(r.h)*CELL
+		match r.id:
+			"R18","R22":
+				for dx in int(r.w):
+					for dz in int(r.h):
+						WC_FINISH.tile_cell(self, Vector2i(r.x+dx,r.z+dz), _shell_edge)
+				for offset in [4.0,6.0,8.0,10.0,12.0]:
+					_toilet_stall("n",x,x+width,z,z+depth,x+offset,1.45)
+				for offset in [2.0,4.0,6.0]:
+					_sink_one("w" if x == 0 else "e",x,x+width,z,z+depth,z+offset)
+			"R15":
+				preload("res://scripts/break_equipment.gd").vending(self,Vector3(8,0,16.65),0)
+				_solid(Vector3(5,0.42,16.5),Vector3(3.2,0.84,0.64),_flat(Color("d4d1bf"),0.6))
+				_solid(Vector3(5,0.86,16.5),Vector3(3.3,0.04,0.72),_flat(Color("454548"),0.4))
+				_place_item(preload("res://models/blendkit/microwave_1k.glb"),Vector3(4.3,0.88,16.5),0,0.35,0.55)
+				_place_item(preload("res://models/blendkit/coffee_maker_1k.glb"),Vector3(5.8,0.88,16.5),0,0.41,0.55)
+				_place_item(FRIDGE,Vector3(1,0,17),0,2.0,1.0)
+				_place_item(COOLER,Vector3(2.4,0,16.65),0,1.4,0.65)
+				for tx in [4.0,10.0]:
+					_place_item(TABLE,Vector3(tx,0,20),0,0.82,2.6)
+					for side in [-1,1]:
+						_place_item(CHAIR,Vector3(tx,0,20+side*1.14),PI if side > 0 else 0.0,1.1,0.72)
+				_place_item(PLANT,Vector3(14.9,0,22.9),0,1.6,0.85)
+			"R16","R20":
+				# Keep the approach from each lift clear for the future interactions.
+				var station := 7.0 if x == 0 else 73.0
+				_desk(station,28,0,true,r.id)
+				var copier := _place_item(COPIER,Vector3(12 if x == 0 else 68,0,28),0,1.25,1.05)
+				if r.id == "R16":
+					var top := _world_bounds(copier).end.y
+					_bit(self,Vector3(12,top-0.051,28),Vector3(0.42,0.12,0.32),_flat(Color("393c40"),0.7))
+					job.card(self,r.id,Vector3(12,top+0.016,28),0,"INTAKE\n[E] JOB SLIP")
+					job.pads.R16.rotation.x = -PI/2
+				_files(10 if x == 0 else 70,24.65,5)
+				_bay(x+width-0.7 if x > 0 else 0.7,28)
+				_place_item(PLANT,Vector3(x+8,0,31.25),0,1.4,0.7)
+			"R17":
+				_files(0.65,40,9,PI/2)
+				_files(8,36.65,12)
+				_bay(12,40,true)
+			"R19","R21":
+				_desk(68,z+4,0)
+				_desk(76,z+4,PI)
+				_files(72,z+0.65,8)
+				if r.id == "R21":
+					_place_item(RACK,Vector3(79,0,40),-PI/2,2.0,1.65)
+				else:
+					_bay(72,z+depth-0.65,true)
+			"R23","R25","R27","R29":
+				for offset in [3.9,6.4,9.6,12.1]:
+					_bay(x+4,z+offset,false,r.id == "R29" and offset == 3.9)
+				for offset in [5.0,8.0,11.0]:
+					_bay(x+0.7,z+offset)
+				_files(x+7.35,z+8,3,-PI/2)
+				if r.id == "R23":
+					job.folder(self,"317-A",Vector3(x+7.35,1.35,z+8),-PI/2)
+				if r.id == "R29":
+					job.card(self,r.id,Vector3(x+4,1.48,z+2.763),PI,"STACK D\n[E] NOTICE")
+			"R24","R26","R28","R30":
+				_files(x+2.6,z+0.65,6)
+				_bay(x+4,z+8,true)
+				_desk(x+4,z+4,0,r.id == "R24")
+				if r.id == "R28":
+					for offset in [2,4,6]:
+						_place_item(COPIER,Vector3(x+offset,0,z+12),PI,1.25,1.05)
+				else:
+					_files(x+4,z+12,5,PI)
+					if r.id == "R30":
+						for i in 5:
+							job.folder(self,["371-R","317-B","317-R","317-C","713-R"][i],Vector3(x+4+(i-2)*0.48,1.35,z+12),PI)
+			_:
+				# Outer galleries face one another across the central stacks.
+				var north := z == 0
+				var yaw := 0.0 if north else PI
+				var back := z+0.65 if north else z+depth-0.65
+				_files(x+width*0.5,back,int(width/1.5),yaw)
+				if r.id in ["R01","R05","R08","R14"]:
+					for dx in range(4,int(width),4):
+						_bay(x+dx,z+4)
+						_bay(x+dx,z+8)
+				else:
+					_desk(x+4,z+(4 if north else 8),yaw,r.id not in ["R04","R09","R13"],r.id)
+					if width >= 12:
+						_bay(x+width-4,z+6)
+					if r.id in ["R02","R03","R09","R12","R13"]:
+						_place_item(COPIER,Vector3(x+width-1.1,0,back),yaw,1.25,1.05)
+				_bay(x+0.7,z+(9 if north else 3))

@@ -263,7 +263,7 @@ func check_registry() -> void:
 	for id in FloorRegistry._elevators:
 		var e := FloorRegistry.elevator(id)
 		valid = valid and FloorRegistry.has_floor(e.source) and FloorRegistry.has_floor(e.destination) and FloorRegistry.elevator_id_for_panel(e.panel) == id
-	check(valid and FloorRegistry.scene_path("F06") != "" and FloorRegistry.scene_path("F07") != "" and FloorRegistry.scene_path("F08").is_empty(), "registry routes and panel mappings")
+	check(valid and FloorRegistry.scene_path("F06") != "" and FloorRegistry.scene_path("F07") != "" and not FloorRegistry.scene_path("F08").is_empty(), "registry routes and panel mappings")
 	var counts := {}
 	for id in StoryCatalog.ENTRIES:
 		var floor_id: String = StoryCatalog.entry(id).floor
@@ -401,10 +401,21 @@ func check_furniture(id: String) -> void:
 	check(counts.has("conference.glb") and counts.has("shelf.glb") and missed.is_empty(), "%s capsule overlaps %s missing %s" % [id, counts, missed])
 
 
+func check_break_equipment(id: String, expected: int) -> void:
+	var counts := {"vending.glb":0, "microwave_1k.glb":0, "coffee_maker_1k.glb":0}
+	for node in level.find_children("*", "Node3D", true, false):
+		var file: String = node.scene_file_path.get_file()
+		if counts.has(file) and not node.is_queued_for_deletion():
+			counts[file] += 1
+	check(counts.values().count(expected) == counts.size(), "%s break equipment %s" % [id, counts])
+
+
 # A second entrance can hide a blocked doorway from the room flood fill.
-func check_doorways() -> void:
+func check_doorways(preview_id := "") -> void:
 	var space := player.get_world_3d().direct_space_state
-	var floor_id := GameState.current_floor
+	var floor_id := GameState.current_floor if preview_id.is_empty() else preview_id
+	if floor_id != "F06":
+		check_break_equipment(floor_id, {"F03":5,"F04":3,"F05":1,"F08":1}[floor_id])
 	if floor_id in ["F05", "F06"]:
 		var units := get_tree().get_nodes_in_group(&"hall_extinguishers")
 		var conflicts := []
@@ -421,7 +432,7 @@ func check_doorways() -> void:
 	var query := capsule_query()
 	var blocked := []
 	var tested := 0
-	var id := GameState.current_floor
+	var id := floor_id
 	var locked := 0
 	for frame in level.find_children("*", "Node3D", true, false):
 		if frame.scene_file_path != "res://scenes/modular/door_frame.tscn":
@@ -439,13 +450,19 @@ func check_doorways() -> void:
 			if not space.intersect_shape(query, 1).is_empty() or space.cast_motion(query)[0] < 1.0:
 				blocked.append([start, end])
 				break
-	var expected := {"F03":152, "F04":108, "F05":72, "F06":71}
+	var expected := {"F03":152, "F04":108, "F05":75, "F06":71, "F08":56}
 	check(tested == expected[id] and locked == int(id == "F04") and blocked.is_empty(),
 		"%s doorways tested: %d, locked: %d, blocked: %s" % [id, tested, locked, blocked])
 
 
 func check_panel_access(id: String, expected: int) -> void:
 	var access = level.panel_access
+	if id == "F05":
+		for row in [1, 6, 11]:
+			var cell := Vector2i(1, row)
+			var entry := access.ordinary.get(level._canon(cell, "e")) as Door
+			check(entry != null and not entry.locked and not entry.is_open(), "F05 service door at row %d" % row)
+		check(level._kind(Vector2i(1, 12), "e") == "wall", "F05 wide link has no bypass")
 	check(access.entrances.size() == expected and GameState.opened_doors[id].is_empty(), id + " separate door count")
 	for door in access.entrances:
 		door.interact(player)
@@ -782,7 +799,7 @@ func check_open_leaves() -> void:
 		for prop in furniture:
 			if bounds.intersects(furniture[prop]):
 				hits.append([leaf.global_position, prop.name])
-	check(tested == 72 and not furniture.is_empty() and hits.is_empty(), "F05 open doors overlapping furniture: " + str(hits))
+	check(tested == 75 and not furniture.is_empty() and hits.is_empty(), "F05 open doors overlapping furniture: " + str(hits))
 
 
 func stairs(door: Node) -> void:
@@ -1004,8 +1021,10 @@ func check_office_power(powered: bool) -> void:
 
 func check_seven() -> void:
 	await ride_seven("F06_UP", "F07", "FromF06")
+	check_break_equipment("F07", 2)
 	await check_window_rain("F07")
 	var route = level.visits
+	check(not GameState.is_elevator_active("F07_UP"), "F07 records lift held before return")
 	check(route.stage == 0 and route.selected == [1,2,5] and not route.doors.INTERVIEW.locked and route.doors.OBSERVATION.locked, "F07 initial desk routing")
 	for id in ["A","B","C","issue","witness","return","guide"]:
 		var screen: Label3D = route.pads[id]
@@ -1041,6 +1060,13 @@ func check_seven() -> void:
 		if i == 2:
 			var calls = level.get_node("ReceptionCalls")
 			check(calls.active == calls.phones[1] and calls.playing and calls.waiting_for_lobby and not calls.prompt.visible, "F07 distant closing call")
+			var landing = level._car_doors[Vector2i(2,0)]
+			landing.call_here()
+			check(landing.call_locked and not landing._open and not GameState.is_elevator_active("F07_UP"), "F07 pass alone cannot call records lift")
+			var restored = load("res://scenes/floors/floor_07.tscn").instantiate()
+			add_child(restored)
+			check(restored.get_node("ReceptionCalls").closing_call and restored._car_doors[Vector2i(2,0)].call_locked, "F07 pending line restored")
+			restored.free()
 			player.set_physics_process(false)
 			player.global_position = calls.active.global_position + Vector3(0,-0.75,0.8)
 			calls._process(0.0)
@@ -1049,6 +1075,7 @@ func check_seven() -> void:
 			answer.pressed = true
 			calls._input(answer)
 			check(calls.answered and calls.max_distance == 6 and calls.stream.resource_path.ends_with("out_of_service_europe_105771.mp3"), "F07 answer closing call")
+			check(not landing.call_locked and GameState.is_elevator_active("F07_UP") and SaveManager.load_save() and GameState.has_flag("f07_line02"), "F07 answered line unlocks records and saves")
 			var panels: Array = level.changes.filter(func(change): return change[0] == 3)
 			await get_tree().create_timer(2.0).timeout
 			check(panels.any(func(c): return c[1].visible) and panels.any(func(c): return not c[1].visible), "F07 staged blackout")
@@ -1070,7 +1097,17 @@ func check_seven() -> void:
 		route.doors[key].interact(player)
 		check(not route.doors[key].locked and GameState.has_flag("f07_"+key), "F07 wing release "+key)
 	check(not level.closing and not level.get_node("ReceptionCalls").closing_call, "F07 no closing replay")
-	check(not GameState.is_elevator_active("F07_UP") and route.screens[1].text == "ACTIVE USERS: 1" and route.screens[2].text == "VISITORS: 0", "F07 final display and hold")
+	check(GameState.is_elevator_active("F07_UP") and route.screens[1].text == "ACTIVE USERS: 1" and route.screens[2].text == "VISITORS: 0", "F07 final display and release")
+	await ride_seven("F07_UP","F08","FromF07")
+	check(not GameState.is_elevator_active("F08_UP"), "F08 onward lift held")
+	level.job._body("R16")
+	level.job._body("317-C")
+	check(SaveManager.load_save() and GameState.current_floor == "F08", "F08 saved floor")
+	await FloorTransition.go_to("F08","ContinueSpawn")
+	level = get_tree().current_scene
+	player = get_tree().get_first_node_in_group("player")
+	check(level.job.held == "317-C" and level.job.slip, "F08 Continue restores job")
+	await ride_seven("F08_DOWN","F07","FromF08")
 	await ride_seven("F07_DOWN","F06","FromF07")
 
 
@@ -1116,6 +1153,46 @@ func check_record_access() -> void:
 	await get_tree().physics_frame
 
 
+func check_archive_job() -> void:
+	var job = level.job
+	check(job.pads.size() == 11, "F08 archive stations")
+	for id in job.pads:
+		var pad: Node3D = job.pads[id]
+		var eye := pad.global_position + (Vector3.BACK if id == "R16" else pad.global_basis.z.normalized())*1.3
+		eye.y = 1.60
+		var ray := PhysicsRayQueryParameters3D.create(eye,pad.global_position,1,[player.get_rid()])
+		var hit := pad.get_world_3d().direct_space_state.intersect_ray(ray)
+		check(hit.get("collider") == pad, "F08 interaction sightline " + id)
+	job._body("371-R")
+	check(job._body("R20").contains("SLIP") and job.held == "371-R", "F08 folder before slip")
+	job._body("R16")
+	check(job._body("R20").contains("JOB NUMBER") and job.held == "", "F08 reject wrong number")
+	job._body("317-A")
+	check(job._body("R20").contains("PRINT TIME") and not job.closed, "F08 reject original")
+	check(not GameState.session_started, "F08 isolated preview")
+	job._body("317-B")
+	check(job._body("R20").contains("PRINT TIME"), "F08 decoy time")
+	job._body("317-C")
+	check(job._body("R20").contains("SIGNATURE"), "F08 decoy signature")
+	GameState.begin_session()
+	for id in ["317-B","317-C","713-R","317-A","371-R","317-R"]:
+		job._body(id)
+		GameState.reset()
+		check(SaveManager.load_save(), "F08 reload " + id)
+		GameState.begin_session()
+		job.restore()
+		check(job.slip and job.held == id and not job.folders[id].visible, "F08 restore " + id)
+	check(job._body("R20").contains("FILE CLOSED"), "F08 submit")
+	GameState.reset()
+	check(SaveManager.load_save(), "F08 reload closure")
+	GameState.begin_session()
+	job.restore()
+	check(job.closed and job.held == "" and job._body("R20").contains("LIFT HELD"), "F08 persistent closure")
+	SaveManager.erase()
+	GameState.reset()
+	GameState.session_started = false
+
+
 func check_eight_preview() -> void:
 	level = load("res://scenes/floors/floor_08.tscn").instantiate()
 	add_child(level)
@@ -1126,7 +1203,21 @@ func check_eight_preview() -> void:
 		doors.force_open()
 	await get_tree().create_timer(1.0).timeout
 	await get_tree().physics_frame
+	check_archive_job()
+	check_doorways("F08")
+	check(get_tree().get_nodes_in_group("archive_bays").size() >= 28, "F08 archive bays installed")
+	var cabinets := 0
+	var scaled := 0
+	for item in level.get_children():
+		if item.scene_file_path == level.CABINET.resource_path:
+			cabinets += 1
+			if not item.scale.is_equal_approx(Vector3.ONE):
+				scaled += 1
+	check(cabinets > 0 and scaled == 0, "F08 native size for %d filing cabinets" % cabinets)
 	var reached := reachable_cells(Vector2i(1,8))
+	for cell in level._rooms:
+		if not reached.has(cell):
+			print("F08 missed ", cell, level._rooms[cell])
 	check(reached.size() == 340, "F08 capsule reaches %d/340 cells" % reached.size())
 	level.queue_free()
 	await get_tree().process_frame

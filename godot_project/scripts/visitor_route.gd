@@ -9,7 +9,7 @@ const AMBER := Color("ffbe79")
 const GUIDE := "A   Collect badge\nB   Witness signature\nC   Return badge"
 var selected := [1, 2, 5]
 var stage := 0
-var local_flags := {}
+
 var doors := {}
 var labels := {}
 var restrictions := {}
@@ -24,13 +24,10 @@ class Pad extends StaticBody3D:
 
 
 func _has(key: String) -> bool:
-	return GameState.has_flag(key) if GameState.session_started else local_flags.has(key)
+	return GameState.has_flag(key)
 
 
 func _save(key: String) -> bool:
-	if not GameState.session_started:
-		local_flags[key] = true
-		return true
 	if GameState.set_flag(key):
 		return true
 	message("SAVE FAILED   /   PLEASE RETRY")
@@ -170,7 +167,7 @@ func install(level: Node3D) -> void:
 	pads.guide.text = "VISITOR SERVICES / 07\n\n" + GUIDE + "\n\n[E] READ"
 	pads.guide.pixel_size = 0.00062
 	pads.guide.modulate = GREEN
-	_text(Vector3(12.25,2.85,2),Vector3.RIGHT,0.085,"08   /   LIFT HELD")
+
 	refresh()
 
 
@@ -192,9 +189,10 @@ func complete(i: int) -> void:
 		return
 	stage += 1
 	if stage == 3:
+
 		host.start_closing()
 	refresh()
-	message(["BADGE ISSUED   /   B OPEN","SIGNATURE WITNESSED   /   C OPEN","PASS RETURNED   /   LIFT HELD"][i])
+	message(["BADGE ISSUED   /   B OPEN","SIGNATURE WITNESSED   /   C OPEN","PASS RETURNED   /   ANSWER LINE 02"][i])
 
 
 func _rejected(player: Node3D, key: String, center: Vector3, normal: Vector3) -> void:
@@ -213,6 +211,7 @@ func _rejected(player: Node3D, key: String, center: Vector3, normal: Vector3) ->
 
 
 func refresh() -> void:
+
 	host.set_stage(stage)
 	for i in 6:
 		_status(ROOMS[i], i in selected, ROOMS[i])

@@ -91,6 +91,11 @@ func _input(event: InputEvent) -> void:
 	if not player or player.is_input_suspended() or not _near(player, active):
 		return
 	get_viewport().set_input_as_handled()
+	if closing_call:
+		if not GameState.set_flag("f07_line02"):
+			prompt.text = "Save failed. Press E to retry."
+			return
+		GameState.elevator_activated.emit("F07_UP")
 	answered = true
 	prompt.hide()
 	stop()

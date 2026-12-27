@@ -1,6 +1,8 @@
 # Floor 08 — Records & Archives
 
-Standalone preview after 0.7.0. Open `res://scenes/floors/floor_08.tscn` to explore the empty rooms. Both cabins allow local door tests. Travel, furnishings and the records puzzle below are planned. The runtime grid is [floor_08_plan.json](../godot_project/scenes/floors/floor_08_plan.json).
+Connected to Visitor Services. Open `res://scenes/floors/floor_08.tscn` to explore the first furnished layout. The west cabin returns to 07. The east cabin remains held. The Second Copy is playable with E. Direct launches keep progress in memory. After returning the pass on 07, answer reception line 02 to enable the trip to 08. The runtime grid is [floor_08_plan.json](../godot_project/scenes/floors/floor_08_plan.json).
+
+The current [Intake](screenshots/f08/intake.png), [stacks](screenshots/f08/stack.png) and [Release](screenshots/f08/release.png) are staged for exploration. Use the tagged copier, CRTs, stack notice and folders on top of the filing cabinets. Automated checks verified 56 open doorways and all 340 cell centres with furniture in place.
 
 ![Floor 8 annotated plan](floor_08_layout.png)
 
@@ -8,7 +10,7 @@ Standalone preview after 0.7.0. Open `res://scenes/floors/floor_08.tscn` to expl
 
 ## Arrival
 
-The lift from 07 opens at the west end of a long aisle. A second lift is visible at the far end. Its call button is dark. A single sheet rests in the copier tray just inside R16, the first room on the left. The sheet records the badge Ellis just returned downstairs. A stamp reads **COPY OUTSTANDING**.
+The lift from 07 opens at the west end of a long aisle. A second lift is visible at the far end. Its call button is dark. A single sheet rests on top of the copier just inside R16, the first room on the left. The sheet records the badge Ellis just returned downstairs. Check the signature as well as print time and job number.
 
 Keep the space quiet enough to hear paper feed from the lift. The paper must be visible even with sound muted. Use a worn grey-green vinyl floor in circulation areas and dark carpet in the staff rooms. Give the stacks long, cool fluorescent strips, leaving the tops of the shelves in shadow. Amber task lamps mark the working desks. Keep the centre line clear. Use the same door trim, CRT scale, wall finish and lift frontage as the previous floors.
 
@@ -26,7 +28,8 @@ Ellis must reconcile one outstanding print job. All required information is repe
 |---|---|---|
 | R16 Intake | Return slip. Job 317, requested by A. Ellis, collected at 18:07. | Find the matching line in the north print ledger. |
 | R03 Print ledger | Job 317, original 18:01 to shelf A, reprint 18:07 to shelf D. Job 371 also has an 18:07 entry. | Both the job number and time matter. Follow the D signs through Stacks D. |
-| R30 Hold shelf | Drawer D holds 317-R and 371-R. The routing stamp on 317-R reads NIGHT DESK. | Take 317-R and look up its stamp at Dispatch. |
+| R29 Stacks D | Transfer notice attached to the brown box in the first bay. | Follow the reprints to R30. |
+| R30 Hold shelf | Five folders marked 317-R, 371-R, 713-R, 317-B and 317-C sit on the cabinets. The routing stamp on 317-R reads NIGHT DESK. | Take 317-R and look up its stamp at Dispatch. |
 | R12 Dispatch | Routing sheet lists DAY DESK → Returns, NIGHT DESK → Release, INTERNAL → Audit. | Bring the selected folder to R20. |
 | R20 Release | The CRT asks for the job slip and folder. A wrong folder is returned with its mismatched field highlighted. | Matching the slip with 317-R closes the outstanding request. |
 

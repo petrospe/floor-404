@@ -39,6 +39,12 @@ func _ready() -> void:
 	add_child(preview_timer)
 	add_child(visits)
 	visits.install(self)
+	var records_doors: ElevatorDoors = _car_doors[Vector2i(2,0)]
+	records_doors.call_locked = not GameState.is_elevator_active("F07_UP")
+	if records_doors.call_locked:
+		GameState.elevator_activated.connect(_release_records)
+		if visits.stage == 3:
+			get_node("ReceptionCalls").ring_middle()
 	FloorTransition.apply_pending_spawn(self)
 	Atmosphere.claim(floor_id)
 	var player := get_node("CharacterBody3D")
@@ -134,12 +140,15 @@ func _plan() -> Dictionary:
 	edges[_boundary(10, 17.5, true)] = "glass"
 	var start := Vector3(38, 0.05, 2)
 	rooms["10,0"] = "down_car"
+	rooms["2,0"] = "up_car"
+	zones[Vector2i(2,0)] = "S"
+	edges[_boundary(13,17.5,true)] = "elevator"
 	zones[Vector2i(10,0)] = "S"
 	edges[_boundary(6,17.5,true)] = "elevator"
 	return {"rooms":rooms, "overrides":edges, "floor":CONCRETE, "code":"07",
-		"cars":[{"x":10,"z":0,"edge":"w","id":"F07_DOWN","lit":6}], "panels":[],
+		"cars":[{"x":10,"z":0,"edge":"w","id":"F07_DOWN","lit":6},{"x":2,"z":0,"edge":"e","id":"F07_UP","lit":8}], "panels":[],
 		"continue_at":start, "continue_yaw":PI/2,
-		"arrivals":{"FromF06":{"at":start, "yaw":PI/2}}}
+		"arrivals":{"FromF06":{"at":start, "yaw":PI/2},"FromF08":{"at":Vector3(14,0.05,2),"yaw":-PI/2}}}
 
 
 func _module(packed: PackedScene, cell: Vector2i) -> Node3D:
@@ -213,6 +222,12 @@ func _lamp(cell: Vector2i, room: String) -> void:
 				mesh.set_surface_override_material(i, source.duplicate())
 				changes.append([phase, glow, mesh, i])
 				break
+
+
+func _release_records(id: String) -> void:
+	if id == "F07_UP":
+		_car_doors[Vector2i(2,0)].call_locked = false
+		visits.message("LINE 02   /   LIFT 08 READY")
 
 
 func start_closing() -> void:
@@ -314,12 +329,6 @@ func _furnish() -> void:
 	_partition(Vector3(24,0,2), 4.0, trim)
 	_partition(Vector3(16,0,68), 8.0, trim)
 
-	for x in [12.16]:
-		_bit(self, Vector3(x,2.55,2), Vector3(0.15,0.14,2.15), trim)
-		for edge in [-1,1]:
-			_bit(self, Vector3(x,1.24,2+edge*1.03), Vector3(0.15,2.48,0.09), trim)
-		for side in [-1,1]:
-			_solid(Vector3(x,1.24,2+side*0.49), Vector3(0.12,2.48,0.97), trim)
 	_reception(trim)
 
 
@@ -472,7 +481,7 @@ func _fit_room(room: Dictionary) -> void:
 		"Mops":
 			pieces = ["clean", "shelf", "bin"]
 		"Break", "Staff":
-			pieces = ["fridge", "cooler", "seats", "plant"]
+			pieces = ["pantry", "fridge", "cooler", "seats"]
 		"Queue", "Waiting", "Seating":
 			pieces = ["seats", "seats", "cooler"]
 		"Lockers", "Keys", "Coats", "Bags", "Holds":
@@ -518,6 +527,13 @@ func _fit_room(room: Dictionary) -> void:
 func _station(kind: String, wall: Vector3, inward: Vector3, yaw: float) -> void:
 	var across := Vector3.RIGHT.rotated(Vector3.UP, yaw)
 	match kind:
+		"pantry":
+			var equipment := preload("res://scripts/break_equipment.gd")
+			equipment.vending(self,wall+inward*0.62-across*1.03,yaw)
+			var at := wall+inward*0.50+across*0.46
+			_solid(at+Vector3.UP*0.42,across.abs()*1.75+inward.abs()*0.64+Vector3.UP*0.84,_flat(Color("d4d1bf"),0.6))
+			_solid(at+Vector3.UP*0.86,across.abs()*1.83+inward.abs()*0.72+Vector3.UP*0.04,_flat(Color("454548"),0.4))
+			equipment.appliances(self,at+Vector3.UP*0.88,yaw,0.43)
 		"clean":
 			var cart := CLEANING.instantiate() as Node3D
 			cart.position = wall + inward * 0.60

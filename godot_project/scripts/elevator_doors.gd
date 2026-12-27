@@ -13,6 +13,10 @@ var _indicator: MeshInstance3D
 var _close_timer: Timer
 var _motion: Tween
 var _here := false
+var call_locked := false:
+	set(value):
+		call_locked = value
+		_paint_indicator()
 var _car_min := Vector2.ZERO
 var _car_max := Vector2.ZERO
 var other_doors: ElevatorDoors
@@ -135,6 +139,8 @@ func interact(_interactor: Node = null) -> void:
 
 
 func call_here() -> void:
+	if call_locked:
+		return
 	if _calling:
 		return
 	if _here:
@@ -159,7 +165,7 @@ func call_here() -> void:
 
 
 func _paint_indicator() -> void:
-	var color := Color(0.15, 0.9, 0.28) if _here else Color(0.9, 0.08, 0.06)
+	var color := Color(0.15, 0.9, 0.28) if _here and not call_locked else Color(0.9, 0.08, 0.06)
 	var material := _indicator.material_override as StandardMaterial3D
 	material.albedo_color = color
 	material.emission_enabled = true

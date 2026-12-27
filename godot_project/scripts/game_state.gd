@@ -12,7 +12,8 @@ var discovered_entries: Array[String] = []
 var world_flags: Array[String] = []
 var opened_doors := {"F03": [], "F05": []}
 const KNOWN_FLAGS: Array[String] = [
-	"f07_issue", "f07_witness", "f07_return", "f07_RB", "f07_RC",
+	"f08_slip", "f08_closed", "f08_317-A", "f08_317-R", "f08_371-R", "f08_713-R", "f08_317-B", "f08_317-C",
+	"f07_issue", "f07_witness", "f07_return", "f07_RB", "f07_RC", "f07_line02",
 	"f05_stair_key", "f05_stair_unlocked",
 	"f06_call_answered", "f06_dispatch", "f06_relay", "f06_exhaust", "f06_pump", "f06_interlock"
 ]
@@ -29,11 +30,30 @@ func is_panel_complete(panel_id: String) -> bool:
 
 
 func is_elevator_active(elevator_id: String) -> bool:
-	if elevator_id == "F07_DOWN":
+	if elevator_id in ["F07_DOWN","F08_DOWN"]:
 		return true
 	if elevator_id == "F07_UP":
+		return has_flag("f07_return") and has_flag("f07_line02")
+	if elevator_id == "F08_UP":
 		return false
 	return activated_elevators.has(elevator_id)
+
+
+func save_archive(receipt: bool, file: String, done: bool) -> bool:
+	var before := world_flags.duplicate()
+	for flag in before:
+		if flag.begins_with("f08_"):
+			world_flags.erase(flag)
+	if receipt:
+		world_flags.append("f08_slip")
+	if done:
+		world_flags.append("f08_closed")
+	elif file != "":
+		world_flags.append("f08_" + file)
+	if not session_started or SaveManager.write_save():
+		return true
+	world_flags.assign(before)
+	return false
 
 
 func has_flag(flag_id: String) -> bool:
@@ -48,6 +68,8 @@ func set_flag(flag_id: String) -> bool:
 	if world_flags.has(flag_id):
 		return true
 	world_flags.append(flag_id)
+	if not session_started and flag_id.begins_with("f07_"):
+		return true
 	if not SaveManager.write_save():
 		world_flags.erase(flag_id)
 		push_error("Floor 404 could not save flag %s" % flag_id)

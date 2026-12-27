@@ -1568,6 +1568,17 @@ func _dress_meeting(id: String, blockers: Array[Node3D], far: String) -> void:
 
 
 func _dress_break(id: String, blockers: Array[Node3D]) -> void:
+	var equipment := preload("res://scripts/break_equipment.gd")
+	var vendor := _try_wall(equipment.VENDOR, id, blockers)
+	if vendor == null:
+		push_error("Missing vending position in " + id)
+	for item in blockers:
+		if item.name.begins_with("BreakTable"):
+			var bounds := _world_bounds(item)
+			var top := bounds.get_center()
+			top.y = bounds.end.y
+			equipment.appliances(self,top,item.rotation.y,0.69)
+			break
 	var budget := _prop_budget(id)
 	if budget <= 0:
 		return

@@ -16,7 +16,7 @@ The player should see the destination immediately, learn one door rule within tw
 
 Use the upper left grid intersection as the local origin. Each step right is −4 m on world X and each step down is −4 m on world Z. Rectangles start at their upper left. Adjacent hall areas join freely except at the two explicit partition lines. Door coordinates mark opening centres. A true v means a vertical wall on the drawing. Glass and windows use [x, y, v]. Door kind k identifies ordinary doors, lifts, selectors A/B/C, progression gates AB/BC and return latches RB/RC. Selector points mark approach zones, with physical consoles to be mounted clear of the aisle.
 
-From lift 06 follow the left corridor to A05/A06. A05 releases the gate into B10. Cross the interview hall to B04/B05. B05 releases the gate through B15 into C. Visit C05/C06 and return the pass at C05. Lift 08 remains held. The lower glass panel preserves the view from lift 06. The other panel separates B04 and B05.
+From lift 06 follow the left corridor to A05/A06. A05 releases the gate into B10. Cross the interview hall to B04/B05. B05 releases the gate through B15 into C. Visit C05/C06 and return the pass at C05. Return the pass, then answer the middle reception phone (line 02) to enable lift 08. Unanswered calls resume on reload. The lower glass panel preserves the view from lift 06. The other panel separates B04 and B05.
 
 ~~~text
                   B · Interviews (18)

@@ -234,6 +234,14 @@ func _define() -> void:
 	_open(Vector2i(5, 11), Vector2i(5, 12))
 	_open(Vector2i(4, 12), Vector2i(5, 12))
 	_open(Vector2i(0, 14), Vector2i(0, 15))
+	# One unlocked door at each carpet/service threshold. The last link is two bays wide.
+	for row in [1, 6, 11]:
+		_door(Vector2i(1, row), Vector2i(2, row))
+	_overrides[_canon(Vector2i(1, 12), "e")] = "wall"
+	# One unlocked door at each carpet/service threshold. The last link is two bays wide.
+	for row in [1, 6, 11]:
+		_door(Vector2i(1, row), Vector2i(2, row))
+	_overrides[_canon(Vector2i(1, 12), "e")] = "wall"
 	_elevator(Vector2i(5, 0), Vector2i(5, 1))
 	_elevator(Vector2i(5, 13), Vector2i(5, 12))
 	for pair in [
@@ -1095,9 +1103,13 @@ func _furnish() -> void:
 	_prop(COPIER, Vector3(31.35, 0.0, 5.35), -PI * 0.5, "")
 	# North wall of the break room, clear of both door swings.
 	_prop(FRIDGE, Vector3(24.6, 0.0, 47.52), PI, "BreakFridge")
-	_prop(TABLE, Vector3(25.8, 0, 47.23), 0, "BreakTable")
+	# The table mesh extends 1.44 m to the right of its pivot. Leave room for the vendor.
+	var break_table := _prop(TABLE, Vector3(25.72, 0, 47.23), 0, "BreakTable")
+	break_table.scale.x = 0.87
 	_prop(CHAIR, Vector3(24.65, 0, 44.65), 0.55, "")
-	_prop(CHAIR, Vector3(27.34, 0, 47.3), -PI * 0.5, "")
+	var equipment := preload("res://scripts/break_equipment.gd")
+	equipment.vending(self,Vector3(27.4,0,47.32),PI)
+	equipment.appliances(self,Vector3(25.8,0.815,47.23),PI,0.46)
 	_restroom()
 	_prop(RACK, Vector3(0.65, 0.0, 18.0), PI * 0.5, "MechanicalBay")
 	_prop(RACK, Vector3(11.28, 0.0, 22.0), -PI * 0.5, "")

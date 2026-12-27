@@ -439,6 +439,7 @@ func _wing_archives() -> void:
 
 
 func _break_room() -> void:
+	preload("res://scripts/break_equipment.gd").vending(_geometry,Vector3(15.4,0,33.2),-PI/2)
 	_table(Vector3(10.2, 0.0, 27.5))
 	_seat(Vector3(10.2, 0.0, 27.5), "n", 0.0, "wood")
 	_table(Vector3(13.4, 0.0, 31.5))
@@ -447,6 +448,9 @@ func _break_room() -> void:
 	_cooler(Vector3(9.7, 0.0, 35.75), PI)
 	_fridge(Vector3(13.6, 0.0, 35.64), PI)
 	_counter(Vector3(12.4, 0.0, 24.45))
+	_counter(Vector3(8.45, 0.0, 33.55), PI * 0.5)
+	_counter_appliance(preload("res://models/blendkit/microwave_1k.glb"), Vector3(8.45, 0, 33.55), PI * 0.5)
+	_counter_appliance(preload("res://models/blendkit/coffee_maker_1k.glb"), Vector3(11.65, 0, 24.45), 0.0)
 	_extinguisher(Vector3(15.78, 0.0, 26.2))
 	_folding_chair(Vector3(11.4, 0.0, 33.4), 0.4)
 	_folding_chair(Vector3(12.5, 0.0, 33.9), -0.3)
@@ -458,6 +462,11 @@ func _break_room() -> void:
 
 
 func _extra_break_rooms() -> void:
+	var equipment := preload("res://scripts/break_equipment.gd")
+	equipment.vending(_geometry,Vector3(-6,0,123.35),PI)
+	equipment.appliances(_geometry,Vector3(-4.4,0.8825,116.5),-PI/2)
+	equipment.vending(_geometry,Vector3(24.65,0,217.2),PI/2)
+	equipment.appliances(_geometry,Vector3(28,0.8825,219.6),PI)
 	# West pantry. Counter faces into the room from the east wall.
 	_table(Vector3(-8.0, 0.0, 117.2))
 	_seat(Vector3(-8.0, 0.0, 117.2), "n", 0.0, "fold")
@@ -1439,6 +1448,14 @@ func _fridge(at: Vector3, yaw: float) -> void:
 	lamp.light_energy = 0.45
 	lamp.omni_range = 1.4
 	root.add_child(lamp)
+
+
+func _counter_appliance(model: PackedScene, at: Vector3, yaw: float) -> void:
+	var appliance := _bk(model, _geometry, at, yaw)
+	var bounds := _local_aabb(appliance)
+	var center := bounds.get_center()
+	appliance.position -= appliance.basis * Vector3(center.x, bounds.position.y, center.z)
+	appliance.position.y += 0.86 + 0.045 * 0.5
 
 
 func _counter(at: Vector3, yaw: float = 0.0) -> void:
