@@ -557,6 +557,7 @@ Built the x64 installer and portable ZIP. All 412 regression checks passed. Veri
 - Floor 8 / The Second Copy is playable in standalone preview. Verified nine interaction sightlines, incorrect submissions, four held-folder save round trips and closure in an isolated session. All 451 checks passed. Follow-up completed.
 - Connected 07 and 08 after pass return and the line 02 call. Mounted the slip on the copier and the notice on a carton. Added time and signature decoys. Verified 11 sightlines, six folder saves, Continue and round-trip elevator travel. All 468 checks passed. Floor 09 remains held.
 - Removed the white Records sign on 07. The landing and cabin stay locked until the final call is answered. Verified pending calls and saved answers across reloads. All 471 checks passed.
+- Floor 08 now confirms filing with a tone, a brief lighting dip from Release down the aisle and a new sheet at Intake. Nearby stacks occasionally rustle. Verified the printed sheet and reader in Godot and all 476 regression checks. Listening pass pending.
 
 - Floor 5 now separates the service aisle from the carpeted corridors with three initially closed, unlocked doors at rows 1, 6 and 11. Row 12 closes the second bay of the wide link. Each door counts once towards electrical access. Verified both faces and all 75 doorways. All 418 regression checks passed.
 

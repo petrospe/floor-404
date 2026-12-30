@@ -4,6 +4,7 @@ const PLAN := preload("res://scenes/floors/floor_08_plan.json")
 const STRIP := preload("res://scenes/modular/light_panel.tscn")
 
 var job := preload("res://scripts/archive_job.gd").new()
+var archive_fx := preload("res://scripts/archive_effects.gd").new()
 var room_names := {}
 var openings := {}
 var vinyl := ShaderMaterial.new()
@@ -18,6 +19,8 @@ func _ready() -> void:
 	add_child(job)
 	super._ready()
 	job.restore()
+	add_child(archive_fx)
+	job.filed.connect(archive_fx.finish.bind(job))
 	_paint_archive()
 	Atmosphere.claim(floor_id)
 	Atmosphere.set_music_db(-34)
@@ -105,6 +108,8 @@ func _lamp(cell: Vector2i, room: String) -> void:
 	var glow := panel.get_node("Glow") as OmniLight3D
 	glow.light_color = Color("dceaff")
 	glow.light_energy = 1.05
+	if room in ["hall","R20"]:
+		archive_fx.lamps.append(glow)
 	glow.omni_range = 6.4
 	if room == "hall":
 		panel.add_to_group("corridor_panel")
@@ -261,6 +266,7 @@ func _fit_rooms() -> void:
 				_files(x+7.35,z+8,3,-PI/2)
 				if r.id == "R23":
 					job.folder(self,"317-A",Vector3(x+7.35,1.35,z+8),-PI/2)
+				archive_fx.stacks.append(Vector3(x+4,1.3,z+8))
 				if r.id == "R29":
 					job.card(self,r.id,Vector3(x+4,1.48,z+2.763),PI,"STACK D\n[E] NOTICE")
 			"R24","R26","R28","R30":

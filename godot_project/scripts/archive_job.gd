@@ -12,6 +12,8 @@ const SCREENS := {"R03":"PRINT LOG", "R12":"DISPATCH", "R20":"RELEASE"}
 var slip := false
 var held := ""
 var closed := false
+signal filed
+var copy: Node3D
 var pads := {}
 var labels := {}
 var folders := {}
@@ -41,6 +43,8 @@ func _change(receipt: bool, file: String, done := false) -> String:
 	held = file
 	closed = done
 	_refresh()
+	if done:
+		filed.emit()
 	return ""
 
 
@@ -51,6 +55,9 @@ func _refresh() -> void:
 		if closed:
 			action = "FILED" if id == "317-R" else "ON HOLD"
 		labels[id].text = id + "\n" + action
+	if copy:
+		copy.visible = closed
+		labels.R16.visible = not closed
 	if labels.has("R20"):
 		labels.R20.text = "FILE CLOSED\n[E] REPORT" if closed else "RELEASE\n[E] SUBMIT"
 
@@ -80,11 +87,13 @@ func _submit() -> String:
 func _body(id: String) -> String:
 	match id:
 		"R16":
+			if closed:
+				return "JOB 317-R   /   AUTOMATIC COPY\n\nRECEIVED BY: A. ELLIS\nCOLLECTED BY: A. ELLIS\n\nWITNESS REQUIRED\n\nYour signature is already here."
 			if not slip:
 				var error := _change(true,held)
 				if error != "":
 					return error
-			return "JOB SLIP   /   317\nELLIS   /   18:07\n\nLocate the second copy. Check R03 / Print for the shelf.\nRoute by desk stamp at R12 / Dispatch.\n\nSigned: " + ("YOU" if closed else "ELLIS")
+			return "JOB SLIP   /   317\nELLIS   /   18:07\n\nLocate the second copy. Check R03 / Print for the shelf.\nRoute by desk stamp at R12 / Dispatch.\n\nSigned: ELLIS"
 		"R03":
 			return "18:01    317    ELLIS    ORIGINAL    A\n18:07    371    ELLIS    REPRINT      D\n18:07    317    ELLIS    REPRINT      D\n18:17    713    ELLIS    REPRINT      D\n\nA   /   R23        D   /   R29"
 		"R29":
@@ -147,6 +156,15 @@ func card(host, id: String, at: Vector3, yaw: float, caption: String) -> void:
 	var pad := _pad(host,id,at,yaw,Vector3(0.42,0.32,0.20))
 	host._bit(pad,Vector3.ZERO,Vector3(0.31,0.17,0.014),host._flat(Color("eadcae"),0.8))
 	_label(id,Vector3.BACK*0.009,caption,Color("1a2224"))
+	if id == "R16":
+		copy = Node3D.new()
+		pad.add_child(copy)
+		copy.position = Vector3(0,0.12,0.011)
+		host._bit(copy,Vector3(0,-0.12,0),Vector3(0.34,0.24,0.002),host._flat(Color("fffaf0"),0.85))
+		var caption_copy := labels[id].duplicate() as Label3D
+		caption_copy.position = Vector3(0,-0.12,0.002)
+		caption_copy.text = "317-R   /   COPY\n[E] WITNESS"
+		copy.add_child(caption_copy)
 
 
 func folder(host, id: String, at: Vector3, yaw: float) -> void:

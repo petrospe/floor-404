@@ -35,7 +35,7 @@ Ellis must reconcile one outstanding print job. All required information is repe
 
 R23 also holds the original 317-A. Allow folder swaps without losing the previous copy. Preserve the slip, held folder and completed filing on save. No forced clue order, reset penalty, timed actions or requirement to open unrelated doors. Keep the return lift available. Before 09 exists, display **FILE CLOSED / LIFT HELD** and keep onward travel disabled.
 
-After filing, the copier in R16 feeds another page. Its only change is the signature line. This optional return visit rewards curiosity without blocking the route.
+After filing, the copier in R16 feeds another page. The new witness request already bears the visitor's signature. The sheet persists on Continue without repeating the filing effects. This optional return visit rewards curiosity without blocking the route.
 
 > JOB 317-R<br>
 > RECEIVED BY A. ELLIS<br>

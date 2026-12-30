@@ -1182,12 +1182,20 @@ func check_archive_job() -> void:
 		GameState.begin_session()
 		job.restore()
 		check(job.slip and job.held == id and not job.folders[id].visible, "F08 restore " + id)
+	var fx = level.archive_fx
+	check(not fx.printing and not job.copy.visible, "F08 no print on rejection")
 	check(job._body("R20").contains("FILE CLOSED"), "F08 submit")
+	check(fx.printing and job.copy.visible and fx.stacks.size() == 4 and fx.sounds.size() == 4, "F08 print and sound sources")
+	await get_tree().create_timer(0.23).timeout
+	check(fx.lamps.any(func(lamp): return lamp.light_energy < 1.0), "F08 light pulse")
+	await get_tree().create_timer(1.2).timeout
+	check(not fx.printing and fx.lamps.all(func(lamp): return is_equal_approx(lamp.light_energy,1.05)), "F08 restored lights")
 	GameState.reset()
 	check(SaveManager.load_save(), "F08 reload closure")
 	GameState.begin_session()
 	job.restore()
 	check(job.closed and job.held == "" and job._body("R20").contains("LIFT HELD"), "F08 persistent closure")
+	check(job.copy.visible and job._body("R16").contains("WITNESS REQUIRED") and not fx.printing, "F08 copy survives without replay")
 	SaveManager.erase()
 	GameState.reset()
 	GameState.session_started = false
@@ -1203,7 +1211,7 @@ func check_eight_preview() -> void:
 		doors.force_open()
 	await get_tree().create_timer(1.0).timeout
 	await get_tree().physics_frame
-	check_archive_job()
+	await check_archive_job()
 	check_doorways("F08")
 	check(get_tree().get_nodes_in_group("archive_bays").size() >= 28, "F08 archive bays installed")
 	var cabinets := 0
