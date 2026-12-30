@@ -47,6 +47,7 @@ func run() -> void:
 		await capture_six()
 		return
 	check_registry()
+	await check_nine_preview()
 	await check_eight_preview()
 	var music := Atmosphere.get_node("MusicBed")
 	GameState.begin_session()
@@ -414,7 +415,7 @@ func check_break_equipment(id: String, expected: int) -> void:
 func check_doorways(preview_id := "") -> void:
 	var space := player.get_world_3d().direct_space_state
 	var floor_id := GameState.current_floor if preview_id.is_empty() else preview_id
-	if floor_id != "F06":
+	if floor_id not in ["F06", "F09"]:
 		check_break_equipment(floor_id, {"F03":5,"F04":3,"F05":1,"F08":1}[floor_id])
 	if floor_id in ["F05", "F06"]:
 		var units := get_tree().get_nodes_in_group(&"hall_extinguishers")
@@ -450,7 +451,7 @@ func check_doorways(preview_id := "") -> void:
 			if not space.intersect_shape(query, 1).is_empty() or space.cast_motion(query)[0] < 1.0:
 				blocked.append([start, end])
 				break
-	var expected := {"F03":152, "F04":108, "F05":75, "F06":71, "F08":56}
+	var expected := {"F03":152, "F04":108, "F05":75, "F06":71, "F08":56, "F09":94}
 	check(tested == expected[id] and locked == int(id == "F04") and blocked.is_empty(),
 		"%s doorways tested: %d, locked: %d, blocked: %s" % [id, tested, locked, blocked])
 
@@ -1199,6 +1200,25 @@ func check_archive_job() -> void:
 	SaveManager.erase()
 	GameState.reset()
 	GameState.session_started = false
+
+
+func check_nine_preview() -> void:
+	level = load("res://scenes/floors/floor_09.tscn").instantiate()
+	add_child(level)
+	player = get_tree().get_first_node_in_group("player")
+	check(level.room_names.size() == 50 and level._door_frames.size() == 94 and level._car_doors.size() == 2, "F09 layout")
+	check(FloorRegistry.scene_path("F09").is_empty(), "F09 isolated preview")
+	await open_room_doors()
+	for doors in level._car_doors.values():
+		doors.force_open()
+	await get_tree().create_timer(1.0).timeout
+	await get_tree().physics_frame
+	check_doorways("F09")
+	var reached := reachable_cells(Vector2i(0,6))
+	check(reached.size() == 480, "F09 capsule reaches %d/480 cells" % reached.size())
+	level.queue_free()
+	await get_tree().process_frame
+	await get_tree().physics_frame
 
 
 func check_eight_preview() -> void:

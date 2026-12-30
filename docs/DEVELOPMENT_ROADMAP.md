@@ -1,5 +1,9 @@
 # Floor 404 — Development Roadmap
 
+## Floor 09 planning
+
+[Personnel](FLOOR_9_DESIGN.md) has a proposed 50-room layout and a witness identification puzzle. Revision 02 uses 36 irregular rooms and 12 corridor sections. All 480 grid cells connect with 96 doors open. Standalone Godot preview built. All 94 door sweeps and 480 cell centres passed with doors open. All 480 regression checks passed. Next, furnish Personnel, implement the meeting puzzle and verify campaign travel.
+
 ## Status definitions
 - **Reported**: described by the project owner, not independently verified here.
 - **Verified**: confirmed by inspecting project files. Not the same as an in-engine playtest.

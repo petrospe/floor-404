@@ -16,7 +16,7 @@
 | 6 | 45 | Circuit breakers, switches |
 | 7 | 70 | Interconnected locked rooms |
 | 8 | 30 | [Records & Archives](FLOOR_8_DESIGN.md), quiet stacks and print circulation |
-| 9 | 50 | Employee records, combinations |
+| 9 | 50 | [Personnel](FLOOR_9_DESIGN.md), disputed attendance and witness identification |
 | 10 | 65 | Staff recreation, gyms, table tennis and arcade rooms |
 | 11 | 40 | Conference centre, tiered auditoriums and projection booths |
 | 12 | 75 | Advanced workplace, glass galleries and multiple routes |
