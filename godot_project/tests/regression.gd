@@ -47,6 +47,7 @@ func run() -> void:
 		await capture_six()
 		return
 	check_registry()
+	await check_ten_preview()
 	await check_nine_preview()
 	await check_eight_preview()
 	var music := Atmosphere.get_node("MusicBed")
@@ -402,21 +403,23 @@ func check_furniture(id: String) -> void:
 	check(counts.has("conference.glb") and counts.has("shelf.glb") and missed.is_empty(), "%s capsule overlaps %s missing %s" % [id, counts, missed])
 
 
-func check_break_equipment(id: String, expected: int) -> void:
+func check_break_equipment(id: String, expected: int, vending := -1) -> void:
 	var counts := {"vending.glb":0, "microwave_1k.glb":0, "coffee_maker_1k.glb":0}
 	for node in level.find_children("*", "Node3D", true, false):
 		var file: String = node.scene_file_path.get_file()
 		if counts.has(file) and not node.is_queued_for_deletion():
 			counts[file] += 1
-	check(counts.values().count(expected) == counts.size(), "%s break equipment %s" % [id, counts])
+	var machines: int = counts["vending.glb"]
+	counts.erase("vending.glb")
+	check(machines == (expected if vending < 0 else vending) and counts.values().count(expected) == counts.size(), "%s break equipment %s" % [id, counts.merged({"vending.glb":machines})])
 
 
 # A second entrance can hide a blocked doorway from the room flood fill.
 func check_doorways(preview_id := "") -> void:
 	var space := player.get_world_3d().direct_space_state
 	var floor_id := GameState.current_floor if preview_id.is_empty() else preview_id
-	if floor_id not in ["F06", "F09"]:
-		check_break_equipment(floor_id, {"F03":5,"F04":3,"F05":1,"F08":1}[floor_id])
+	if floor_id not in ["F06", "F10"]:
+		check_break_equipment(floor_id, {"F03":5,"F04":3,"F05":1,"F08":1,"F09":2}[floor_id])
 	if floor_id in ["F05", "F06"]:
 		var units := get_tree().get_nodes_in_group(&"hall_extinguishers")
 		var conflicts := []
@@ -451,7 +454,7 @@ func check_doorways(preview_id := "") -> void:
 			if not space.intersect_shape(query, 1).is_empty() or space.cast_motion(query)[0] < 1.0:
 				blocked.append([start, end])
 				break
-	var expected := {"F03":152, "F04":108, "F05":75, "F06":71, "F08":56, "F09":94}
+	var expected := {"F03":152, "F04":108, "F05":75, "F06":71, "F08":56, "F09":94, "F10":127}
 	check(tested == expected[id] and locked == int(id == "F04") and blocked.is_empty(),
 		"%s doorways tested: %d, locked: %d, blocked: %s" % [id, tested, locked, blocked])
 
@@ -1108,8 +1111,66 @@ func check_seven() -> void:
 	level = get_tree().current_scene
 	player = get_tree().get_first_node_in_group("player")
 	check(level.job.held == "317-C" and level.job.slip, "F08 Continue restores job")
+	level.job._body("317-R")
+	check(level.job._body("R20").contains("LIFT READY") and GameState.is_elevator_active("F08_UP"), "F08 filing releases Personnel")
+	await ride_seven("F08_UP","F09","FromF08")
+	await check_personnel()
+	await FloorTransition.go_to("F09","ContinueSpawn")
+	level = get_tree().current_scene
+	player = get_tree().get_first_node_in_group("player")
+	check(not level.review.ring.playing and not level.review._pending() and level.review.report().contains("CLEARANCE GRANTED"), "F09 completed call stays silent")
+	await ride_seven("F09_DOWN","F08","FromF09")
+	check(level.job.closed and not level._car_doors[Vector2i(19,8)].call_locked, "F08 old closed job enables return trip")
 	await ride_seven("F08_DOWN","F07","FromF08")
 	await ride_seven("F07_DOWN","F06","FromF07")
+
+
+func close_personnel_notice() -> void:
+	for node in get_tree().root.get_children():
+		if node is StoryReader:
+			node._close()
+	await get_tree().process_frame
+
+
+func check_personnel() -> void:
+	var review = level.review
+	check(review.down.call_locked and review.up.call_locked and review.pads.size() == 6, "F09 initial locks and clues")
+	check(review.submit().contains("R16"), "F09 requires badge")
+	review.pads.R16.interact(player)
+	check(not review.down.call_locked and GameState.is_elevator_active("F09_DOWN"), "F09 badge releases return lift")
+	await close_personnel_notice()
+	review.read("R49")
+	var form = review.get_child(review.get_child_count()-1)
+	for i in 3:
+		form._step(i,1)
+	form._confirm()
+	check(form.status.text.contains("Room"), "F09 reject wrong room")
+	form._step(0,1)
+	form._confirm()
+	check(form.status.text.contains("seat"), "F09 reject subject")
+	form._step(1,1)
+	form._step(2,1)
+	form._confirm()
+	check(form.status.text.contains("Badge"), "F09 reject wrong witness")
+	form._step(2,-1)
+	form._confirm()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(StoryReader.is_open() and review.ring.playing and review._pending(), "F09 confirmed and ringing")
+	await close_personnel_notice()
+	check(SaveManager.load_save() and GameState.current_floor == "F09", "F09 Continue floor")
+	await FloorTransition.go_to("F09","ContinueSpawn")
+	level = get_tree().current_scene
+	player = get_tree().get_first_node_in_group("player")
+	review = level.review
+	check(review.ring.playing and not review.down.call_locked, "F09 restore pending call and badge")
+	player.global_position = review.phone.global_position + Vector3(0,-0.75,0.8)
+	var answer := InputEventKey.new()
+	answer.keycode = KEY_E
+	answer.pressed = true
+	review._input(answer)
+	check(SaveManager.load_save() and GameState.has_flag("f09_answered") and review.up.call_locked, "F09 clearance saved, 10 held")
+	await close_personnel_notice()
 
 
 func ride_seven(car: String, destination: String, marker: String) -> void:
@@ -1195,11 +1256,39 @@ func check_archive_job() -> void:
 	check(SaveManager.load_save(), "F08 reload closure")
 	GameState.begin_session()
 	job.restore()
-	check(job.closed and job.held == "" and job._body("R20").contains("LIFT HELD"), "F08 persistent closure")
+	check(job.closed and job.held == "" and job._body("R20").contains("LIFT READY"), "F08 persistent closure")
 	check(job.copy.visible and job._body("R16").contains("WITNESS REQUIRED") and not fx.printing, "F08 copy survives without replay")
 	SaveManager.erase()
 	GameState.reset()
 	GameState.session_started = false
+
+
+func check_ten_preview() -> void:
+	level = load("res://scenes/floors/floor_10.tscn").instantiate()
+	add_child(level)
+	player = get_tree().get_first_node_in_group("player")
+	check(level.room_names.size() == 65 and level._door_frames.size() == 127 and level._car_doors.size() == 2, "F10 layout")
+	check(FloorRegistry.scene_path("F10").is_empty(), "F10 isolated preview")
+	check(level.furniture.fitted.size() == 65, "F10 all rooms furnished")
+	check(get_tree().get_nodes_in_group("ping_pong").size() == 2 and get_tree().get_nodes_in_group("pool_table").size() == 1, "F10 games")
+	var variants := {}
+	var machines := get_tree().get_nodes_in_group("arcade_cabinet")
+	for machine in machines:
+		variants[machine.get_child(0).mesh] = true
+	check(machines.size() == 30 and variants.size() == 6, "F10 arcade cabinets %d variants %d" % [machines.size(),variants.size()])
+	check_break_equipment("F10",3,6)
+	await get_tree().physics_frame
+	await open_room_doors()
+	for doors in level._car_doors.values():
+		doors.force_open()
+	await get_tree().create_timer(1.0).timeout
+	await get_tree().physics_frame
+	check_doorways("F10")
+	var reached := reachable_cells(Vector2i(0,8))
+	check(reached.size() == 640, "F10 capsule reaches %d/640 cells" % reached.size())
+	level.queue_free()
+	await get_tree().process_frame
+	await get_tree().physics_frame
 
 
 func check_nine_preview() -> void:
@@ -1207,14 +1296,35 @@ func check_nine_preview() -> void:
 	add_child(level)
 	player = get_tree().get_first_node_in_group("player")
 	check(level.room_names.size() == 50 and level._door_frames.size() == 94 and level._car_doors.size() == 2, "F09 layout")
-	check(FloorRegistry.scene_path("F09").is_empty(), "F09 isolated preview")
+	check(not FloorRegistry.scene_path("F09").is_empty(), "F09 registered")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for id in level.review.pads:
+		var pad: Node3D = level.review.pads[id]
+		var dir := -pad.global_basis.y if id in ["R11","R16"] else pad.global_basis.z.normalized()
+		var eye := pad.global_position + dir*1.12
+		eye.y = 1.60
+		var ray := PhysicsRayQueryParameters3D.create(eye,pad.global_position,1,[player.get_rid()])
+		check(pad.get_world_3d().direct_space_state.intersect_ray(ray).get("collider") == pad,"F09 readable " + id)
 	await open_room_doors()
 	for doors in level._car_doors.values():
 		doors.force_open()
 	await get_tree().create_timer(1.0).timeout
 	await get_tree().physics_frame
 	check_doorways("F09")
+	var stalls := 0
+	for door in level.get_children():
+		if door is Door and door.is_open():
+			door.interact(player)
+			stalls += 1
+	check(stalls == 10, "F09 operable stall doors")
+	await get_tree().create_timer(0.6).timeout
+	await get_tree().physics_frame
+	check(level.furniture.fitted.size() == 50, "F09 furnished room coverage")
 	var reached := reachable_cells(Vector2i(0,6))
+	for cell in level._rooms:
+		if not reached.has(cell):
+			print("F09 missed ",cell,level._rooms[cell])
 	check(reached.size() == 480, "F09 capsule reaches %d/480 cells" % reached.size())
 	level.queue_free()
 	await get_tree().process_frame

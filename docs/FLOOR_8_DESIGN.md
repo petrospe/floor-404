@@ -1,6 +1,6 @@
 # Floor 08 — Records & Archives
 
-Connected to Visitor Services. Open `res://scenes/floors/floor_08.tscn` to explore the first furnished layout. The west cabin returns to 07. The east cabin remains held. The Second Copy is playable with E. Direct launches keep progress in memory. After returning the pass on 07, answer reception line 02 to enable the trip to 08. The runtime grid is [floor_08_plan.json](../godot_project/scenes/floors/floor_08_plan.json).
+Connected to Visitor Services. Open `res://scenes/floors/floor_08.tscn` to explore the first furnished layout. The west cabin returns to 07. The east cabin serves 09 once the job is closed, including on existing saves. The Second Copy is playable with E. Direct launches keep progress in memory. After returning the pass on 07, answer reception line 02 to enable the trip to 08. The runtime grid is [floor_08_plan.json](../godot_project/scenes/floors/floor_08_plan.json).
 
 The current [Intake](screenshots/f08/intake.png), [stacks](screenshots/f08/stack.png) and [Release](screenshots/f08/release.png) are staged for exploration. Use the tagged copier, CRTs, stack notice and folders on top of the filing cabinets. Automated checks verified 56 open doorways and all 340 cell centres with furniture in place.
 
@@ -33,7 +33,7 @@ Ellis must reconcile one outstanding print job. All required information is repe
 | R12 Dispatch | Routing sheet lists DAY DESK → Returns, NIGHT DESK → Release, INTERNAL → Audit. | Bring the selected folder to R20. |
 | R20 Release | The CRT asks for the job slip and folder. A wrong folder is returned with its mismatched field highlighted. | Matching the slip with 317-R closes the outstanding request. |
 
-R23 also holds the original 317-A. Allow folder swaps without losing the previous copy. Preserve the slip, held folder and completed filing on save. No forced clue order, reset penalty, timed actions or requirement to open unrelated doors. Keep the return lift available. Before 09 exists, display **FILE CLOSED / LIFT HELD** and keep onward travel disabled.
+R23 also holds the original 317-A. Allow folder swaps without losing the previous copy. Preserve the slip, held folder and completed filing on save. No forced clue order, reset penalty, timed actions or requirement to open unrelated doors. Keep the return lift available. Display **FILE CLOSED / LIFT READY** and enable the east lift.
 
 After filing, the copier in R16 feeds another page. The new witness request already bears the visitor's signature. The sheet persists on Continue without repeating the filing effects. This optional return visit rewards curiosity without blocking the route.
 

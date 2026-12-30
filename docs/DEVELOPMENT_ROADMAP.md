@@ -1,8 +1,12 @@
 # Floor 404 — Development Roadmap
 
+## Floor 10 standalone walkthrough
+
+[Staff Recreation](FLOOR_10_DESIGN.md) has a playable 65-room shell. Revision 02 breaks the corridors into 17 sections and gives 36 rooms irregular outlines. Grid checks passed for 640 cells and 129 openings. Both lifts and all puzzle stops remain connected without entering utility rooms. Godot 4.7.2 regression verified 127 clear doorways and 640 reachable cells with doors open. Zone finishes, lighting and door signs are in place. All 65 rooms now have static furniture, including exercise stations, twin table tennis courts, 30 arcade cabinets across six BlenderKit 1K variants and a pool table. The furnished scene passed clearance and kitchen inventory checks. Gallery glazing, scoreboards, Change Ends and travel are pending.
+
 ## Floor 09 planning
 
-[Personnel](FLOOR_9_DESIGN.md) has a proposed 50-room layout and a witness identification puzzle. Revision 02 uses 36 irregular rooms and 12 corridor sections. All 480 grid cells connect with 96 doors open. Standalone Godot preview built. All 94 door sweeps and 480 cell centres passed with doors open. All 480 regression checks passed. Next, furnish Personnel, implement the meeting puzzle and verify campaign travel.
+[Personnel](FLOOR_9_DESIGN.md) has a proposed 50-room layout and a witness identification puzzle. Revision 02 uses 36 irregular rooms and 12 corridor sections. All 480 grid cells connect with 96 doors open. Standalone Godot preview built. All 94 door sweeps and 480 cell centres passed with doors open. First furniture pass in all 50 rooms. With furniture in place, all 94 room doorways passed, all 10 stall doors operated and all 480 cell centres remained reachable with stalls closed. All 483 regression checks passed. The Second Chair is playable. Verified 08 to 09 and back, the six interaction targets, rejection feedback, badge unlock and pending and answered calls on Continue. All 507 checks passed. The lift to 10 remains held.
 
 ## Status definitions
 - **Reported**: described by the project owner, not independently verified here.

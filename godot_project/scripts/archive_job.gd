@@ -81,7 +81,7 @@ func _submit() -> String:
 			return error
 		if mismatch != "":
 			return "REJECTED   /   " + held_before_submit + "\n>> " + mismatch + " MISMATCH <<\nFolder returned to shelf."
-	return "317   /   FILE CLOSED\n\nORIGINAL: MISSING\nCOPIES REMAINING: 1\n\nNEXT DEPARTMENT: PERSONNEL\nFLOOR 09   /   LIFT HELD"
+	return "317   /   FILE CLOSED\n\nORIGINAL: MISSING\nCOPIES REMAINING: 1\n\nNEXT DEPARTMENT: PERSONNEL\nFLOOR 09   /   LIFT READY"
 
 
 func _body(id: String) -> String:

@@ -3,6 +3,8 @@ extends "res://scripts/standard_floor.gd"
 const PLAN := preload("res://scenes/floors/floor_09_plan.json")
 const STRIP := preload("res://scenes/modular/light_panel.tscn")
 const TILED := ["R19","R20","R30","R31","R44"]
+var furniture := preload("res://scripts/personnel_furniture.gd").new()
+var review := preload("res://scripts/personnel_review.gd").new()
 var room_names := {}
 var openings := {}
 var vinyl := ShaderMaterial.new()
@@ -15,7 +17,9 @@ func _ready() -> void:
 	ceramic.albedo_texture = preload("res://models/blendkit/white_tiles.jpg")
 	ceramic.albedo_color = Color("fff0d6")
 	_environment(false)
+	add_child(review)
 	super._ready()
+	review.install(self)
 	_paint_personnel()
 	Atmosphere.claim(floor_id)
 	Atmosphere.set_music_db(-34)
@@ -115,14 +119,17 @@ func _lamp(cell: Vector2i, room: String) -> void:
 	glow.light_energy = 1.05
 
 	glow.omni_range = 6.4
+	if room in ["hall","R49"]:
+		review.lamps.append(glow)
 	if room == "hall":
 		panel.add_to_group("corridor_panel")
 	add_child(panel)
 
 
 func _furnish() -> void:
+	furniture.install(self)
 	for item in get_children():
-		if item is ElevatorPanel:
+		if item is ElevatorPanel and item.elevator_id == "F09_UP":
 			item.hold_out_of_service = true
 	var enamel := _flat(Color("f1e4ca"), 0.8)
 	# Keep lettering readable in the unlit bays between fluorescent strips.

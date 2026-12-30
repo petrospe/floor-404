@@ -19,6 +19,8 @@ func _ready() -> void:
 	add_child(job)
 	super._ready()
 	job.restore()
+	_car_doors[Vector2i(19,8)].call_locked = not job.closed
+	job.filed.connect(_release_personnel)
 	add_child(archive_fx)
 	job.filed.connect(archive_fx.finish.bind(job))
 	_paint_archive()
@@ -84,7 +86,8 @@ func _spec(_id: String) -> Dictionary:
 	return {"rooms":rooms, "overrides":edges, "floor":CONCRETE, "code":"08",
 		"carpet_rooms":["R15","R17","R19","R20","R21"], "cars":cars, "panels":[],
 		"continue_at":start, "continue_yaw":-PI/2,
-		"arrivals":{"FromF07":{"at":start, "yaw":-PI/2}}}
+		"arrivals":{"FromF07":{"at":start, "yaw":-PI/2},
+			"FromF09":{"at":Vector3(74,0.05,34),"yaw":PI/2}}}
 
 
 func _module(packed: PackedScene, cell: Vector2i) -> Node3D:
@@ -116,10 +119,12 @@ func _lamp(cell: Vector2i, room: String) -> void:
 	add_child(panel)
 
 
+func _release_personnel() -> void:
+	_car_doors[Vector2i(19,8)].call_locked = false
+	GameState.elevator_activated.emit("F08_UP")
+
+
 func _furnish() -> void:
-	for item in get_children():
-		if item is ElevatorPanel and item.elevator_id == "F08_UP":
-			item.hold_out_of_service = true
 	var enamel := _flat(Color("d4d0b9"), 0.8)
 	# Keep lettering readable in the unlit bays between fluorescent strips.
 	enamel.emission_enabled = true

@@ -12,6 +12,7 @@ var discovered_entries: Array[String] = []
 var world_flags: Array[String] = []
 var opened_doors := {"F03": [], "F05": []}
 const KNOWN_FLAGS: Array[String] = [
+	"f09_badge", "f09_verified", "f09_answered",
 	"f08_slip", "f08_closed", "f08_317-A", "f08_317-R", "f08_371-R", "f08_713-R", "f08_317-B", "f08_317-C",
 	"f07_issue", "f07_witness", "f07_return", "f07_RB", "f07_RC", "f07_line02",
 	"f05_stair_key", "f05_stair_unlocked",
@@ -35,6 +36,10 @@ func is_elevator_active(elevator_id: String) -> bool:
 	if elevator_id == "F07_UP":
 		return has_flag("f07_return") and has_flag("f07_line02")
 	if elevator_id == "F08_UP":
+		return has_flag("f08_closed")
+	if elevator_id == "F09_DOWN":
+		return has_flag("f09_badge")
+	if elevator_id == "F09_UP":
 		return false
 	return activated_elevators.has(elevator_id)
 
@@ -68,7 +73,7 @@ func set_flag(flag_id: String) -> bool:
 	if world_flags.has(flag_id):
 		return true
 	world_flags.append(flag_id)
-	if not session_started and flag_id.begins_with("f07_"):
+	if not session_started and (flag_id.begins_with("f07_") or flag_id.begins_with("f09_")):
 		return true
 	if not SaveManager.write_save():
 		world_flags.erase(flag_id)

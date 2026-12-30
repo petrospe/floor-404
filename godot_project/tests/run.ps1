@@ -26,7 +26,7 @@ if ($Capture -or $CaptureSix) {
         $start.EnvironmentVariables['F404_CAPTURE'] = [IO.Path]::GetFullPath("$project\..\docs\screenshots\phase5c")
     }
 } else { $start.EnvironmentVariables.Remove('F404_CAPTURE') }
-$start.Arguments = "$mode --quit-after 3000 --fixed-fps 60 --log-file `"$temp\run.log`" res://tests/regression.tscn"
+$start.Arguments = "$mode --quit-after 4200 --fixed-fps 60 --log-file `"$temp\run.log`" res://tests/regression.tscn"
 try {
     $process = [Diagnostics.Process]::Start($start)
     if (!$process.WaitForExit($TimeoutSeconds * 1000)) {

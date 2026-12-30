@@ -66,6 +66,8 @@ func _build() -> void:
 			scene = "res://scenes/floors/floor_07.tscn"
 		elif floor_id == "F08":
 			scene = "res://scenes/floors/floor_08.tscn"
+		elif floor_id == "F09":
+			scene = "res://scenes/floors/floor_09.tscn"
 		_add_floor(floor_id, scene)
 	for number in range(2, 15):
 		var here := "F%02d" % number
