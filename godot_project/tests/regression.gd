@@ -1276,6 +1276,30 @@ func check_ten_preview() -> void:
 	for machine in machines:
 		variants[machine.get_child(0).mesh] = true
 	check(machines.size() == 30 and variants.size() == 6, "F10 arcade cabinets %d variants %d" % [machines.size(),variants.size()])
+	check(get_tree().get_nodes_in_group("shower_set").size() == 12 and get_tree().get_nodes_in_group("shower_bench").size() == 4, "F10 showers and benches")
+	var tiled := {}
+	for sheet in level.get_children():
+		if sheet is MeshInstance3D and sheet.mesh is QuadMesh and sheet.material_override is StandardMaterial3D and sheet.material_override.albedo_texture == level.WC_FINISH.TILE:
+			if sheet.global_basis.z.y > 0.99:
+				tiled[Vector2i(sheet.position.x/4,sheet.position.z/4)] = true
+	for cell in level._rooms:
+		if level._rooms[cell] in ["R06","R07","R10","R11"]:
+			check(tiled.has(cell), "F10 washroom tiles " + str(cell))
+	for entry in [[Vector2i(10,1),"w","HOMEM"],[Vector2i(22,2),"s","MULHER"],[Vector2i(12,1),"n","HOMEM"],[Vector2i(19,1),"n","MULHER"]]:
+		var frame: Node3D = level._door_frames[level._canon_key(entry[0],entry[1])]
+		var mount := frame.get_node_or_null("Door/WcSymbol") as Node3D
+		check(mount != null and mount.global_basis.z.dot(level._edge_dir(entry[1])) > 0.99 and level._find_plate(mount,entry[2]).visible, "F10 exterior washroom sign " + entry[2])
+	var rows := [0,0,0,0]
+	for shower in get_tree().get_nodes_in_group("shower_set"):
+		var bounds: AABB = level._world_bounds(shower)
+		var east := bounds.get_center().x > 64
+		var side := bounds.get_center().z > 8
+		rows[(2 if east else 0) + int(side)] += 1
+		var depth := bounds.position.z
+		if side:
+			depth = bounds.position.x - 84 if east else 44 - bounds.end.x
+		check(absf(depth-0.21) < 0.01 and bounds.end.y > 2.1, "F10 shower mounted " + str(shower.global_position))
+	check(rows == [4,2,4,2], "F10 shower layout %s" % [rows])
 	check_break_equipment("F10",3,6)
 	await get_tree().physics_frame
 	await open_room_doors()
@@ -1284,6 +1308,27 @@ func check_ten_preview() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await get_tree().physics_frame
 	check_doorways("F10")
+	# As on F09, close the cubicle leaves before sampling the cell centres.
+	var stalls := [0,0]
+	var sinks := [0,0]
+	var mirrors := [0,0]
+	for node in level.get_children():
+		if not node is Node3D or node.position.z > 8 or node.position.x < 48 or node.position.x > 80:
+			continue
+		var side := 0 if node.position.x < 64 else 1
+		if node is Door and node.is_open():
+			node.interact(player)
+			stalls[side] += 1
+		elif node.scene_file_path == level.SINK.resource_path:
+			sinks[side] += 1
+		elif node.get_child_count() > 0 and node.get_child(0).scene_file_path == level.MIRROR.resource_path:
+			mirrors[side] += 1
+	await get_tree().create_timer(0.6).timeout
+	await get_tree().physics_frame
+	check(stalls == [5,5] and sinks == [4,4] and mirrors == sinks, "F10 stalls %s sinks %s mirrors %s" % [stalls,sinks,mirrors])
+	for node in level.get_children():
+		if node is Door:
+			check(not node.is_open(), "F10 stall closed")
 	var reached := reachable_cells(Vector2i(0,8))
 	check(reached.size() == 640, "F10 capsule reaches %d/640 cells" % reached.size())
 	level.queue_free()

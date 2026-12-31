@@ -2,14 +2,15 @@ extends "res://scripts/personnel_furniture.gd"
 
 # One character per wall bay, indexed by room number. Reserve doorway cells last.
 const BAYS := [
-	"", "hDA", "hMh", "LS", "wLS", "LLbLb", "ssb", "uu", "DS", "DF",
-	"uu", "ssb", "LLbLb", "SL", "RS", "SS", "RR",
-	"GGGbGAG", "MMMbM", "TTTATT", "IIIbI", "mmmAm", "MMMPM", "hhAP", "SS",
+	"", "hDA", "hMh", "LS", "wLS", "LLbLb", "", "", "DS", "DF",
+	"", "", "LLbLb", "SL", "RS", "SS", "RR",
+	"GGGbGAG", "JJJbJ", "TTTATT", "IIIbI", "mmmAm", "MMMPM", "hhAP", "SS",
 	"DWPDW", "LS", "DW", "DS", "WWPVAW", "YY", "D", "DW", "DDR", "VD",
 	"SR", "DS", "R", "RR", "L", "MMGbA", "SL", "bbA", "bbbb", "bbA",
 	"BVWPPW", "XXXXXVVXX", "dddb", "bW", "S", "LL", "uu", "wL", "SL",
 	"Lb", "bb", "D", "bb", "Lb", "BVW", "BS", "uu", "YS", "XD", "R", "DR"
 ]
+const SHOWER := preload("res://models/blendkit/shower_set.glb")
 const KIT := preload("res://models/blendkit/arcade_kit_1k.glb")
 var cabinets: Array[Mesh] = []
 var next_cabinet := 0
@@ -41,6 +42,10 @@ func install(level: Node3D) -> void:
 	glow.emission = Color("59ecc6")
 	for n in range(1,BAYS.size()):
 		_room("R%02d" % n,BAYS[n])
+	_restroom("R07",48.0,"e")
+	_restroom("R10",72.0,"w")
+	_showers("R06",40.0)
+	_showers("R11",80.0)
 	for x in [32,56]:
 		_game(Vector3(x,0,56),false)
 	_game(Vector3(120,0,60),true)
@@ -60,7 +65,6 @@ func install(level: Node3D) -> void:
 		for z in [20,24]:
 			for offset in [-1,1]:
 				_box(_base(Vector3(x+offset,0,z),0),0,0.022,0,0.76,0.04,1.86,cabinet)
-	_bench(_base(Vector3(0.55,0,34),PI/2))
 	for x in [84,88,92]:
 		for side in [-1,1]:
 			_arcade(_base(Vector3(x,0,56+side*0.43),0 if side==1 else PI))
@@ -161,11 +165,12 @@ func _equip(code: String,wall: Vector3,yaw: float) -> void:
 			_item(host.SINK,wall+front*0.36+right*0.8,yaw,1.1,1.0)
 			_box(_base(at,yaw),0.8,1.54,-0.56,0.8,0.8,0.05,mirror)
 		"b": _bench(_base(at,yaw))
-		"X","T","I","M":
+		"X","T","I","M","J":
 			for i in [-1,0,1]:
 				var unit := _base(at+right*i*0.98+front*(0.2 if code in ["T","I"] else 0.0),yaw)
 				match code:
 					"X": _arcade(unit)
+					"J": _box(unit,0,0.022,0.405,0.76,0.04,1.86,blue if i else cabinet)
 					"M": _box(unit,0,0.022,0.19,0.64,0.04,1.43,blue if i else cabinet)
 					_: _machine(unit,code=="T")
 		_: _fixture(_base(at,yaw),code)
@@ -235,13 +240,6 @@ func _fixture(r: Node3D,code: String) -> void:
 				_disc(r,x,0.43,0.36,0.26,0.06,steel,Vector3(PI/2,0,0))
 				_disc(r,x,0.43,0.4,0.21,0.04,dark,Vector3(PI/2,0,0))
 				_box(r,x,0.84,0.36,0.4,0.08,0.03,steel)
-		"s":
-			for x in [-0.7,0.7]:
-				_box(r,x,0.02,0,1.22,0.04,1.12,linen)
-				_disc(r,x,0.045,0,0.1,0.01,steel)
-				_box(r,x,1.12,-0.51,0.04,1.98,0.04,steel)
-				_box(r,x,2.1,-0.33,0.04,0.04,0.4,steel)
-				_disc(r,x,2.06,-0.14,0.12,0.06,steel)
 		"d":
 			for x in [-0.78,0.78]:
 				for i in 6:
@@ -310,3 +308,37 @@ func _cafe(at: Vector3) -> void:
 	for i in 4:
 		var yaw := i*PI/2
 		_item(host.CHAIR,at-Vector3.BACK.rotated(Vector3.UP,yaw)*0.94,yaw,1.05,0.61)
+
+
+func _showers(id: String, west: float) -> void:
+	_shower_row(Vector3(west+4,0,0),0,4)
+	# The two alcoves face in opposite directions.
+	_shower_row(Vector3(west+4,0,10),-PI/2 if id == "R06" else PI/2,2)
+	for side in [-1,1]:
+		var seat := _base(Vector3(west+4+side*3.35,0,3.2),-side*PI/2)
+		seat.add_to_group("shower_bench")
+		_bench(seat)
+	fitted[id] = true
+
+func _shower_row(center: Vector3, yaw: float, count: int) -> void:
+	var room := _base(center,yaw)
+	for i in count:
+		var x := (i-(count-1)*0.5)*1.25
+		_box(room,x,1.21,0.12,1.23,2.42,0.18,linen)
+		_box(room,x,0.02,0.79,1.22,0.04,1.16,linen)
+		_disc(room,x,0.045,0.79,0.1,0.01,steel)
+		var shower := SHOWER.instantiate() as Node3D
+		shower.position = Vector3(x,1.0,0.208)
+		room.add_child(shower)
+		shower.add_to_group("shower_set")
+
+
+func _restroom(id: String, west: float, edge: String) -> void:
+	# Floor 04 spacing leaves 0.96 m at the sink end and 0.24 m at the far end.
+	var pitch := (8.0-0.96-0.24)/5
+	for i in 5:
+		host._toilet_stall(edge,west,west+8,0,8,0.96+(i+0.5)*pitch,pitch)
+	for i in 4:
+		var along := 0.96+i*1.45
+		host._sink_one("s",west,west+8,0,8,west+(along if edge=="e" else 8-along))
+	fitted[id] = true

@@ -8,7 +8,7 @@ Revision 02. Standalone walkthrough available in `res://scenes/floors/floor_10.t
 
 ## Arrival and circulation
 
-On 09 the final reception call ends with a ball bouncing behind the lift. On 10 the west doors open beside R25 Check-in. A matching white ball rolls across the empty landing and stops against a bench. The bench carries a discarded fixture card. Duplicate the card at Check-in so missing the ball costs nothing.
+On 09 the final reception call ends with a ball bouncing behind the lift. On 10 the west doors open beside R25 Check-in. A matching white ball rolls across the empty landing and stops beside the lift. The landing floor holds a discarded fixture card. Duplicate the card at Check-in so missing the ball costs nothing.
 
 The west lift opens into a short landing between Weights and Check-in. There are 17 separate circulation areas. No continuous corridor crosses the floor. The 65 rooms include 36 irregular footprints. The grid defines the outline of each room, including recesses and projecting corners.
 
@@ -23,6 +23,10 @@ Use the training rooms as shortcuts in the north. Lockers B has a second entranc
 | R43 Gallery | Maple seating tiers, glass on both sides | Both scoreboards can be compared from one bench. Keep glass clear of the two side doors. |
 | R45–46 | Faded violet carpet with small geometric flecks | Café and original CRT cabinets. A dim amber token return marks the interactive cabinet. |
 | R47–48 | Cork and felt | Darts, billiards and a low pool-table light. |
+
+R06 and R11 each have six [Shower Set](https://www.blendkit.com/get-blendkit/fe7f19a9-cc00-4c13-a57f-85e82bf061c6/) fixtures by Abraham Ballesteros (BlenderKit Royalty Free) and two benches. The optimized mesh uses materials without image textures. [Main row](screenshots/f10/showers.png) and [side alcove](screenshots/f10/alcove.png)
+
+[R07](screenshots/f10/wc7.png) and [R10](screenshots/f10/wc10.png) use mirrored 8 m square layouts. Each has five stalls on a 1.36 m pitch and [four sinks](screenshots/f10/sinks.png) on a 1.45 m pitch. [Men](screenshots/f10/wcmen.png) and [women](screenshots/f10/wcwomen.png) symbols face the corridor.
 
 R46 and R63 use 30 static cabinets from [Arcade machine kit](https://www.blendkit.com/get-blendkit/cee06550-ddd6-4d24-8031-2ee46aeb5b31/) by Angel Saavedra, BlenderKit Royalty Free, 1K. Six meshes share materials in `models/blendkit/arcade_kit_1k.glb`. Each cabinet has a box collider fitted to its bounds and an emissive display. [Cabinet preview](screenshots/f10/cabinet.png)
 

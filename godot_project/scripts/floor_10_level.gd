@@ -2,6 +2,7 @@ extends "res://scripts/standard_floor.gd"
 
 const PLAN := preload("res://scenes/floors/floor_10_plan.json")
 const STRIP := preload("res://scenes/modular/light_panel.tscn")
+const WASHROOM_SIGNS := {"R06":"HOMEM", "R07":"HOMEM", "R10":"MULHER", "R11":"MULHER"}
 const TILED := ["R05","R06","R07","R10","R11","R12","R51","R60","R61"]
 const FINISHES := [
 	["R17","R18","R19","R20","R23","R40"],
@@ -143,6 +144,13 @@ func _lamp(cell: Vector2i, room: String) -> void:
 
 func _furnish() -> void:
 	furniture.install(self)
+	for cell in _rooms:
+		if _rooms[cell] in WASHROOM_SIGNS:
+			WC_FINISH.tile_cell(self,cell,_shell_edge)
+	# Tile sheets end on grid lines. Wrap the exposed 112 mm returns at convex corners.
+	_tile_return(Vector3(44,1.6,8),Vector3.LEFT,Vector3.FORWARD)
+	_tile_return(Vector3(84,1.6,8),Vector3.RIGHT,Vector3.FORWARD)
+	_tile_return(Vector3(88,1.6,8),Vector3.LEFT,Vector3.BACK)
 	for item in get_children():
 		if item is ElevatorPanel:
 			item.hold_out_of_service = true
@@ -163,6 +171,18 @@ func _furnish() -> void:
 			if id == "hall":
 				continue
 			var dir: Vector2i = pair[1-i] - pair[i]
+			if id in WASHROOM_SIGNS:
+				for edge in ["n","s","e","w"]:
+					if _delta(edge) == dir:
+						_wc_symbol(pair[i],edge,WASHROOM_SIGNS[id])
+						var mount := door.get_node("WcSymbol") as Node3D
+						mount.position.y = 1.30
+						var icon := _find_plate(mount,WASHROOM_SIGNS[id])
+						for surface in icon.mesh.get_surface_count():
+							var mat := icon.get_active_material(surface).duplicate() as StandardMaterial3D
+							mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+							icon.set_surface_override_material(surface,mat)
+						break
 			var front := door.global_basis.z.dot(Vector3(dir.x,0,dir.y)) > 0
 			var plate := Node3D.new()
 			plate.position = Vector3(0.6,1.58,0.0 if front else -0.05)
@@ -178,3 +198,11 @@ func _furnish() -> void:
 			label.outline_size = 0
 			label.text = id + " / " + str(room_names[id]).to_upper()
 			plate.add_child(label)
+
+
+func _tile_return(corner: Vector3, a: Vector3, b: Vector3) -> void:
+	for normal: Vector3 in [a,b]:
+		var tangent := Vector3.UP.cross(normal)
+		var extension := b if normal == a else a
+		var offset := 0.0 if tangent.dot(extension) > 0 else -0.112
+		WC_FINISH._sheet(self,corner+normal*0.112+extension*0.056,normal,Vector2(0.112,3.2),Vector2(offset,0))
