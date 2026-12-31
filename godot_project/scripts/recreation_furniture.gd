@@ -2,18 +2,34 @@ extends "res://scripts/personnel_furniture.gd"
 
 # One character per wall bay, indexed by room number. Reserve doorway cells last.
 const BAYS := [
-	"", "hDA", "hMh", "LS", "wLS", "LLbLb", "", "", "DS", "DF",
-	"", "", "LLbLb", "SL", "RS", "SS", "RR",
-	"GGGbGAG", "JJJbJ", "TTTATT", "IIIbI", "mmmAm", "MMMPM", "hhAP", "SS",
+	"", "hDA", "hMh", "LS", "wLSq", "LLbLbj", "", "", "DS", "DF",
+	"", "", "LLbLbj", "SL", "RS", "SS", "RR",
+	"GGGbGAG", "MMMbM", "TTTATT", "IIIbI", "mmmAm", "MMMPM", "hhAP", "SS",
 	"DWPDW", "LS", "DW", "DS", "WWPVAW", "YY", "D", "DW", "DDR", "VD",
 	"SR", "DS", "R", "RR", "L", "MMGbA", "SL", "bbA", "bbbb", "bbA",
-	"BVWPPW", "XXXXXVVXX", "dddb", "bW", "S", "LL", "uu", "wL", "SL",
-	"Lb", "bb", "D", "bb", "Lb", "BVW", "BS", "uu", "YS", "XD", "R", "DR"
+	"BCVWPPW", "XXXXXVVXX", "dddb", "bW", "S", "LL", "", "wLq", "SL",
+	"Lb", "bb", "D", "bb", "Lb", "BNVW", "BOS", "uu", "YS", "XD", "R", "DR"
 ]
+const FIRST_AID := preload("res://models/blendkit/aid_cabinet_1k.glb")
+const GREEN_AID := preload("res://models/blendkit/aid_green_1k.glb")
+const TROLLEY := preload("res://models/blendkit/med_trolley_1k.glb")
+const WHEELCHAIR := preload("res://models/blendkit/wheelchair_1k.glb")
+const MEDICAL_BAG := preload("res://models/blendkit/aid_bag_1k.glb")
+const FOOSBALL := preload("res://models/blendkit/foosball_1k.glb")
+const CLEANING := preload("res://scenes/modular/cleaning_station.tscn")
+const WALL_BOX := preload("res://models/blendkit/electrical_wall_panel.glb")
+const CONTROL_PANEL := preload("res://models/blendkit/electrical_control_panel.glb")
 const SHOWER := preload("res://models/blendkit/shower_set.glb")
+const DUMBBELL := preload("res://models/blendkit/dumbbell_1k.glb")
+const BENCH_PRESS := preload("res://models/blendkit/bench_press_1k.glb")
+const WASHER := preload("res://models/blendkit/washer_1k.glb")
+const TROPHIES := [preload("res://models/blendkit/trophy_a_1k.glb"), preload("res://models/blendkit/trophy_b_1k.glb")]
+var next_trophy := 0
 const KIT := preload("res://models/blendkit/arcade_kit_1k.glb")
 var cabinets: Array[Mesh] = []
 var next_cabinet := 0
+var mat_mesh := BoxMesh.new()
+var dumbbell_mesh: Mesh
 var dark: Material
 var orange: Material
 var blue: Material
@@ -24,6 +40,10 @@ var mirror: Material
 
 func install(level: Node3D) -> void:
 	host = level
+	mat_mesh.size = Vector3(0.64,0.04,1.86)
+	var weight := DUMBBELL.instantiate()
+	dumbbell_mesh = weight.find_children("*","MeshInstance3D",true,false)[0].mesh
+	weight.free()
 	var kit := KIT.instantiate()
 	for i in 6:
 		cabinets.append(kit.get_node("Cabinet%d" % i).mesh)
@@ -42,8 +62,15 @@ func install(level: Node3D) -> void:
 	glow.emission = Color("59ecc6")
 	for n in range(1,BAYS.size()):
 		_room("R%02d" % n,BAYS[n])
+	_first_aid()
+	_power_room()
+	# R46 and R63, clear of the cabinet rows and doorway cells.
+	for x in [84,88,92]:
+		_item(FOOSBALL,Vector3(x,0,48),0,0,0)
+	_item(FOOSBALL,Vector3(108,0,76),0,0,0)
 	_restroom("R07",48.0,"e")
 	_restroom("R10",72.0,"w")
+	_restroom("R51",8.0,"w",68.0,80.0,"n")
 	_showers("R06",40.0)
 	_showers("R11",80.0)
 	for x in [32,56]:
@@ -51,25 +78,121 @@ func install(level: Node3D) -> void:
 	_game(Vector3(120,0,60),true)
 	for x in [4,8,12]:
 		var station := _base(Vector3(x,0,20),PI/2)
-		_bench(station)
-		_box(station,0,0.5,0,2.4,0.1,0.51,dark)
-		for side in [-1,1]:
-			_box(station,-0.83,0.61,side*0.52,0.075,1.22,0.075,steel)
-			_disc(station,-0.83,1.24,side*0.76,0.22,0.13,dark,Vector3(PI/2,0,0))
-		_box(station,-0.83,1.24,0,0.045,0.045,1.87,linen)
-		_block(station,2.45,1.24,1.15)
+		var press := BENCH_PRESS.instantiate() as Node3D
+		station.add_child(press)
+		press.add_to_group("bench_press")
+		var size := (press.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D).get_aabb().size
+		_block(station,size.x,size.y,size.z)
 	for x in [44,48,52]:
 		for offset in [-0.52,0.52]:
 			_machine(_base(Vector3(x+offset,0,20),0),true)
 	for x in [76,80]:
 		for z in [20,24]:
 			for offset in [-1,1]:
-				_box(_base(Vector3(x+offset,0,z),0),0,0.022,0,0.76,0.04,1.86,cabinet)
-	for x in [84,88,92]:
+				_exercise_mat(_base(Vector3(x+offset,0,z),0),0,cabinet)
+	for z in [52,56,60]:
+		for x in [84,88,92]:
+			if z == 60 and x == 92:
+				continue
+			for side in [-1,1]:
+				_arcade(_base(Vector3(x,0,z+side*0.43),0 if side==1 else PI))
+	for z in [32,36,40]:
+		_cafe(Vector3(44,0,z))
+	for x in [68,72]:
+		for z in [44,48]:
+			_cafe(Vector3(x,0,z))
+	_cafe(Vector3(72,0,56))
+	_cafe(Vector3(84,0,76),2)
+
+
+func _first_aid() -> void:
+	# R01 west wall, above the worktop and clear of the wall rail.
+	_table(Vector3(0.56,0,8),PI/2,1.65,0.78)
+	for i in 3:
+		var model := GREEN_AID if i == 1 else FIRST_AID
+		var unit := KITCHEN._item(host,model,Vector3(0,1.28,7.32+i*0.68),PI/2)
+		unit.scale = Vector3.ONE*2
+		var bounds: AABB = host._world_bounds(unit)
+		unit.position.x += 0.10-bounds.position.x
+		unit.position.y += 1.28-bounds.position.y
+		unit.add_to_group("medical_cabinet")
+	var cart := _item(TROLLEY,Vector3(0.55,0,6.1),0,1.20,0)
+	cart.add_to_group("medical_cart")
+	_item(WHEELCHAIR,Vector3(0.85,0,10.4),PI/2,0,0)
+	_privacy_screen()
+	KITCHEN._item(host,MEDICAL_BAG,Vector3(0.58,0.78,8.25),PI/2)
+
+
+# Temporary three-panel divider until the licensed screen is available.
+func _privacy_screen() -> void:
+	var frame := _base(Vector3(2.1,0,3.35),0)
+	frame.add_to_group("privacy_screen")
+	_block(frame,2.1,2.0,0.44)
+	for i in 4:
+		var x := (i-1.5)*0.68
+		_disc(frame,x,1.04,0,0.018,1.92,steel)
+		_box(frame,x,0.075,0,0.04,0.04,0.44,steel)
 		for side in [-1,1]:
-			_arcade(_base(Vector3(x,0,56+side*0.43),0 if side==1 else PI))
-	for x in [44,68,72]:
-		_cafe(Vector3(x,0,32 if x==44 else 48))
+			_disc(frame,x,0.035,side*0.18,0.035,0.035,dark,Vector3(0,0,PI/2))
+	for i in 3:
+		var x := (i-1)*0.68
+		for h in [0.26,1.97]:
+			_box(frame,x,h,0,0.68,0.026,0.026,steel)
+		_box(frame,x,1.115,0,0.65,1.69,0.024,linen)
+		_box(frame,x,0.36,0,0.65,0.07,0.026,cabinet)
+
+
+func _power_room() -> void:
+	# R64. Leave the west rack and both door approaches clear.
+	for i in 4:
+		var unit := _base(Vector3(113.0+i*0.76,1.26,72.12),0)
+		unit.add_child(WALL_BOX.instantiate())
+		_block(unit,0.525,0.455,0.095)
+		unit.get_child(-1).position.z = 0.0475
+	for i in 3:
+		var unit := _base(Vector3(115.2+i*0.80,0,79.70),PI)
+		var panel := CONTROL_PANEL.instantiate() as Node3D
+		panel.rotation.x = PI/2
+		panel.position.z = -0.154
+		unit.add_child(panel)
+		_block(unit,0.60,1.905,0.314)
+
+
+func _detergent_shelf(at: Vector3, yaw: float) -> void:
+	var shelf := _base(at,yaw)
+	shelf.add_to_group("detergent_shelf")
+	shelf.add_child(host.SHELF.instantiate())
+	_block(shelf,1.16,2.12,0.47)
+	# Board heights in shelf.glb, without the default binders.
+	for row in 4:
+		var y := 0.58644+row*0.344
+		for i in 5:
+			var x := (i-2)*0.188
+			var color: Material = [linen,blue,cabinet][(i+row)%3]
+			if (row+i)%4 == 0:
+				_box(shelf,x,y+0.13,0,0.155,0.26,0.18,linen)
+				_box(shelf,x,y+0.14,0.092,0.15,0.10,0.006,blue)
+			else:
+				_disc(shelf,x,y+0.105,0,0.073,0.21,color)
+				_disc(shelf,x,y+0.105,0,0.074,0.085,linen if color != linen else blue)
+				_disc(shelf,x,y+0.225,0,0.048,0.03,color)
+				_disc(shelf,x,y+0.26,0,0.036,0.04,orange)
+
+
+func _service_counter(at: Vector3, yaw: float, code: String) -> void:
+	var right := Vector3.RIGHT.rotated(Vector3.UP,yaw)
+	var center := at-right*0.49
+	var size := right.abs()*2.15 + Vector3.BACK.rotated(Vector3.UP,yaw).abs()*0.88
+	host._solid(center+Vector3.UP*0.44,size+Vector3.UP*0.88,cabinet)
+	host._solid(center+Vector3.UP*0.90,size+Vector3(0.06,0.04,0.06),steel)
+	var top := center+Vector3.UP*0.92
+	match code:
+		"C": KITCHEN._item(host,KITCHEN.COFFEE,top,yaw)
+		"N": KITCHEN.appliances(host,top,yaw,0.51)
+		"O":
+			for side in [-1,1]:
+				KITCHEN._item(host,KITCHEN.OVEN,top+right*side*0.52,yaw)
+	_item(host.FRIDGE,at+right*1.14,yaw,2.0,0.96).add_to_group("service_fridge")
 
 
 func _room(id: String, program: String) -> void:
@@ -128,6 +251,15 @@ func _block(root: Node3D,w: float,h: float,d: float) -> void:
 	root.add_child(collision)
 
 
+func _exercise_mat(parent: Node3D, offset: float, material: Material) -> void:
+	var mat := MeshInstance3D.new()
+	mat.mesh = mat_mesh
+	mat.position = Vector3(0,0.022,offset)
+	mat.material_override = material
+	mat.add_to_group("exercise_mat")
+	parent.add_child(mat)
+
+
 func _box(root: Node3D,x: float,y: float,z: float,w: float,h: float,d: float,mat: Material) -> void:
 	host._bit(root,Vector3(x,y,z),Vector3(w,h,d),mat)
 
@@ -151,27 +283,37 @@ func _equip(code: String,wall: Vector3,yaw: float) -> void:
 	var right := Vector3.RIGHT.rotated(Vector3.UP,yaw)
 	var at := wall+front*0.69
 	match code:
+		"j":
+			var station := CLEANING.instantiate() as Node3D
+			station.position = at
+			station.rotation.y = yaw
+			host.add_child(station)
+		"q": _detergent_shelf(at,yaw)
 		"D": _desk(at,yaw)
 		"W": _seats(at,yaw)
 		"B": _counter(at,yaw)
+		"C","N","O": _service_counter(at,yaw,code)
 		"V": KITCHEN.vending(host,at,yaw)
 		"S": _item(host.SHELF,at,yaw,2.1,1.65)
-		"R": _item(host.RACK,at,yaw,2.0,1.2)
+		"R": _item(host.RACK,at,yaw,0,0)
 		"F": _item(host.CABINET,at,yaw,0,0)
 		"A": _item(host.COOLER,at,yaw,1.4,0.65)
 		"P": _item(host.PLANT,at,yaw,1.6,0.76)
 		"u":
 			_item(host.TOILET_MODEL,at-right*0.75,yaw,0.95,0.85)
-			_item(host.SINK,wall+front*0.36+right*0.8,yaw,1.1,1.0)
+			var sink: Node3D = host.WC_FINISH.make_sink(host.SINK)
+			sink.position = wall+front*0.40+right*0.8
+			sink.rotation.y = yaw
+			host.add_child(sink)
+			host._box_around(sink)
 			_box(_base(at,yaw),0.8,1.54,-0.56,0.8,0.8,0.05,mirror)
 		"b": _bench(_base(at,yaw))
-		"X","T","I","M","J":
+		"X","T","I","M":
 			for i in [-1,0,1]:
 				var unit := _base(at+right*i*0.98+front*(0.2 if code in ["T","I"] else 0.0),yaw)
 				match code:
 					"X": _arcade(unit)
-					"J": _box(unit,0,0.022,0.405,0.76,0.04,1.86,blue if i else cabinet)
-					"M": _box(unit,0,0.022,0.19,0.64,0.04,1.43,blue if i else cabinet)
+					"M": _exercise_mat(unit,0.405,blue if i else cabinet)
 					_: _machine(unit,code=="T")
 		_: _fixture(_base(at,yaw),code)
 
@@ -215,15 +357,21 @@ func _fixture(r: Node3D,code: String) -> void:
 				for j in 3:
 					_box(r,x,1.65+j*0.04,0.30,0.23,0.016,0.01,dark)
 		"G":
-			_block(r,2.5,1.28,0.65)
+			_block(r,2.5,1.345,0.65)
 			for x in [-1.12,1.12]:
 				_box(r,x,0.6,0,0.09,1.2,0.55,steel)
-			for y in [0.35,0.72,1.09]:
+			var rack := MultiMeshInstance3D.new()
+			rack.multimesh = MultiMesh.new()
+			rack.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			rack.multimesh.mesh = dumbbell_mesh
+			rack.multimesh.instance_count = 12
+			r.add_child(rack)
+			rack.add_to_group("dumbbell_rack")
+			for row in 3:
+				var y := 0.35 + row*0.37
 				_box(r,0,y,0,2.44,0.065,0.43,steel)
-				for i in [-2,-1,0,1,2]:
-					_box(r,i*0.46,y+0.16,0,0.34,0.045,0.045,linen)
-					for side in [-1,1]:
-						_disc(r,i*0.46+side*0.14,y+0.16,0,0.13,0.105,dark,Vector3(0,0,PI/2))
+			for i in rack.multimesh.instance_count:
+				rack.multimesh.set_instance_transform(i,dumbbell_transform(i))
 		"m":
 			_box(r,0,1.55,-0.55,3.55,2.25,0.07,mirror)
 			_box(r,0,1.02,-0.3,3.55,0.065,0.065,walnut)
@@ -234,12 +382,13 @@ func _fixture(r: Node3D,code: String) -> void:
 			_box(r,0,0.54,0,2.19,0.16,0.76,cabinet)
 			_box(r,0.81,0.67,0,0.47,0.1,0.64,linen)
 		"w":
-			_block(r,2.3,0.94,0.7)
-			for x in [-0.76,0,0.76]:
-				_box(r,x,0.47,0,0.74,0.94,0.7,linen)
-				_disc(r,x,0.43,0.36,0.26,0.06,steel,Vector3(PI/2,0,0))
-				_disc(r,x,0.43,0.4,0.21,0.04,dark,Vector3(PI/2,0,0))
-				_box(r,x,0.84,0.36,0.4,0.08,0.03,steel)
+			r.position -= r.basis.z*0.25
+			_block(r,2.49,0.85,0.55)
+			for i in 4:
+				var washer := WASHER.instantiate() as Node3D
+				washer.position.x = (i-1.5)*0.63
+				r.add_child(washer)
+				washer.add_to_group("laundry_washer")
 		"d":
 			for x in [-0.78,0.78]:
 				for i in 6:
@@ -248,9 +397,11 @@ func _fixture(r: Node3D,code: String) -> void:
 			_block(r,2.4,0.92,0.6)
 			_box(r,0,0.46,0,2.4,0.92,0.6,walnut)
 			for x in [-0.72,0,0.72]:
-				_disc(r,x,0.98,0,0.15,0.12,dark)
-				_disc(r,x,1.18,0,0.045,0.28,orange)
-				_disc(r,x,1.4,0,0.17,0.22,orange)
+				var cup := TROPHIES[next_trophy].instantiate() as Node3D
+				cup.position = Vector3(x,0.92,0)
+				r.add_child(cup)
+				cup.add_to_group("award_cup")
+				next_trophy = (next_trophy+1)%TROPHIES.size()
 
 
 func _arcade(r: Node3D) -> void:
@@ -299,14 +450,15 @@ func _game(at: Vector3,pool: bool) -> void:
 		_box(r,0,0.92,0,1.8,0.015,0.02,linen)
 
 
-func _cafe(at: Vector3) -> void:
+func _cafe(at: Vector3, chairs := 4) -> void:
 	var r := _base(at,0)
 	_block(r,1.12,0.76,1.12)
 	_disc(r,0,0.74,0,0.6,0.06,walnut)
 	_disc(r,0,0.36,0,0.065,0.72,steel)
 	_disc(r,0,0.035,0,0.33,0.07,dark)
-	for i in 4:
-		var yaw := i*PI/2
+	r.add_to_group("round_table")
+	for i in chairs:
+		var yaw := i*TAU/chairs
 		_item(host.CHAIR,at-Vector3.BACK.rotated(Vector3.UP,yaw)*0.94,yaw,1.05,0.61)
 
 
@@ -333,12 +485,21 @@ func _shower_row(center: Vector3, yaw: float, count: int) -> void:
 		shower.add_to_group("shower_set")
 
 
-func _restroom(id: String, west: float, edge: String) -> void:
+func _restroom(id: String, west: float, edge: String, south := 0.0, north := 8.0, sink_edge := "s") -> void:
 	# Floor 04 spacing leaves 0.96 m at the sink end and 0.24 m at the far end.
 	var pitch := (8.0-0.96-0.24)/5
 	for i in 5:
-		host._toilet_stall(edge,west,west+8,0,8,0.96+(i+0.5)*pitch,pitch)
+		host._toilet_stall(edge,west,west+8,south,north,south+0.96+(i+0.5)*pitch,pitch)
 	for i in 4:
 		var along := 0.96+i*1.45
-		host._sink_one("s",west,west+8,0,8,west+(along if edge=="e" else 8-along))
+		host._sink_one(sink_edge,west,west+8,south,north,west+(along if edge=="e" else 8-along))
 	fitted[id] = true
+
+
+func dumbbell_transform(index: int) -> Transform3D:
+	var bounds := dumbbell_mesh.get_aabb()
+	var radial := 0.22/bounds.size.y
+	var basis := Basis.from_scale(Vector3(0.49/bounds.size.x,radial,radial))
+	var shelf := 0.3825 + floori(index/4.0)*0.37
+	var at := Vector3((index%4-1.5)*0.535,shelf-bounds.position.y*radial,0.06)
+	return Transform3D(basis,at)

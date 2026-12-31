@@ -436,7 +436,7 @@ func _stall_door(at: Vector3, yaw: float, width: float, white: Material) -> void
 
 
 func _sink_one(edge: String, x0: float, x1: float, z0: float, z1: float, along: float) -> void:
-	var sink := SINK.instantiate() as Node3D
+	var sink := WC_FINISH.make_sink(SINK)
 	sink.position = _against(edge, x0, x1, z0, z1, along, 0.30)
 	sink.rotation.y = _face_into(edge)
 	add_child(sink)

@@ -24,11 +24,15 @@ Use the training rooms as shortcuts in the north. Lockers B has a second entranc
 | R45–46 | Faded violet carpet with small geometric flecks | Café and original CRT cabinets. A dim amber token return marks the interactive cabinet. |
 | R47–48 | Cork and felt | Darts, billiards and a low pool-table light. |
 
+[R04 Laundry](screenshots/f10/wash04.png) and [R52 Kit Wash](screenshots/f10/wash52.png) use four copies each of the [BlenderKit washer](https://www.blendkit.com/get-blendkit/e72d30bc-e062-4467-a56d-931545975fbe/) by Rafael Miranda Mota, Royalty Free. The optimized 1K model measures 60 × 85 × 55 cm (width × height × depth) with 3 cm gaps.
+
+R17 and R40 use [Dumbbell with adjustable weights](https://www.blendkit.com/get-blendkit/cd6c4c9a-c7eb-4656-8552-6dd52e129f7d/) by Paweł Wałasiewicz. R17 also uses [Bench press](https://www.blendkit.com/get-blendkit/eb1a5394-a02f-4cb0-a5ed-fe8be786f3df/) by Dovydas Alytas. Both use BlenderKit Royalty Free models at 1K. [R17 rack](screenshots/f10/weights.png) and [R40 rack](screenshots/f10/warmup.png).
+
 R06 and R11 each have six [Shower Set](https://www.blendkit.com/get-blendkit/fe7f19a9-cc00-4c13-a57f-85e82bf061c6/) fixtures by Abraham Ballesteros (BlenderKit Royalty Free) and two benches. The optimized mesh uses materials without image textures. [Main row](screenshots/f10/showers.png) and [side alcove](screenshots/f10/alcove.png)
 
 [R07](screenshots/f10/wc7.png) and [R10](screenshots/f10/wc10.png) use mirrored 8 m square layouts. Each has five stalls on a 1.36 m pitch and [four sinks](screenshots/f10/sinks.png) on a 1.45 m pitch. [Men](screenshots/f10/wcmen.png) and [women](screenshots/f10/wcwomen.png) symbols face the corridor.
 
-R46 and R63 use 30 static cabinets from [Arcade machine kit](https://www.blendkit.com/get-blendkit/cee06550-ddd6-4d24-8031-2ee46aeb5b31/) by Angel Saavedra, BlenderKit Royalty Free, 1K. Six meshes share materials in `models/blendkit/arcade_kit_1k.glb`. Each cabinet has a box collider fitted to its bounds and an emissive display. [Cabinet preview](screenshots/f10/cabinet.png)
+R46 and R63 use 40 static cabinets from [Arcade machine kit](https://www.blendkit.com/get-blendkit/cee06550-ddd6-4d24-8031-2ee46aeb5b31/) by Angel Saavedra, BlenderKit Royalty Free, 1K. Six meshes share materials in `models/blendkit/arcade_kit_1k.glb`. Each cabinet has a box collider fitted to its bounds and an emissive display. [Cabinet preview](screenshots/f10/cabinet.png)
 
 ## Puzzle proposal — Change Ends
 
@@ -49,3 +53,19 @@ Proposed travel rule. The answered call on 09 grants entry. Keep the return to 0
 The design grid is 32 × 20 cells at 4 m per cell. Rows run north to south. Positive values identify rooms, zero indicates circulation, and negative values identify lift destinations. Door centres use half-cell coordinates. The 65 rooms have 127 ordinary door openings plus two lift openings. A grid flood fill from the west landing reached all 640 cells with the openings clear. All 65 room footprints are internally connected. A second check excluding 18 service and private rooms reached every remaining cell, including the two lifts. Godot regression verified all 127 ordinary openings and reached 640/640 cells with doors open. The furnished scene passed the same clearance checks with both lifts open.
 
 [Check-in](screenshots/f10/checkin.png) | [Gym](screenshots/f10/gym.png) | [Studio](screenshots/f10/studio.png) | [Court](screenshots/f10/court.png) | [Arcade](screenshots/f10/arcade.png) | [Pool](screenshots/f10/pool.png) | [Cardio](screenshots/f10/cardio.png) | [Cafe](screenshots/f10/cafe.png)
+
+## Recreation furnishing update
+
+R14, R16, R33, R35, R37, R38, R64 and R65 use ten full-size server racks (2.31 m wide, 2.06 m high, 0.66 m deep). R29 has three round tables, R45 has five and R60 has a two-seat table. R45, R59 and R60 each have an extra service counter and refrigerator. R46 gained ten cabinets.
+
+R30 and R62 alternate nine 49 cm awards from Brave Heart on BlenderKit (Royalty Free), [Modern Gold Cup Trophy](https://www.blenderkit.com/get-blendkit/4c72f776-5acc-4d9e-8df5-dce79ba3e529/) and [Traditional Gold Trophy Cup](https://www.blenderkit.com/get-blendkit/07d84056-3255-4ba2-8406-9b4f7268584c/). The 1K budget exports use constant PBR materials adapted from the procedural originals. Neither uses bitmap textures.
+
+[Replay](screenshots/f10/fit_replay_server1.png) | [Awards](screenshots/f10/fit_award_cup2.png) | [Lounge](screenshots/f10/fit_lounge.png) | [Cafe](screenshots/f10/fit_cafe.png) | [Cafe counter](screenshots/f10/fit_service_fridge1.png) | [Break](screenshots/f10/fit_service_fridge2.png) | [Kitchen](screenshots/f10/fit_service_fridge3.png) | [Arcade](screenshots/f10/fit_arcade.png)
+
+### First aid and table football
+
+R01 has two copies of the wall-mounted [First Aid Cabinet (Red)](https://www.blenderkit.com/get-blendkit/d5be9169-ab87-4486-bd2e-60642c09f55b/) by FriskyTater with adapted glass and paint, plus a [First Aid Bag](https://www.blenderkit.com/get-blendkit/1e2a0959-4774-454b-9a43-f7d30e1d6671/) by Dovydas Alytas on the worktop. R46 has three [French Art Deco Foosball Machines](https://www.blenderkit.com/get-blendkit/268d082b-e17b-4f0e-9a7e-31b63fbf429e/) by Joachim Bornemann and R63 has one. All three are BlenderKit Royalty Free models with a 1024 px texture limit, used as static props.
+
+[First aid station](screenshots/f10/r01_medical.png) — A [green cabinet](https://www.blenderkit.com/get-blendkit/41587ae6-6b57-4b4f-90dd-df0250e0e1fa/) by FriskyTater sits between two red cabinets. All three are twice their imported size. [Medi Trolly](https://www.blenderkit.com/get-blendkit/55ab4191-b86d-4a87-ac43-f4b16a445e63/) by Yahku le Roux stands 1.20 m high. Both models use BlenderKit Royalty Free terms. [Wheelchair 01](https://www.blenderkit.com/get-blendkit/a155a609-1927-4c7e-a565-aff26a73b76c/) by Poly Haven is CC0. The [2 m divider](screenshots/f10/r01_divider.png) is temporary local geometry pending licensed access to [Medical Privacy Screen](https://www.blenderkit.com/get-blendkit/234bca82-4f3b-4538-b592-c7ef9a88c673/).
+
+[WC C](screenshots/f10/wc51.png) in R51 carries the [male symbol](screenshots/f10/icon51.png). Five stalls line the west wall into the [tiled alcove](screenshots/f10/alcove51.png), with [four mirrored sinks](screenshots/f10/basins51.png) on the north wall.

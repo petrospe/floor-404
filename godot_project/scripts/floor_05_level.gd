@@ -897,7 +897,7 @@ func _restroom() -> void:
 	_stall_fill(bay0 + flank * 0.5, front_z, flank)
 	_stall_fill(bay1 - flank * 0.5, front_z, flank)
 	_stall_door(Vector3(bay1 - flank, 0.0, front_z), door_w)
-	var sink := SINK.instantiate() as Node3D
+	var sink := WC_FINISH.make_sink(SINK)
 	sink.name = "RestroomSink"
 	# South wall. Local +Z faces into the room, the same way Floor 3 hangs a sink.
 	sink.position = Vector3(29.30, 0.0, 44.40)

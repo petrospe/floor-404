@@ -3821,7 +3821,11 @@ func _sink_bank(edge: String, x0: float, x1: float, z0: float, z1: float) -> voi
 	for i in count:
 		var along := run0 + (float(i) + 0.5) * pitch
 		var at := _against(edge, x0, x1, z0, z1, along, 0.30)
-		_bk(BK_SINK, _geometry, at, _face_into_room(edge))
+		var sink := WC_FINISH.make_sink(BK_SINK)
+		sink.position = at
+		sink.rotation.y = _face_into_room(edge)
+		_geometry.add_child(sink)
+		_box_around(sink)
 		var face := _against(edge, x0, x1, z0, z1, along, 0.0)
 		var mirror := _wall_hang(BK_MIRROR, face, _face_into_room(edge), 1.62, 1.6)
 		_paint_black_glass(mirror)

@@ -1313,7 +1313,7 @@ func _place_sinks(id: String, edge: String, spots: Array[Dictionary], occupied: 
 	for spot in spots:
 		var cell: Vector2i = spot["cell"]
 		var along := float(spot["along"])
-		var sink := SINK.instantiate() as Node3D
+		var sink := WC_FINISH.make_sink(SINK)
 		sink.position = _against(cell, edge, along, 0.30)
 		sink.rotation.y = _face_into(edge)
 		add_child(sink)

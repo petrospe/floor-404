@@ -403,7 +403,7 @@ func check_furniture(id: String) -> void:
 	check(counts.has("conference.glb") and counts.has("shelf.glb") and missed.is_empty(), "%s capsule overlaps %s missing %s" % [id, counts, missed])
 
 
-func check_break_equipment(id: String, expected: int, vending := -1) -> void:
+func check_break_equipment(id: String, expected: int, vending := -1, coffee := -1) -> void:
 	var counts := {"vending.glb":0, "microwave_1k.glb":0, "coffee_maker_1k.glb":0}
 	for node in level.find_children("*", "Node3D", true, false):
 		var file: String = node.scene_file_path.get_file()
@@ -411,7 +411,7 @@ func check_break_equipment(id: String, expected: int, vending := -1) -> void:
 			counts[file] += 1
 	var machines: int = counts["vending.glb"]
 	counts.erase("vending.glb")
-	check(machines == (expected if vending < 0 else vending) and counts.values().count(expected) == counts.size(), "%s break equipment %s" % [id, counts.merged({"vending.glb":machines})])
+	check(machines == (expected if vending < 0 else vending) and counts["microwave_1k.glb"] == expected and counts["coffee_maker_1k.glb"] == (expected if coffee < 0 else coffee), "%s break equipment %s" % [id, counts.merged({"vending.glb":machines})])
 
 
 # A second entrance can hide a blocked doorway from the room flood fill.
@@ -576,7 +576,26 @@ func check_furnished_routes() -> void:
 	check(targets.is_empty(), floor_id + " targets without reachable interaction point: " + str(targets.keys()))
 
 
+func check_sink_sizes(id: String) -> void:
+	var count := 0
+	var valid := true
+	for sink in level.find_children("*","Node3D",true,false):
+		if sink.scene_file_path.get_file() != "sink.glb" or sink.is_queued_for_deletion():
+			continue
+		count += 1
+		var bounds := AABB()
+		for mesh: MeshInstance3D in sink.find_children("*","MeshInstance3D",true,false):
+			var box := mesh.global_transform * mesh.get_aabb()
+			bounds = bounds.merge(box) if bounds.has_volume() else box
+		var span := Vector3(maxf(bounds.size.x,bounds.size.z),bounds.end.y,minf(bounds.size.x,bounds.size.z))
+		if span.distance_to(Vector3(1.245,1.062,0.558)) > 0.01:
+			print(id," sink dimensions ",span)
+			valid = false
+	check(count > 0 and valid,"%s sink dimensions x%d" % [id,count])
+
+
 func check_restrooms(id: String) -> void:
+	check_sink_sizes(id)
 	var sinks := []
 	var mirrors := []
 	var floors := 0
@@ -1025,6 +1044,7 @@ func check_office_power(powered: bool) -> void:
 
 func check_seven() -> void:
 	await ride_seven("F06_UP", "F07", "FromF06")
+	check_sink_sizes("F07")
 	check_break_equipment("F07", 2)
 	await check_window_rain("F07")
 	var route = level.visits
@@ -1266,16 +1286,42 @@ func check_archive_job() -> void:
 func check_ten_preview() -> void:
 	level = load("res://scenes/floors/floor_10.tscn").instantiate()
 	add_child(level)
+	check_sink_sizes("F10")
 	player = get_tree().get_first_node_in_group("player")
 	check(level.room_names.size() == 65 and level._door_frames.size() == 127 and level._car_doors.size() == 2, "F10 layout")
 	check(FloorRegistry.scene_path("F10").is_empty(), "F10 isolated preview")
+	var washers := {"R04":0,"R52":0}
+	for washer in get_tree().get_nodes_in_group("laundry_washer"):
+		var cell := Vector2i(washer.global_position.x/4,washer.global_position.z/4)
+		var room: String = level._rooms[cell]
+		washers[room] = washers.get(room,0)+1
+		var bounds: AABB = washer.global_transform.affine_inverse() * level._world_bounds(washer)
+		check(bounds.size.distance_to(Vector3(0.60,0.85,0.55)) < 0.001 and absf(bounds.position.y) < 0.001,"F10 washer " + room)
+	check(washers == {"R04":4,"R52":4},"F10 laundry rows %s" % [washers])
+	var weights := 0
+	for rack in get_tree().get_nodes_in_group("dumbbell_rack"):
+		var fitted: bool = rack.multimesh.instance_count == 12
+		for i in rack.multimesh.instance_count:
+			var box: AABB = level.furniture.dumbbell_transform(i) * rack.multimesh.mesh.get_aabb()
+			var shelf := 0.3825 + floori(i/4.0)*0.37
+			fitted = fitted and absf(box.position.y-shelf) < 0.001 and absf(box.size.y-0.22) < 0.001
+			fitted = fitted and box.position.x > -1.075 and box.end.x < 1.075 and box.end.z < 0.215
+		check(fitted,"F10 dumbbell shelf fit")
+		weights += rack.multimesh.instance_count
+	check(weights == 72 and get_tree().get_nodes_in_group("bench_press").size() == 3, "F10 gym weights %d and three presses" % weights)
+	var mats := get_tree().get_nodes_in_group("exercise_mat")
+	var correct_size := mats.size() == 41
+	for mat in mats:
+		var size: Vector3 = mat.get_aabb().size
+		correct_size = correct_size and size.is_equal_approx(Vector3(0.64,0.04,1.86))
+	check(correct_size, "F10 exercise mats 186 x 64 x 4 cm, count %d" % mats.size())
 	check(level.furniture.fitted.size() == 65, "F10 all rooms furnished")
 	check(get_tree().get_nodes_in_group("ping_pong").size() == 2 and get_tree().get_nodes_in_group("pool_table").size() == 1, "F10 games")
 	var variants := {}
 	var machines := get_tree().get_nodes_in_group("arcade_cabinet")
 	for machine in machines:
 		variants[machine.get_child(0).mesh] = true
-	check(machines.size() == 30 and variants.size() == 6, "F10 arcade cabinets %d variants %d" % [machines.size(),variants.size()])
+	check(machines.size() == 40 and variants.size() == 6, "F10 arcade cabinets %d variants %d" % [machines.size(),variants.size()])
 	check(get_tree().get_nodes_in_group("shower_set").size() == 12 and get_tree().get_nodes_in_group("shower_bench").size() == 4, "F10 showers and benches")
 	var tiled := {}
 	for sheet in level.get_children():
@@ -1283,9 +1329,9 @@ func check_ten_preview() -> void:
 			if sheet.global_basis.z.y > 0.99:
 				tiled[Vector2i(sheet.position.x/4,sheet.position.z/4)] = true
 	for cell in level._rooms:
-		if level._rooms[cell] in ["R06","R07","R10","R11"]:
+		if level._rooms[cell] in ["R06","R07","R10","R11","R51"]:
 			check(tiled.has(cell), "F10 washroom tiles " + str(cell))
-	for entry in [[Vector2i(10,1),"w","HOMEM"],[Vector2i(22,2),"s","MULHER"],[Vector2i(12,1),"n","HOMEM"],[Vector2i(19,1),"n","MULHER"]]:
+	for entry in [[Vector2i(10,1),"w","HOMEM"],[Vector2i(22,2),"s","MULHER"],[Vector2i(12,1),"n","HOMEM"],[Vector2i(19,1),"n","MULHER"],[Vector2i(3,18),"s","HOMEM"]]:
 		var frame: Node3D = level._door_frames[level._canon_key(entry[0],entry[1])]
 		var mount := frame.get_node_or_null("Door/WcSymbol") as Node3D
 		check(mount != null and mount.global_basis.z.dot(level._edge_dir(entry[1])) > 0.99 and level._find_plate(mount,entry[2]).visible, "F10 exterior washroom sign " + entry[2])
@@ -1300,7 +1346,35 @@ func check_ten_preview() -> void:
 			depth = bounds.position.x - 84 if east else 44 - bounds.end.x
 		check(absf(depth-0.21) < 0.01 and bounds.end.y > 2.1, "F10 shower mounted " + str(shower.global_position))
 	check(rows == [4,2,4,2], "F10 shower layout %s" % [rows])
-	check_break_equipment("F10",3,6)
+	check_break_equipment("F10",6,6,5)
+	var equipment := {
+		"electrical_wall_panel.glb":4,"electrical_control_panel.glb":3,"cleaning_station.tscn":2,
+		"aid_cabinet_1k.glb":2,"aid_green_1k.glb":1,"med_trolley_1k.glb":1,"wheelchair_1k.glb":1,"aid_bag_1k.glb":1,"foosball_1k.glb":4
+	}
+	var rack_count := 0
+	for model in level.find_children("*","Node3D",true,false):
+		var asset_name: String = model.scene_file_path.get_file()
+		if equipment.has(asset_name):
+			equipment[asset_name] -= 1
+		if model.scene_file_path != "res://models/blendkit/server_rack.glb":
+			continue
+		rack_count += 1
+		var dims: Vector3 = level._world_bounds(model).size
+		var rack_size := Vector3(maxf(dims.x,dims.z),dims.y,minf(dims.x,dims.z))
+		check(rack_size.distance_to(Vector3(2.309,2.058,0.662)) < 0.005,"F10 rack %s size %s" % [model.position,rack_size])
+	check(rack_count == 10,"F10 server count %d" % rack_count)
+	for asset in equipment:
+		check(equipment[asset] == 0,"F10 count "+asset)
+	for unit in get_tree().get_nodes_in_group("medical_cabinet"):
+		var bounds: AABB = level._world_bounds(unit)
+		check(absf(bounds.position.x-0.10)<0.001 and absf(bounds.size.y-0.711)<0.002,"F10 flush double-size first aid cabinet")
+	for group in ["medical_cart","privacy_screen"]:
+		var item := get_tree().get_first_node_in_group(group)
+		var height: float = 1.2 if group == "medical_cart" else 2.0
+		check(item != null and absf(level._world_bounds(item).size.y-height)<0.002,"F10 height "+group)
+	var furnishings := {"detergent_shelf":2,"award_cup":9,"round_table":9,"service_fridge":3}
+	for group in furnishings:
+		check(get_tree().get_nodes_in_group(group).size() == furnishings[group],"F10 "+group)
 	await get_tree().physics_frame
 	await open_room_doors()
 	for doors in level._car_doors.values():
@@ -1309,13 +1383,16 @@ func check_ten_preview() -> void:
 	await get_tree().physics_frame
 	check_doorways("F10")
 	# As on F09, close the cubicle leaves before sampling the cell centres.
-	var stalls := [0,0]
-	var sinks := [0,0]
-	var mirrors := [0,0]
+	var stalls := [0,0,0]
+	var sinks := [0,0,0]
+	var mirrors := [0,0,0]
 	for node in level.get_children():
-		if not node is Node3D or node.position.z > 8 or node.position.x < 48 or node.position.x > 80:
+		if not node is Node3D:
 			continue
-		var side := 0 if node.position.x < 64 else 1
+		var cell := Vector2i(floori(node.position.x/4),floori(node.position.z/4))
+		var side := ["R07","R10","R51"].find(level._rooms.get(cell))
+		if side < 0:
+			continue
 		if node is Door and node.is_open():
 			node.interact(player)
 			stalls[side] += 1
@@ -1325,7 +1402,7 @@ func check_ten_preview() -> void:
 			mirrors[side] += 1
 	await get_tree().create_timer(0.6).timeout
 	await get_tree().physics_frame
-	check(stalls == [5,5] and sinks == [4,4] and mirrors == sinks, "F10 stalls %s sinks %s mirrors %s" % [stalls,sinks,mirrors])
+	check(stalls == [5,5,5] and sinks == [4,4,4] and mirrors == sinks, "F10 stalls %s sinks %s mirrors %s" % [stalls,sinks,mirrors])
 	for node in level.get_children():
 		if node is Door:
 			check(not node.is_open(), "F10 stall closed")
@@ -1339,6 +1416,7 @@ func check_ten_preview() -> void:
 func check_nine_preview() -> void:
 	level = load("res://scenes/floors/floor_09.tscn").instantiate()
 	add_child(level)
+	check_sink_sizes("F09")
 	player = get_tree().get_first_node_in_group("player")
 	check(level.room_names.size() == 50 and level._door_frames.size() == 94 and level._car_doors.size() == 2, "F09 layout")
 	check(not FloorRegistry.scene_path("F09").is_empty(), "F09 registered")
@@ -1379,6 +1457,7 @@ func check_nine_preview() -> void:
 func check_eight_preview() -> void:
 	level = load("res://scenes/floors/floor_08.tscn").instantiate()
 	add_child(level)
+	check_sink_sizes("F08")
 	player = get_tree().get_first_node_in_group("player")
 	check(level.room_names.size() == 30 and level._door_frames.size() == 56 and level._car_doors.size() == 2, "F08 room and door counts")
 	await open_room_doors()

@@ -4,6 +4,16 @@ const TILE := preload("res://models/blendkit/white_tiles.jpg")
 const NORMALS := {"n": Vector3.FORWARD, "s": Vector3.BACK, "e": Vector3.LEFT, "w": Vector3.RIGHT}
 
 
+static func make_sink(scene: PackedScene) -> Node3D:
+	var sink := scene.instantiate() as Node3D
+	# Raise the 66.8 cm counter to 82 cm before fitting collision boxes.
+	# Keep the physics parent unscaled and preserve the original footprint.
+	for child in sink.get_children():
+		if child is Node3D:
+			child.transform = child.transform.scaled(Vector3(1,1.23,1))
+	return sink
+
+
 static func tile_cell(parent: Node3D, cell: Vector2i, edge_kind: Callable) -> void:
 	var center := Vector3(cell.x * 4 + 2, 0, cell.y * 4 + 2)
 	_sheet(parent, center + Vector3.UP * 0.02, Vector3.UP, Vector2(4, 4), Vector2.ZERO)

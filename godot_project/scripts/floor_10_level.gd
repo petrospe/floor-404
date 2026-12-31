@@ -2,7 +2,7 @@ extends "res://scripts/standard_floor.gd"
 
 const PLAN := preload("res://scenes/floors/floor_10_plan.json")
 const STRIP := preload("res://scenes/modular/light_panel.tscn")
-const WASHROOM_SIGNS := {"R06":"HOMEM", "R07":"HOMEM", "R10":"MULHER", "R11":"MULHER"}
+const WASHROOM_SIGNS := {"R06":"HOMEM", "R07":"HOMEM", "R10":"MULHER", "R11":"MULHER", "R51":"HOMEM"}
 const TILED := ["R05","R06","R07","R10","R11","R12","R51","R60","R61"]
 const FINISHES := [
 	["R17","R18","R19","R20","R23","R40"],
@@ -151,6 +151,7 @@ func _furnish() -> void:
 	_tile_return(Vector3(44,1.6,8),Vector3.LEFT,Vector3.FORWARD)
 	_tile_return(Vector3(84,1.6,8),Vector3.RIGHT,Vector3.FORWARD)
 	_tile_return(Vector3(88,1.6,8),Vector3.LEFT,Vector3.BACK)
+	_tile_return(Vector3(12,1.6,72),Vector3.LEFT,Vector3.BACK)
 	for item in get_children():
 		if item is ElevatorPanel:
 			item.hold_out_of_service = true
