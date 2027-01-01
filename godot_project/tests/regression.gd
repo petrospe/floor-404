@@ -1295,8 +1295,8 @@ func check_ten_preview() -> void:
 		var cell := Vector2i(washer.global_position.x/4,washer.global_position.z/4)
 		var room: String = level._rooms[cell]
 		washers[room] = washers.get(room,0)+1
-		var bounds: AABB = washer.global_transform.affine_inverse() * level._world_bounds(washer)
-		check(bounds.size.distance_to(Vector3(0.60,0.85,0.55)) < 0.001 and absf(bounds.position.y) < 0.001,"F10 washer " + room)
+		var bounds: AABB = washer.global_transform.orthonormalized().affine_inverse() * level._world_bounds(washer)
+		check(bounds.size.distance_to(Vector3(0.75,1.0625,0.6875)) < 0.001 and absf(bounds.position.y) < 0.001,"F10 washer " + room)
 	check(washers == {"R04":4,"R52":4},"F10 laundry rows %s" % [washers])
 	var weights := 0
 	for rack in get_tree().get_nodes_in_group("dumbbell_rack"):
@@ -1349,11 +1349,21 @@ func check_ten_preview() -> void:
 	check_break_equipment("F10",6,6,5)
 	var equipment := {
 		"electrical_wall_panel.glb":4,"electrical_control_panel.glb":3,"cleaning_station.tscn":2,
-		"aid_cabinet_1k.glb":2,"aid_green_1k.glb":1,"med_trolley_1k.glb":1,"wheelchair_1k.glb":1,"aid_bag_1k.glb":1,"foosball_1k.glb":4
+		"aid_cabinet_1k.glb":2,"aid_green_1k.glb":1,"med_trolley_1k.glb":1,"wheelchair_1k.glb":1,"aid_bag_1k.glb":1,"foosball_1k.glb":4,"cybex_710t.glb":21,"x4000.glb":15
 	}
 	var rack_count := 0
 	for model in level.find_children("*","Node3D",true,false):
 		var asset_name: String = model.scene_file_path.get_file()
+		if asset_name == "x4000.glb":
+			var bike_bounds: AABB = level._world_bounds(model)
+			var bike_cell := Vector2i(floori(model.global_position.x/4),floori(model.global_position.z/4))
+			check(level._rooms.get(bike_cell) == "R20" and absf(bike_bounds.position.y)<0.001 and absf(bike_bounds.size.y-1.306)<0.01,"F10 X4000 "+str(model.global_position))
+		if asset_name == "cybex_710t.glb":
+			var centre: Vector3 = model.global_position
+			var wall: Vector3 = centre-model.global_basis.z*1.20
+			var bay := Vector2i(floori(centre.x/4),floori(centre.z/4))
+			var edge := "s" if wall.z < centre.z else "n"
+			check(level._rooms.get(bay) == "R19" and level._shell_edge.call(bay,edge) == "wall" and is_equal_approx(wall.z,snappedf(wall.z,4.0)), "F10 Cybex against wall "+str(centre))
 		if equipment.has(asset_name):
 			equipment[asset_name] -= 1
 		if model.scene_file_path != "res://models/blendkit/server_rack.glb":
@@ -1372,7 +1382,7 @@ func check_ten_preview() -> void:
 		var item := get_tree().get_first_node_in_group(group)
 		var height: float = 1.2 if group == "medical_cart" else 2.0
 		check(item != null and absf(level._world_bounds(item).size.y-height)<0.002,"F10 height "+group)
-	var furnishings := {"detergent_shelf":2,"award_cup":9,"round_table":9,"service_fridge":3}
+	var furnishings := {"privacy_screen":2,"detergent_shelf":2,"award_cup":9,"round_table":9,"service_fridge":3}
 	for group in furnishings:
 		check(get_tree().get_nodes_in_group(group).size() == furnishings[group],"F10 "+group)
 	await get_tree().physics_frame
@@ -1406,7 +1416,13 @@ func check_ten_preview() -> void:
 	for node in level.get_children():
 		if node is Door:
 			check(not node.is_open(), "F10 stall closed")
-	var reached := reachable_cells(Vector2i(0,8))
+	# R01 has a central aisle between the two screens, off the 4 m grid.
+	var reached := reachable_cells(Vector2i(0,8), {
+		Vector4i(0,1,0,0): [Vector3(4,0.9,6), Vector3(4,0.9,2)]
+	})
+	for point in level._rooms:
+		if not reached.has(point):
+			print("MISSED F10 ",point)
 	check(reached.size() == 640, "F10 capsule reaches %d/640 cells" % reached.size())
 	level.queue_free()
 	await get_tree().process_frame
@@ -1486,7 +1502,7 @@ func check_eight_preview() -> void:
 	await get_tree().physics_frame
 
 
-func reachable_cells(start: Vector2i) -> Dictionary:
+func reachable_cells(start: Vector2i, detours := {}) -> Dictionary:
 	var space := player.get_world_3d().direct_space_state
 	var query := capsule_query()
 	var todo := [start]
@@ -1500,9 +1516,18 @@ func reachable_cells(start: Vector2i) -> Dictionary:
 			var other: Vector2i = cell + offset
 			if seen.has(other) or not level._rooms.has(other):
 				continue
-			query.transform.origin = Vector3(cell.x * 4 + 2, 0.9, cell.y * 4 + 2)
-			query.motion = Vector3(offset.x, 0, offset.y) * 4
-			if space.cast_motion(query)[0] >= 1.0:
+			var origin := Vector3(cell.x * 4 + 2, 0.9, cell.y * 4 + 2)
+			var target := origin + Vector3(offset.x, 0, offset.y) * 4
+			var path: Array = detours.get(Vector4i(cell.x,cell.y,other.x,other.y), [])
+			var clear := true
+			for point in path + [target]:
+				query.transform.origin = origin
+				query.motion = point - origin
+				if space.cast_motion(query)[0] < 1.0:
+					clear = false
+					break
+				origin = point
+			if clear:
 				todo.append(other)
 	return seen
 

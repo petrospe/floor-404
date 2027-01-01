@@ -4,7 +4,7 @@ extends "res://scripts/personnel_furniture.gd"
 const BAYS := [
 	"", "hDA", "hMh", "LS", "wLSq", "LLbLbj", "", "", "DS", "DF",
 	"", "", "LLbLbj", "SL", "RS", "SS", "RR",
-	"GGGbGAG", "MMMbM", "TTTATT", "IIIbI", "mmmAm", "MMMPM", "hhAP", "SS",
+	"GGGbGAG", "MMMbM", "", "IIIbII", "mmmAm", "MMMPM", "hhAP", "SS",
 	"DWPDW", "LS", "DW", "DS", "WWPVAW", "YY", "D", "DW", "DDR", "VD",
 	"SR", "DS", "R", "RR", "L", "MMGbA", "SL", "bbA", "bbbb", "bbA",
 	"BCVWPPW", "XXXXXVVXX", "dddb", "bW", "S", "LL", "", "wLq", "SL",
@@ -22,6 +22,8 @@ const CONTROL_PANEL := preload("res://models/blendkit/electrical_control_panel.g
 const SHOWER := preload("res://models/blendkit/shower_set.glb")
 const DUMBBELL := preload("res://models/blendkit/dumbbell_1k.glb")
 const BENCH_PRESS := preload("res://models/blendkit/bench_press_1k.glb")
+const X4000 := preload("res://models/x4000.glb")
+const CYBEX := preload("res://models/cybex_710t.glb")
 const WASHER := preload("res://models/blendkit/washer_1k.glb")
 const TROPHIES := [preload("res://models/blendkit/trophy_a_1k.glb"), preload("res://models/blendkit/trophy_b_1k.glb")]
 var next_trophy := 0
@@ -83,9 +85,7 @@ func install(level: Node3D) -> void:
 		press.add_to_group("bench_press")
 		var size := (press.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D).get_aabb().size
 		_block(station,size.x,size.y,size.z)
-	for x in [44,48,52]:
-		for offset in [-0.52,0.52]:
-			_machine(_base(Vector3(x+offset,0,20),0),true)
+	_cardio()
 	for x in [76,80]:
 		for z in [20,24]:
 			for offset in [-1,1]:
@@ -119,13 +119,15 @@ func _first_aid() -> void:
 	var cart := _item(TROLLEY,Vector3(0.55,0,6.1),0,1.20,0)
 	cart.add_to_group("medical_cart")
 	_item(WHEELCHAIR,Vector3(0.85,0,10.4),PI/2,0,0)
-	_privacy_screen()
+	_equip("h",Vector3(6,0,0),0)
+	for x in [2.1,5.9]:
+		_privacy_screen(x)
 	KITCHEN._item(host,MEDICAL_BAG,Vector3(0.58,0.78,8.25),PI/2)
 
 
 # Temporary three-panel divider until the licensed screen is available.
-func _privacy_screen() -> void:
-	var frame := _base(Vector3(2.1,0,3.35),0)
+func _privacy_screen(x_center: float) -> void:
+	var frame := _base(Vector3(x_center,0,3.35),0)
 	frame.add_to_group("privacy_screen")
 	_block(frame,2.1,2.0,0.44)
 	for i in 4:
@@ -308,13 +310,13 @@ func _equip(code: String,wall: Vector3,yaw: float) -> void:
 			host._box_around(sink)
 			_box(_base(at,yaw),0.8,1.54,-0.56,0.8,0.8,0.05,mirror)
 		"b": _bench(_base(at,yaw))
-		"X","T","I","M":
+		"X","I","M":
 			for i in [-1,0,1]:
-				var unit := _base(at+right*i*0.98+front*(0.2 if code in ["T","I"] else 0.0),yaw)
+				var unit := _base(at+right*i*0.98+front*(0.2 if code == "I" else 0.0),yaw)
 				match code:
 					"X": _arcade(unit)
 					"M": _exercise_mat(unit,0.405,blue if i else cabinet)
-					_: _machine(unit,code=="T")
+					_: _bike(unit)
 		_: _fixture(_base(at,yaw),code)
 
 
@@ -326,23 +328,32 @@ func _bench(r: Node3D) -> void:
 		_box(r,x,0.21,0,0.09,0.42,0.46,steel)
 
 
-func _machine(r: Node3D,tread: bool) -> void:
-	_block(r,0.76,1.22,1.48)
-	for side in [-1,1]:
-		_box(r,side*0.32,0.09,0,0.07,0.16,1.52,steel)
-		_box(r,side*0.32,0.68,-0.41,0.055,1.12,0.065,steel)
-		_box(r,side*0.32,1.08,-0.22,0.06,0.06,0.4,dark)
-	_box(r,0,1.23,-0.4,0.73,0.29,0.13,dark)
-	_box(r,0,1.25,-0.33,0.32,0.12,0.02,blue)
-	_box(r,0,1.15,-0.33,0.09,0.04,0.02,orange)
-	if tread:
-		_box(r,0,0.095,0,0.58,0.14,1.51,dark)
-	else:
-		_box(r,0,0.11,0,0.66,0.1,0.78,steel)
-		_disc(r,0,0.38,-0.15,0.28,0.18,orange,Vector3(0,0,PI/2))
-		_box(r,0,0.49,0.25,0.07,0.82,0.07,steel)
-		_box(r,0,0.9,0.25,0.27,0.1,0.33,dark)
-		_box(r,0,0.38,-0.15,0.55,0.07,0.11,dark)
+func _cardio() -> void:
+	# Leave the R19 doors and the centre of each 4 m bay accessible.
+	_item(host.COOLER,Vector3(52.7,0,14),PI/2,1.4,0.65)
+	# Console ends meet the skirting. Leave walk-through gaps at the door axes.
+	_treadmill_row([53,55,56,57,59],8,1)
+	_treadmill_row([41,43,48,49],16,1)
+	_treadmill_row([57,59],20,-1)
+	_treadmill_row([44,45,47,48,49,51,52,53],24,-1)
+	_treadmill_row([41,43],28,-1)
+	fitted["R19"] = true
+
+
+func _treadmill_row(centres: Array, wall_z: float, direction: int) -> void:
+	const SIZE := Vector3(0.84,1.508,2.12)
+	var z := wall_z+direction*(0.14+SIZE.z/2)
+	for x in centres:
+		var unit := _base(Vector3(x,0,z),0 if direction > 0 else PI)
+		unit.add_child(CYBEX.instantiate())
+		_block(unit,SIZE.x,SIZE.y,SIZE.z)
+
+
+func _bike(r: Node3D) -> void:
+	var bike := X4000.instantiate() as Node3D
+	r.add_child(bike)
+	var size: Vector3 = host._local_aabb(bike).size
+	_block(r,size.x,size.y,size.z)
 
 
 func _fixture(r: Node3D,code: String) -> void:
@@ -382,11 +393,14 @@ func _fixture(r: Node3D,code: String) -> void:
 			_box(r,0,0.54,0,2.19,0.16,0.76,cabinet)
 			_box(r,0.81,0.67,0,0.47,0.1,0.64,linen)
 		"w":
-			r.position -= r.basis.z*0.25
-			_block(r,2.49,0.85,0.55)
+			r.position -= r.basis.z*0.18
+			var size := Vector3(0.60,0.85,0.55)*1.25
+			var pitch := size.x+0.03
+			_block(r,3*pitch+size.x,size.y,size.z)
 			for i in 4:
 				var washer := WASHER.instantiate() as Node3D
-				washer.position.x = (i-1.5)*0.63
+				washer.scale = Vector3.ONE*1.25
+				washer.position.x = (i-1.5)*pitch
 				r.add_child(washer)
 				washer.add_to_group("laundry_washer")
 		"d":
