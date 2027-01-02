@@ -3,23 +3,25 @@ extends RefCounted
 const LIMIT := 10
 const PANEL_ROOMS := ["panel_down", "panel_up", "down_panel", "up_panel"]
 var floor_id: String
+var restricted: Array
 var entrances: Array[Door] = []
 var ordinary := {}
 
 
-func _init(id: String) -> void:
+func _init(id: String, rooms: Array = PANEL_ROOMS) -> void:
+	restricted = rooms
 	floor_id = id
 
 
 func register(frame: Node3D, edge: String, here: String, there: String, step: Vector2i) -> void:
 	var door := frame.get_node("Door") as Door
-	if here not in PANEL_ROOMS and there not in PANEL_ROOMS:
+	if here not in restricted and there not in restricted:
 		ordinary[edge] = door
 		door.door_state_changed.connect(_opened.bind(edge))
 		return
 	entrances.append(door)
 	var outward := Vector3(step.x, 0, step.y)
-	if there in PANEL_ROOMS:
+	if there in restricted:
 		outward = -outward
 	var front := door.global_basis.z.dot(outward) > 0
 	var icon := Sprite3D.new()
@@ -35,7 +37,11 @@ func register(frame: Node3D, edge: String, here: String, there: String, step: Ve
 
 
 func _granted() -> bool:
-	return GameState.opened_doors[floor_id].size() >= LIMIT or GameState.is_panel_complete(
+	if GameState.opened_doors[floor_id].size() >= LIMIT:
+		return true
+	if floor_id == "F10":
+		return false
+	return GameState.is_panel_complete(
 		floor_id + "_DOWN_PANEL") or GameState.is_panel_complete(floor_id + "_UP_PANEL")
 
 
@@ -46,7 +52,7 @@ func _opened(open: bool, edge: String) -> void:
 	if visited.has(edge):
 		return
 	visited.append(edge)
-	if not SaveManager.write_save():
+	if (floor_id != "F10" or GameState.session_started) and not SaveManager.write_save():
 		visited.pop_back()
 		return
 	if visited.size() == LIMIT:

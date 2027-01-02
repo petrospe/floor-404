@@ -101,6 +101,7 @@ func _ready() -> void:
 	for cell in _rooms:
 		if not _shaft_cell(cell) and not str(_rooms[cell]).ends_with("car"):
 			outlet_cells[cell] = _rooms[cell]
+	preload("res://scripts/room_furnishings.gd").install(self, floor_id)
 	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _outlet_edge, [
 		[Vector3(0.15, 0.30, 53.0), Vector3.RIGHT],
 		[Vector3(0.15, 2.00, 57.6), Vector3.RIGHT],

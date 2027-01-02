@@ -34,21 +34,19 @@ R06 and R11 each have six [Shower Set](https://www.blendkit.com/get-blendkit/fe7
 
 R46 and R63 use 40 static cabinets from [Arcade machine kit](https://www.blendkit.com/get-blendkit/cee06550-ddd6-4d24-8031-2ee46aeb5b31/) by Angel Saavedra, BlenderKit Royalty Free, 1K. Six meshes share materials in `models/blendkit/arcade_kit_1k.glb`. Each cabinet has a box collider fitted to its bounds and an emissive display. [Cabinet preview](screenshots/f10/cabinet.png)
 
-## Puzzle proposal — Change Ends
+## Change Ends
 
-The last employee match has two winners. Restore the correct result on the physical scoreboard in the gallery. No timing challenge, sound recognition or knowledge of sport rules is required.
+Open ten distinct room doors on Floor 10 to release all four Court A entrances and all three Court B entrances. Restroom stalls do not count. The ten informational displays in R09, R29, R31, R32, R33, R45, R47, R48, R56 and R65 do not affect the result.
 
-1. **R25 Check-in.** The fixture card reads “MATCH 17 / 412 ELLIS v 421 ELIAS / RESULT DISPUTED”. Its reverse lists the courts, the replay cabinet in R46 and the gallery.
-2. **R42 Court A.** The opening photograph shows Ellis at the window end and Elias at the door end. The final board reads “WINDOW 11 / DOOR 9”. The magnetic names still match the opening photograph.
-3. **R44 Court B.** The same match number and totals appear, but the name strips are reversed. Both rooms have the same window and door icons. The player can inspect each board from either side.
-4. **R46 Arcade.** Press E at the replay cabinet to step through three dated stills. The players exchange ends once. In the last still the winning player's sleeve is hidden, but the window is visible behind them. A text log records the change and the winning end. A jammed token slot returns an employee badge marked 412.
-5. **R43 Gallery.** Use E to swap the two physical name strips, then pull the result lever. An incorrect submission leaves the controls accessible and reports “CHECK THE CHANGE OF ENDS”. Replays remain available.
+All five stations use the Floor 07 LED TV. The [R43 control](screenshots/f10/gallery_submit.png) uses [Red pannic button](https://www.blendkit.com/get-blendkit/4613d26a-60ad-4dfa-8b6e-47473e461768/) by alfallah Noor (BlendKit Royalty Free). Its label changes from SUBMIT to RECEIPT after confirmation.
 
-**Solution.** After the swap, Elias occupies the window end and wins 11–9. Court B is correct. The scoreboard prints “WINNER 421 / LOSER 412 / SPECTATORS 1”. A second print line identifies the spectator as 412. A seat folds up in the empty gallery.
+The R25 check-in board introduces disputed match 17. Read the rival scoreboards at R42 and R44 and step through three text frames at R46 in any order relative to the courts. The final frame describes the returned badge. At R43 use E on the board to swap the names, then E on the red button to submit. The replay and boards remain available after mistakes.
+
+Elias (421) wins 11–9 after changing ends. The receipt lists Ellis (412) as both loser and spectator. The seat folds up on confirmation. Only the final result persists across visits.
 
 ## Progression and validation
 
-Proposed travel rule. The answered call on 09 grants entry. Keep the return to 09 available from arrival. A confirmed match grants onward clearance, with the lift to 11 held until Conference exists. Persist completion without replaying the seat animation on Continue.
+The answered call on 09 grants entry. Keep the return to 09 available from arrival. A confirmed match grants onward clearance, with the lift to 11 held until Conference exists. Persist completion without replaying the seat animation on Continue.
 
 The design grid is 32 × 20 cells at 4 m per cell. Rows run north to south. Positive values identify rooms, zero indicates circulation, and negative values identify lift destinations. Door centres use half-cell coordinates. The 65 rooms have 127 ordinary door openings plus two lift openings. A grid flood fill from the west landing reached all 640 cells with the openings clear. All 65 room footprints are internally connected. A second check excluding 18 service and private rooms reached every remaining cell, including the two lifts. Godot regression verified all 127 ordinary openings and reached 640/640 cells with doors open. The furnished scene passed the same clearance checks with both lifts open.
 
@@ -93,3 +91,7 @@ Two [Blue Wolf tables](https://www.blenderkit.com/get-blendkit/8df90ab7-75c9-4b7
 ### R42, R44 and R48 equipment
 
 R42 and R44 each have two [Table Tennis Paddles](https://www.blendkit.com/get-blendkit/78913e2e-0687-4589-96aa-7e2b7b99febf/) by Kin Chen with red and black rubber, plus a mesh net with posts, clamps and top tape. R48 has two five-slot racks on the east wall with [Pool Cues](https://www.blendkit.com/get-blendkit/30733947-e60f-48f7-b483-941aa4f94843/) by Pushover. Both BlendKit models use the royalty-free license and 1K exports. These props are decorative.
+
+### R61 WC D
+
+[Women's restroom](screenshots/f10/wc61.png) with [exterior symbol](screenshots/f10/icon61.png), five stalls along the west wall and four mirrored sinks on the north wall.

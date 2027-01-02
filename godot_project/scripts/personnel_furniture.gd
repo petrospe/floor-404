@@ -103,7 +103,7 @@ func _office(id: String, program: String) -> void:
 			"B": _counter(at,yaw)
 			"V": KITCHEN.vending(host,at,yaw)
 			"S": _item(host.SHELF,at,yaw,2.1,1.65)
-			"R": _item(host.RACK,at,yaw,2.0,1.2)
+			"R": _item(host.RACK,at,yaw,0,0)
 			"C": _item(host.COPIER,at,yaw,1.25,1.05)
 			"A": _item(host.COOLER,at,yaw,1.4,0.65)
 			"P": _item(host.PLANT,at,yaw,1.6,0.76)
@@ -178,7 +178,11 @@ func _boardroom() -> void:
 	host._bit(host,Vector3(60,1.72,0.17),Vector3(4.3,1.5,0.10),steel)
 	host._bit(host,Vector3(60,1.72,0.23),Vector3(4.2,1.4,0.03),linen)
 	host._bit(host,Vector3(60,0.98,0.29),Vector3(4.3,0.03,0.15),steel)
+	# R07 rear alcoves flank the waiting seats.
+	_desk(Vector3(68.4,0,19.30),PI,"R07")
+	_desk(Vector3(50.22,0,19.30),PI,"R07")
 	_item(host.COOLER,Vector3(71.3,0,17),-PI/2,1.4,0.65)
+	KITCHEN.vending(host,Vector3(71.3,0,18.55),-PI/2)
 
 
 func _interview(at: Vector3) -> void:

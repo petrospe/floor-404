@@ -422,11 +422,39 @@ func check_break_equipment(id: String, expected: int, vending := -1, coffee := -
 
 
 # A second entrance can hide a blocked doorway from the room flood fill.
+func check_room_furnishings(id: String) -> void:
+	var decor := level.get_node("RoomFurnishings") as Node3D
+	var obstacles := []
+	var space := decor.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	var shape := BoxShape3D.new()
+	query.shape = shape
+	var count := 0
+	var full_size := true
+	for bay in decor.get_children():
+		for model in bay.get_children():
+			full_size = full_size and model.global_basis.get_scale().is_equal_approx(Vector3.ONE)
+			var bodies := model.find_children("*","StaticBody3D",true,false)
+			if bodies.is_empty():
+				continue
+			var body := bodies.back() as StaticBody3D
+			count += 1
+			var size: Vector3 = body.get_child(0).shape.size
+			shape.size = size - Vector3.ONE*0.02
+			query.transform = body.global_transform
+			query.exclude = [body.get_rid()]
+			for hit in space.intersect_shape(query,1):
+				obstacles.append([model.scene_file_path.get_file(),body.global_position,hit.collider.name])
+	check(count > 0 and full_size,id+" full scale furnishings "+str(count))
+	check(obstacles.is_empty(),id+" furniture conflicts "+str(obstacles))
+
+
 func check_doorways(preview_id := "") -> void:
 	var space := player.get_world_3d().direct_space_state
 	var floor_id := GameState.current_floor if preview_id.is_empty() else preview_id
+	check_room_furnishings(floor_id)
 	if floor_id not in ["F06", "F10"]:
-		check_break_equipment(floor_id, {"F03":5,"F04":3,"F05":1,"F08":1,"F09":2}[floor_id])
+		check_break_equipment(floor_id, {"F03":5,"F04":3,"F05":1,"F08":1,"F09":2}[floor_id],3 if floor_id == "F09" else -1)
 	if floor_id in ["F05", "F06"]:
 		var units := get_tree().get_nodes_in_group(&"hall_extinguishers")
 		var conflicts := []
@@ -490,9 +518,9 @@ func check_panel_access(id: String, expected: int) -> void:
 			var other: Vector2i = cell + level._delta(side)
 			if seen.has(other) or not level._cells.has(other):
 				continue
-			var edge: String = level._canon_key(cell,side) if id == "F03" else level._canon(cell,side)
-			var kind: String = level._edge_kind(cell,side) if id == "F03" else level._kind(cell,side)
-			if access.ordinary.has(edge):
+			var edge: String = level._canon_key(cell,side) if id in ["F03","F10"] else level._canon(cell,side)
+			var kind: String = level._edge_kind(cell,side) if id == "F03" else (level._shell_edge.call(cell,side) if id == "F10" else level._kind(cell,side))
+			if access.ordinary.has(edge) and not route.has(access.ordinary[edge]):
 				route.append(access.ordinary[edge])
 			elif kind != "none":
 				continue
@@ -876,7 +904,7 @@ func stairs(door: Node) -> void:
 			var bounds := stock.get_aabb()
 			if bounds.position.y >= 0.586 and bounds.end.y < 2.0 and absf(bounds.position.x) < 0.54 and bounds.end.x < 0.54 and bounds.position.z > -0.15 and bounds.end.z < 0.148:
 				stocked += 1
-	check(stocked == 9, "F06 stocked shelves inside board edges %d" % stocked)
+	check(stocked == 19, "F06 stocked shelves inside board edges %d" % stocked)
 	await open_room_doors()
 	check_doorways()
 	check_indoor_lights(GameState.current_floor)
@@ -1052,6 +1080,7 @@ func check_office_power(powered: bool) -> void:
 func check_seven() -> void:
 	await ride_seven("F06_UP", "F07", "FromF06")
 	check_sink_sizes("F07")
+	check_room_furnishings("F07")
 	check_break_equipment("F07", 2)
 	await check_window_rain("F07")
 	var route = level.visits
@@ -1146,6 +1175,29 @@ func check_seven() -> void:
 	level = get_tree().current_scene
 	player = get_tree().get_first_node_in_group("player")
 	check(not level.review.ring.playing and not level.review._pending() and level.review.report().contains("CLEARANCE GRANTED"), "F09 completed call stays silent")
+	await ride_seven("F09_UP","F10","FromF09")
+	check_panel_access("F10",7)
+	var logbook = level.match_log
+	for id in logbook.NOTICES:
+		var at: Vector3 = logbook.pads[id].position
+		check(level._rooms.get(Vector2i(floori(at.x/4),floori(at.z/4))) == id and is_equal_approx(at.y,1.89),"F10 notice "+id)
+	check(GameState.is_elevator_active("F10_DOWN") and not GameState.is_elevator_active("F10_UP"),"F10 return and conference locks")
+	check(logbook.submit().contains("R42"),"F10 requires records")
+	for station in ["R25","R42","R44","R46","R46","R46"]:
+		logbook.pads[station].interact(player)
+		await close_personnel_notice()
+	check(logbook.submit().contains("CHANGE OF ENDS"),"F10 wrong winner")
+	logbook.pads.R43.interact(player)
+	logbook.pads.confirm.interact(player)
+	check(StoryReader.is_open() and logbook.submit_label.text.contains("RECEIPT"),"F10 button shows receipt")
+	await close_personnel_notice()
+	check(logbook.submit().contains("WINNER") and SaveManager.load_save() and GameState.has_flag("f10_result"),"F10 result saved")
+	await FloorTransition.go_to("F10","ContinueSpawn")
+	level = get_tree().current_scene
+	player = get_tree().get_first_node_in_group("player")
+	check(level.panel_access.entrances.all(func(d): return not d.locked),"F10 courts restored")
+	check(level.match_log.labels.R43.text.contains("FINAL"),"F10 restored")
+	await ride_seven("F10_DOWN","F09","FromF10")
 	await ride_seven("F09_DOWN","F08","FromF09")
 	check(level.job.closed and not level._car_doors[Vector2i(19,8)].call_locked, "F08 old closed job enables return trip")
 	await ride_seven("F08_DOWN","F07","FromF08")
@@ -1196,7 +1248,7 @@ func check_personnel() -> void:
 	answer.keycode = KEY_E
 	answer.pressed = true
 	review._input(answer)
-	check(SaveManager.load_save() and GameState.has_flag("f09_answered") and review.up.call_locked, "F09 clearance saved, 10 held")
+	check(SaveManager.load_save() and GameState.has_flag("f09_answered") and not review.up.call_locked, "F09 clearance saved, 10 ready")
 	await close_personnel_notice()
 
 
@@ -1296,7 +1348,7 @@ func check_ten_preview() -> void:
 	check_sink_sizes("F10")
 	player = get_tree().get_first_node_in_group("player")
 	check(level.room_names.size() == 65 and level._door_frames.size() == 127 and level._car_doors.size() == 2, "F10 layout")
-	check(FloorRegistry.scene_path("F10").is_empty(), "F10 isolated preview")
+	check(not FloorRegistry.scene_path("F10").is_empty(), "F10 registered")
 	var washers := {"R04":0,"R52":0}
 	for washer in get_tree().get_nodes_in_group("laundry_washer"):
 		var cell := Vector2i(washer.global_position.x/4,washer.global_position.z/4)
@@ -1321,6 +1373,19 @@ func check_ten_preview() -> void:
 	for mat in mats:
 		var size: Vector3 = mat.get_aabb().size
 		correct_size = correct_size and size.is_equal_approx(Vector3(0.64,0.04,1.86))
+	# Mats have no physics collider. Compare their actual world bounds with furniture.
+	var mat_conflicts := []
+	for prop in level.find_children("*","Node3D",true,false):
+		if not prop.scene_file_path.contains("blendkit/"):
+			continue
+		var bounds: AABB = level._world_bounds(prop)
+		if bounds.position.y > 0.05:
+			continue
+		for mat in mats:
+			var mat_box: AABB = mat.global_transform * mat.get_aabb()
+			if mat_box.intersects(bounds):
+				mat_conflicts.append([prop.scene_file_path.get_file(),mat_box.get_center()])
+	check(mat_conflicts.is_empty(),"F10 mat overlaps "+str(mat_conflicts))
 	check(correct_size, "F10 exercise mats 186 x 64 x 4 cm, count %d" % mats.size())
 	check(level.furniture.fitted.size() == 65, "F10 all rooms furnished")
 	check(get_tree().get_nodes_in_group("ping_pong").size() == 2 and get_tree().get_nodes_in_group("pool_table").size() == 2, "F10 games")
@@ -1336,9 +1401,9 @@ func check_ten_preview() -> void:
 			if sheet.global_basis.z.y > 0.99:
 				tiled[Vector2i(sheet.position.x/4,sheet.position.z/4)] = true
 	for cell in level._rooms:
-		if level._rooms[cell] in ["R06","R07","R10","R11","R51"]:
+		if level._rooms[cell] in ["R06","R07","R10","R11","R51","R61"]:
 			check(tiled.has(cell), "F10 washroom tiles " + str(cell))
-	for entry in [[Vector2i(10,1),"w","HOMEM"],[Vector2i(22,2),"s","MULHER"],[Vector2i(12,1),"n","HOMEM"],[Vector2i(19,1),"n","MULHER"],[Vector2i(3,18),"s","HOMEM"]]:
+	for entry in [[Vector2i(10,1),"w","HOMEM"],[Vector2i(22,2),"s","MULHER"],[Vector2i(12,1),"n","HOMEM"],[Vector2i(19,1),"n","MULHER"],[Vector2i(3,18),"s","HOMEM"],[Vector2i(23,18),"s","MULHER"]]:
 		var frame: Node3D = level._door_frames[level._canon_key(entry[0],entry[1])]
 		var mount := frame.get_node_or_null("Door/WcSymbol") as Node3D
 		check(mount != null and mount.global_basis.z.dot(level._edge_dir(entry[1])) > 0.99 and level._find_plate(mount,entry[2]).visible, "F10 exterior washroom sign " + entry[2])
@@ -1410,14 +1475,14 @@ func check_ten_preview() -> void:
 	await get_tree().physics_frame
 	check_doorways("F10")
 	# As on F09, close the cubicle leaves before sampling the cell centres.
-	var stalls := [0,0,0]
-	var sinks := [0,0,0]
-	var mirrors := [0,0,0]
+	var stalls := [0,0,0,0]
+	var sinks := [0,0,0,0]
+	var mirrors := [0,0,0,0]
 	for node in level.get_children():
 		if not node is Node3D:
 			continue
 		var cell := Vector2i(floori(node.position.x/4),floori(node.position.z/4))
-		var side := ["R07","R10","R51"].find(level._rooms.get(cell))
+		var side := ["R07","R10","R51","R61"].find(level._rooms.get(cell))
 		if side < 0:
 			continue
 		if node is Door and node.is_open():
@@ -1429,7 +1494,7 @@ func check_ten_preview() -> void:
 			mirrors[side] += 1
 	await get_tree().create_timer(0.6).timeout
 	await get_tree().physics_frame
-	check(stalls == [5,5,5] and sinks == [4,4,4] and mirrors == sinks, "F10 stalls %s sinks %s mirrors %s" % [stalls,sinks,mirrors])
+	check(stalls == [5,5,5,5] and sinks == [4,4,4,4] and mirrors == sinks, "F10 stalls %s sinks %s mirrors %s" % [stalls,sinks,mirrors])
 	for node in level.get_children():
 		if node is Door:
 			check(not node.is_open(), "F10 stall closed")
@@ -1450,6 +1515,18 @@ func check_nine_preview() -> void:
 	level = load("res://scenes/floors/floor_09.tscn").instantiate()
 	add_child(level)
 	check_sink_sizes("F09")
+	var racks := {}
+	for model in level.find_children("*","Node3D",true,false):
+		if model.scene_file_path != level.RACK.resource_path:
+			continue
+		var bounds: AABB = level._world_bounds(model)
+		var center := bounds.get_center()
+		var room: String = level._rooms[Vector2i(center.x/4,center.z/4)]
+		racks[room] = racks.get(room,0)+1
+		var dims := bounds.size
+		var size_m := Vector3(maxf(dims.x,dims.z),dims.y,minf(dims.x,dims.z))
+		check(size_m.distance_to(Vector3(2.309,2.058,0.662)) < 0.005 and absf(bounds.position.y)<0.005,"F09 rack "+room+" "+str(size_m))
+	check(racks == {"R13":1,"R18":2,"R25":2,"R28":1},"F09 rack inventory")
 	player = get_tree().get_first_node_in_group("player")
 	check(level.room_names.size() == 50 and level._door_frames.size() == 94 and level._car_doors.size() == 2, "F09 layout")
 	check(not FloorRegistry.scene_path("F09").is_empty(), "F09 registered")

@@ -26,6 +26,7 @@ func _ready() -> void:
 	_build(_plan())
 	preload("res://scripts/wall_corners.gd").install(self)
 	_paint_visitor_services()
+	preload("res://scripts/room_furnishings.gd").install(self, floor_id)
 	preload("res://scripts/wall_outlets.gd").new().install(self, _rooms, _shell_edge)
 	preload("res://scripts/indoor_lighting.gd").install(self)
 	var overlay := CanvasLayer.new()

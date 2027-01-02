@@ -29,7 +29,7 @@ class Pad extends StaticBody3D:
 func install(host) -> void:
 	down = host._car_doors[Vector2i(0,7)]
 	up = host._car_doors[Vector2i(29,7)]
-	up.call_locked = true
+	up.call_locked = not GameState.is_elevator_active("F09_UP")
 	down.call_locked = not GameState.is_elevator_active("F09_DOWN")
 	phone.add_child(ring)
 	ring.bus = &"SFX"
@@ -83,6 +83,8 @@ func _input(event: InputEvent) -> void:
 	if not GameState.set_flag("f09_answered"):
 		prompt.text = "Save failed. Press E to retry."
 		return
+	up.call_locked = false
+	GameState.elevator_activated.emit("F09_UP")
 	prompt.hide()
 	ring.stream = preload("res://audio/out_of_service_europe_105771.mp3")
 	ring.play()
@@ -123,7 +125,7 @@ func _refresh() -> void:
 
 
 func report() -> String:
-	return REPORT + ("\n\nAnswer the ringing phone at R14 / Intake." if _pending() else "\n\nNEXT: STAFF RECREATION   /   10\nCLEARANCE GRANTED   /   LIFT HELD")
+	return REPORT + ("\n\nAnswer the ringing phone at R14 / Intake." if _pending() else "\n\nNEXT: STAFF RECREATION   /   10\nCLEARANCE GRANTED   /   LIFT READY   /   CHECK IN AT R25")
 
 
 func submit() -> String:

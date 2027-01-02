@@ -136,6 +136,7 @@ func _ready() -> void:
 		elif cell.x in [2, 3] and cell.y in [32, 33, 34]:
 			use = "meeting"
 		outlet_cells[cell] = use
+	preload("res://scripts/room_furnishings.gd").install(self, "F04")
 	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _kind_on, [
 		[Vector3(3.94, 1.10, 73.6), Vector3.LEFT],
 		[Vector3(27.94, 2.50, 170.5), Vector3.LEFT],

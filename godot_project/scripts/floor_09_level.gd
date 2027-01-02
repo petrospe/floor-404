@@ -63,7 +63,7 @@ func _spec(_id: String) -> Dictionary:
 	return {"rooms":rooms,"overrides":edges,"floor":CONCRETE,"code":"09",
 		"carpet_rooms":carpet,"cars":cars,"panels":[],
 		"continue_at":start,"continue_yaw":0.0,
-		"arrivals":{"FromF08":{"at":start,"yaw":0.0}}}
+		"arrivals":{"FromF10":{"at":Vector3(118,0.05,26),"yaw":0.0},"FromF08":{"at":start,"yaw":0.0}}}
 
 
 func _paint_personnel() -> void:
@@ -128,9 +128,6 @@ func _lamp(cell: Vector2i, room: String) -> void:
 
 func _furnish() -> void:
 	furniture.install(self)
-	for item in get_children():
-		if item is ElevatorPanel and item.elevator_id == "F09_UP":
-			item.hold_out_of_service = true
 	var enamel := _flat(Color("f1e4ca"), 0.8)
 	# Keep lettering readable in the unlit bays between fluorescent strips.
 	enamel.emission_enabled = true

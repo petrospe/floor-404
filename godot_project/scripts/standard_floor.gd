@@ -59,6 +59,7 @@ func _ready() -> void:
 	for cell in _rooms:
 		if not str(_rooms[cell]).ends_with("car"):
 			outlet_cells[cell] = _rooms[cell]
+	preload("res://scripts/room_furnishings.gd").install(self, floor_id)
 	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _shell_edge)
 	FloorTransition.apply_pending_spawn(self)
 	preload("res://scripts/indoor_lighting.gd").install(self)

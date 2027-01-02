@@ -1,13 +1,13 @@
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.7.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.10.0',
     [string]$Godot = 'C:\Gamedev\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe',
     [string]$Compiler = "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $src = "$root\godot_project"
-$stage = "$root\.cache\windows\build-$([guid]::NewGuid().ToString('N'))"
-$project = "$stage\project"
+$stage = "$root\.cache\w$([guid]::NewGuid().ToString('N').Substring(0,8))"
+$project = "$stage\p"
 $payload = "$stage\payload"
 $out = "$root\releases\v$Version"
 $templates = "$env:APPDATA\Godot\export_templates\4.7.2.stable"
@@ -52,11 +52,12 @@ Copy-Item "$root\LICENSE" "$payload\LICENSE.txt"
     'Uninstalling leaves saves in place. Do not redistribute this test build.'
 ))
 [IO.File]::WriteAllLines("$payload\CHANGELOG.txt",@("v$Version",
-    'Floor 7 opens from Floor 6. Explore Visitor Services, route visitors from CRT desks and return the badge.',
-    'Reception reacts to the final return with a phone call, staged lighting and new records. Floor 8 remains unavailable.',
-    'Floor 6 adds phone-controlled room access, CRT instructions and a damaged lift with local sound and lighting effects.',
-    'On Floors 3 and 5, explore ten different room doors per floor to unlock electrical rooms. Progress persists across visits.',
-    'Updated lift walls, reception furniture, keyboards, desk phones, glass partitions and rain ambience.',
+    'Playable floors 3 through 10. Start on Floor 4 or continue your previous save.',
+    'Answer the closing call in Visitor Services to reach Floor 8 and its disputed records.',
+    'Floor 9 adds Personnel, the witness review and a call that opens Staff Recreation.',
+    'Explore the gyms, arcade and courts on Floor 10. Investigate the disputed result of Match 17.',
+    'Court access depends on exploring different room doors. Floor 11 remains out of service after the match.',
+    'Expanded furnishings, updated washrooms and equipment, new wall displays and improved clearance around exercise mats.',
     'Back up your save before switching builds. Older builds may discard new progress fields.'))
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = "$stage\Floor404_Portable_v$Version.zip"

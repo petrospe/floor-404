@@ -112,6 +112,7 @@ func _ready() -> void:
 		var use := str(_kind[_cells[cell]])
 		if use != "car":
 			outlet_cells[cell] = use
+	preload("res://scripts/room_furnishings.gd").install(self, "F03")
 	preload("res://scripts/wall_outlets.gd").new().install(self, outlet_cells, _edge_kind)
 	var air := ATMOSPHERE.new()
 	air.name = "FloorAtmosphere"

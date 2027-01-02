@@ -10,9 +10,9 @@ var activated_elevators: Array[String] = []
 var discovered_entries: Array[String] = []
 ## Optional progression that is not a panel or an elevator. Absent on older saves.
 var world_flags: Array[String] = []
-var opened_doors := {"F03": [], "F05": []}
+var opened_doors := {"F03": [], "F05": [], "F10": []}
 const KNOWN_FLAGS: Array[String] = [
-	"f09_badge", "f09_verified", "f09_answered",
+	"f10_result", "f09_badge", "f09_verified", "f09_answered",
 	"f08_slip", "f08_closed", "f08_317-A", "f08_317-R", "f08_371-R", "f08_713-R", "f08_317-B", "f08_317-C",
 	"f07_issue", "f07_witness", "f07_return", "f07_RB", "f07_RC", "f07_line02",
 	"f05_stair_key", "f05_stair_unlocked",
@@ -40,7 +40,11 @@ func is_elevator_active(elevator_id: String) -> bool:
 	if elevator_id == "F09_DOWN":
 		return has_flag("f09_badge")
 	if elevator_id == "F09_UP":
-		return false
+		return has_flag("f09_answered")
+	if elevator_id == "F10_DOWN":
+		return true
+	if elevator_id == "F10_UP":
+		return has_flag("f10_result") and not FloorRegistry.scene_path("F11").is_empty()
 	return activated_elevators.has(elevator_id)
 
 
@@ -73,7 +77,7 @@ func set_flag(flag_id: String) -> bool:
 	if world_flags.has(flag_id):
 		return true
 	world_flags.append(flag_id)
-	if not session_started and (flag_id.begins_with("f07_") or flag_id.begins_with("f09_")):
+	if not session_started and (flag_id.begins_with("f07_") or flag_id.begins_with("f09_") or flag_id == "f10_result"):
 		return true
 	if not SaveManager.write_save():
 		world_flags.erase(flag_id)
@@ -87,7 +91,7 @@ func reset() -> void:
 	activated_elevators.clear()
 	discovered_entries.clear()
 	world_flags.clear()
-	opened_doors = {"F03": [], "F05": []}
+	opened_doors = {"F03": [], "F05": [], "F10": []}
 	last_activation_floor = "F04"
 	last_activation_panel = ""
 	current_floor = "F04"

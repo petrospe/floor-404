@@ -8,7 +8,7 @@ const BAYS := [
 	"DWPDW", "LS", "DW", "DS", "WWPVAW", "YY", "D", "DW", "DDR", "VD",
 	"SR", "DS", "R", "RR", "L", "MMGbA", "SL", "bbA", "bbbb", "bbA",
 	"BCVWPPW", "XXXXXVVXX", "dddbQQ", "bW", "S", "LL", "", "wLq", "SL",
-	"Lb", "bb", "D", "bb", "Lb", "BNVW", "BOS", "uu", "YS", "XD", "R", "DR"
+	"Lb", "bb", "D", "bb", "Lb", "BNVW", "BOS", "", "YS", "XD", "R", "DR"
 ]
 const FIRST_AID := preload("res://models/blendkit/aid_cabinet_1k.glb")
 const GREEN_AID := preload("res://models/blendkit/aid_green_1k.glb")
@@ -77,6 +77,7 @@ func install(level: Node3D) -> void:
 	_restroom("R07",48.0,"e")
 	_restroom("R10",72.0,"w")
 	_restroom("R51",8.0,"w",68.0,80.0,"n")
+	_restroom("R61",88.0,"w",72.0,80.0,"n")
 	_showers("R06",40.0)
 	_showers("R11",80.0)
 	for x in [32,56]:
