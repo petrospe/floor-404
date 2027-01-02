@@ -1453,6 +1453,7 @@ func _fridge(at: Vector3, yaw: float) -> void:
 func _counter_appliance(model: PackedScene, at: Vector3, yaw: float) -> void:
 	var appliance := _bk(model, _geometry, at, yaw)
 	var bounds := _local_aabb(appliance)
+	preload("res://scripts/break_equipment.gd").fit_appliance(appliance,model,bounds.size)
 	var center := bounds.get_center()
 	appliance.position -= appliance.basis * Vector3(center.x, bounds.position.y, center.z)
 	appliance.position.y += 0.86 + 0.045 * 0.5

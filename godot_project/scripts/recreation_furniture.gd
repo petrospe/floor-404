@@ -2,12 +2,12 @@ extends "res://scripts/personnel_furniture.gd"
 
 # One character per wall bay, indexed by room number. Reserve doorway cells last.
 const BAYS := [
-	"", "hDA", "hMh", "LS", "wLSq", "LLbLbj", "", "", "DS", "DF",
-	"", "", "LLbLbj", "SL", "RS", "SS", "RR",
-	"GGGbGAG", "MMMbM", "", "IIIbII", "mmmAm", "MMMPM", "hhAP", "SS",
+	"", "hDA", "hMh", "LS", "wLSq", "LLbLbj", "", "", "DS", "DFDDQQQ",
+	"", "", "LLbLbj", "SL", "RS", "SSJq", "RRRRDDJ",
+	"GGGbGAG", "MMMbM", "", "IIIbII", "mmmAm", "MMMPM", "hhAPbbKK", "SS",
 	"DWPDW", "LS", "DW", "DS", "WWPVAW", "YY", "D", "DW", "DDR", "VD",
 	"SR", "DS", "R", "RR", "L", "MMGbA", "SL", "bbA", "bbbb", "bbA",
-	"BCVWPPW", "XXXXXVVXX", "dddb", "bW", "S", "LL", "", "wLq", "SL",
+	"BCVWPPW", "XXXXXVVXX", "dddbQQ", "bW", "S", "LL", "", "wLq", "SL",
 	"Lb", "bb", "D", "bb", "Lb", "BNVW", "BOS", "uu", "YS", "XD", "R", "DR"
 ]
 const FIRST_AID := preload("res://models/blendkit/aid_cabinet_1k.glb")
@@ -22,6 +22,10 @@ const CONTROL_PANEL := preload("res://models/blendkit/electrical_control_panel.g
 const SHOWER := preload("res://models/blendkit/shower_set.glb")
 const DUMBBELL := preload("res://models/blendkit/dumbbell_1k.glb")
 const BENCH_PRESS := preload("res://models/blendkit/bench_press_1k.glb")
+const PADDLE := preload("res://models/blendkit/paddle_1k.glb")
+const CUE := preload("res://models/blendkit/pool_cue_1k.glb")
+const POOL := preload("res://models/blendkit/blue_wolf_1k.glb")
+const DARTBOARD := preload("res://models/blendkit/dartboard_1k.glb")
 const X4000 := preload("res://models/x4000.glb")
 const CYBEX := preload("res://models/cybex_710t.glb")
 const WASHER := preload("res://models/blendkit/washer_1k.glb")
@@ -76,8 +80,11 @@ func install(level: Node3D) -> void:
 	_showers("R06",40.0)
 	_showers("R11",80.0)
 	for x in [32,56]:
-		_game(Vector3(x,0,56),false)
-	_game(Vector3(120,0,60),true)
+		_ping_pong(Vector3(x,0,56))
+	_supply_boxes()
+	for z in [55,61]:
+		_pool_table(Vector3(120,0,z))
+		_cue_rack(Vector3(123.90,0,z))
 	for x in [4,8,12]:
 		var station := _base(Vector3(x,0,20),PI/2)
 		var press := BENCH_PRESS.instantiate() as Node3D
@@ -285,12 +292,20 @@ func _equip(code: String,wall: Vector3,yaw: float) -> void:
 	var right := Vector3.RIGHT.rotated(Vector3.UP,yaw)
 	var at := wall+front*0.69
 	match code:
+		"d":
+			for offset in [-1.35,-0.45,0.45,1.35]:
+				var board := DARTBOARD.instantiate() as Node3D
+				board.position = wall+front*0.102+right*offset+Vector3.UP*1.73
+				board.rotation.y = yaw
+				host.add_child(board)
 		"j":
 			var station := CLEANING.instantiate() as Node3D
 			station.position = at
 			station.rotation.y = yaw
 			host.add_child(station)
 		"q": _detergent_shelf(at,yaw)
+		"Q": _bookcase(at,yaw)
+		"J": _item(host.LADDER,at,yaw,0,0)
 		"D": _desk(at,yaw)
 		"W": _seats(at,yaw)
 		"B": _counter(at,yaw)
@@ -358,11 +373,12 @@ func _bike(r: Node3D) -> void:
 
 func _fixture(r: Node3D,code: String) -> void:
 	match code:
-		"L":
-			_block(r,2.7,1.9,0.54)
-			_box(r,0,0.95,0,2.7,1.9,0.54,steel)
-			for i in 6:
-				var x := (i-2.5)*0.45
+		"L","K":
+			var count := 4 if code=="K" else 6
+			_block(r,count*0.45,1.9,0.54)
+			_box(r,0,0.95,0,count*0.45,1.9,0.54,steel)
+			for i in count:
+				var x := (i-(count-1)*0.5)*0.45
 				_box(r,x,0.98,0.28,0.433,1.81,0.03,cabinet if i%3 else blue)
 				_box(r,x+0.14,1,0.31,0.04,0.15,0.04,linen)
 				for j in 3:
@@ -403,10 +419,6 @@ func _fixture(r: Node3D,code: String) -> void:
 				washer.position.x = (i-1.5)*pitch
 				r.add_child(washer)
 				washer.add_to_group("laundry_washer")
-		"d":
-			for x in [-0.78,0.78]:
-				for i in 6:
-					_disc(r,x,1.73,-0.54+i*0.012,[0.26,0.22,0.2,0.14,0.12,0.03][i],0.06,[dark,red,linen,cabinet,dark,red][i],Vector3(PI/2,0,0))
 		"Y":
 			_block(r,2.4,0.92,0.6)
 			_box(r,0,0.46,0,2.4,0.92,0.6,walnut)
@@ -428,40 +440,126 @@ func _arcade(r: Node3D) -> void:
 	_block(r,size.x,size.y,size.z)
 
 
-func _game(at: Vector3,pool: bool) -> void:
+func _bookcase(at: Vector3,yaw: float) -> void:
+	var shelf := _base(at,yaw)
+	shelf.add_to_group("office_bookcase")
+	shelf.add_child(host.SHELF.instantiate())
+	_block(shelf,1.16,2.12,0.47)
+	for row in 4:
+		var y := 0.58644+row*0.344
+		var side := 1 if row%2 else -1
+		for i in 7:
+			var books := BOOKS.instantiate() as Node3D
+			shelf.add_child(books)
+			books.rotation.z = PI/2
+			books.position = Vector3(side*(i*0.071-0.42),y+0.121,0.04)
+		for i in 3:
+			KITCHEN._item(shelf,BOOKS,Vector3(side*0.29,y+i*0.067,0.05),i*0.06)
+
+
+func _supply_boxes() -> void:
+	var cardboard: Material = host._flat(Color("a77a4e"),0.82)
+	var tape: Material = host._flat(Color("d3b27e"),0.57)
+	for column in 4:
+		var count: int = [2,3,3,2][column]
+		var stack := _base(Vector3(116+(column-1.5)*0.52,0,0.5),0)
+		_block(stack,0.5,count*0.39,0.48)
+		for i in count:
+			var y := i*0.39
+			_box(stack,0,y+0.194,0,0.5,0.388,0.48,cardboard)
+			_box(stack,0,y+0.389,0,0.065,0.002,0.48,tape)
+			_box(stack,0,y+0.31,0.241,0.065,0.16,0.002,tape)
+			_box(stack,-0.13,y+0.19,0.241,0.14,0.08,0.002,linen)
+
+
+func _pool_table(at: Vector3) -> void:
 	var r := _base(at,0)
-	r.add_to_group("pool_table" if pool else "ping_pong")
+	r.add_to_group("pool_table")
+	r.add_child(POOL.instantiate())
+	_block(r,1.371,0.801,2.37)
+	for side in [-1,1]:
+		_box(r,0,2.81,side*0.56,0.025,1.06,0.025,steel)
+	_box(r,0,2.26,0,0.52,0.22,1.65,dark)
+	_box(r,0,2.14,0,0.46,0.03,1.56,glow)
+	var lamp := SpotLight3D.new()
+	r.add_child(lamp)
+	lamp.position.y = 2.10
+	lamp.rotation.x = -PI/2
+	lamp.spot_range = 2.6
+	lamp.spot_angle = 52
+	lamp.light_energy = 1.4
+	lamp.light_color = Color("e6fff6")
+	var ball := SphereMesh.new()
+	ball.radius = 0.036
+	ball.height = 0.072
+	for i in 7:
+		var part := MeshInstance3D.new()
+		part.mesh = ball
+		part.position = Vector3(sin(i*3.6)*0.43,0.76835+ball.radius,(i-3)*0.28)
+		part.material_override = [linen,red,orange,blue,dark][i%5]
+		r.add_child(part)
+		part.add_to_group("pool_ball")
+
+
+func _ping_pong(at: Vector3) -> void:
+	var r := _base(at,0)
+	r.add_to_group("ping_pong")
 	_block(r,1.53,0.79,2.74)
 	for side in [-1,1]:
 		for end in [-1,1]:
 			_box(r,side*0.61,0.36,end*1.14,0.11,0.72,0.11,steel)
-	_box(r,0,0.72,0,1.53,0.08,2.74,cabinet if pool else blue)
+	_box(r,0,0.72,0,1.53,0.08,2.74,blue)
 	for side in [-1,1]:
-		_box(r,side*0.74,0.76,0,0.09 if pool else 0.02,0.13 if pool else 0.006,2.74,walnut if pool else linen)
-		_box(r,0,0.76,side*1.34,1.53,0.13 if pool else 0.006,0.09 if pool else 0.02,walnut if pool else linen)
-		if pool:
-			for z in [-1.31,0,1.31]:
-				_disc(r,side*0.704,0.825,z,0.068,0.012,dark)
-			_box(r,0,2.81,side*0.56,0.025,1.06,0.025,steel)
-		else:
-			_disc(r,side*0.4,0.775,side,0.092,0.024,red if side==1 else dark)
-			_box(r,side*0.4,0.775,side*1.14,0.045,0.025,0.14,walnut)
-	if pool:
-		_box(r,0,2.26,0,0.52,0.22,1.65,dark)
-		_box(r,0,2.14,0,0.46,0.03,1.56,glow)
-		for i in 7:
-			var ball := SphereMesh.new()
-			ball.radius = 0.036
-			ball.height = 0.072
-			var part := MeshInstance3D.new()
-			part.mesh = ball
-			part.position = Vector3(sin(i*3.6)*0.47,0.796,(i-3)*0.28)
-			part.material_override = [linen,red,orange,blue,dark][i%5]
-			r.add_child(part)
-	else:
-		_box(r,0,0.764,0,0.012,0.004,2.66,linen)
-		_box(r,0,0.84,0,1.79,0.16,0.014,dark)
-		_box(r,0,0.92,0,1.8,0.015,0.02,linen)
+		_box(r,side*0.74,0.76,0,0.02,0.006,2.74,linen)
+		_box(r,0,0.76,side*1.34,1.53,0.006,0.02,linen)
+		var paddle := PADDLE.instantiate() as Node3D
+		paddle.position = Vector3(side*0.4,0.76,side*1.04)
+		paddle.rotation.y = 0 if side==1 else PI
+		r.add_child(paddle)
+	_box(r,0,0.764,0,0.012,0.004,2.66,linen)
+	_table_net(r)
+
+
+func _table_net(r: Node3D) -> void:
+	for side in [-1,1]:
+		_box(r,side*0.84,0.746,0,0.186,0.024,0.052,steel)
+		_disc(r,side*0.92,0.827,0,0.012,0.185,dark)
+	_box(r,0,0.909,0,1.84,0.012,0.006,linen)
+	_box(r,0,0.77,0,1.84,0.004,0.004,dark)
+	# Real gaps between threads, batched into a single draw per table.
+	var net := MultiMeshInstance3D.new()
+	var thread := BoxMesh.new()
+	thread.material = dark
+	net.multimesh = MultiMesh.new()
+	net.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	net.multimesh.mesh = thread
+	net.multimesh.instance_count = 183+13
+	for i in 183:
+		var pos := Vector3((i-91)*0.01,0.837,0)
+		net.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(0.0016,0.136,0.0016)),pos))
+	for i in 13:
+		var pos := Vector3(0,0.78+i*0.01,0.001)
+		net.multimesh.set_instance_transform(183+i,Transform3D(Basis.from_scale(Vector3(1.84,0.0016,0.0016)),pos))
+	net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	r.add_child(net)
+	net.add_to_group("table_net")
+
+
+func _cue_rack(at: Vector3) -> void:
+	var rack := _base(at,-PI/2)
+	rack.add_to_group("cue_rack")
+	for side in [-1,1]:
+		_box(rack,side*0.44,1.04,0.017,0.055,1.23,0.034,walnut)
+	_box(rack,0,0.45,0.076,0.98,0.06,0.152,walnut)
+	_box(rack,0,1.55,0.032,0.98,0.075,0.064,walnut)
+	for i in 5:
+		var x := (i-2)*0.18
+		_disc(rack,x,0.484,0.09,0.035,0.008,dark)
+		for side in [-1,1]:
+			_box(rack,x+side*0.018,1.55,0.085,0.009,0.032,0.054,steel)
+		var cue := CUE.instantiate() as Node3D
+		cue.position = Vector3(x,0.488,0.09)
+		rack.add_child(cue)
 
 
 func _cafe(at: Vector3, chairs := 4) -> void:

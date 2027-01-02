@@ -22,7 +22,7 @@ Use the training rooms as shortcuts in the north. Lockers B has a second entranc
 | R42 and R44 | Matte blue sports vinyl, warm white walls, orange court markings | Identical table positions and fluorescent strips. Large A/B letters and directional arrows on the scoreboards. |
 | R43 Gallery | Maple seating tiers, glass on both sides | Both scoreboards can be compared from one bench. Keep glass clear of the two side doors. |
 | R45–46 | Faded violet carpet with small geometric flecks | Café and original CRT cabinets. A dim amber token return marks the interactive cabinet. |
-| R47–48 | Cork and felt | Darts, billiards and a low pool-table light. |
+| R47–48 | Cork and felt | Darts, billiards and two suspended pool-table lights. |
 
 [R04 Laundry](screenshots/f10/wash04.png) and [R52 Kit Wash](screenshots/f10/wash52.png) use four copies each of the [BlenderKit washer](https://www.blendkit.com/get-blendkit/e72d30bc-e062-4467-a56d-931545975fbe/) by Rafael Miranda Mota, Royalty Free. Each 1K instance at 125% scale measures 75 × 106.25 × 68.75 cm (width × height × depth) with 3 cm gaps.
 
@@ -56,7 +56,7 @@ The design grid is 32 × 20 cells at 4 m per cell. Rows run north to south. Posi
 
 ## Recreation furnishing update
 
-R14, R16, R33, R35, R37, R38, R64 and R65 use ten full-size server racks (2.31 m wide, 2.06 m high, 0.66 m deep). R29 has three round tables, R45 has five and R60 has a two-seat table. R45, R59 and R60 each have an extra service counter and refrigerator. R46 gained ten cabinets.
+R14, R16, R33, R35, R37, R38, R64 and R65 use twelve full-size server racks (2.31 m wide, 2.06 m high, 0.66 m deep). R29 has three round tables, R45 has five and R60 has a two-seat table. R45, R59 and R60 each have an extra service counter and refrigerator. R46 gained ten cabinets.
 
 R30 and R62 alternate nine 49 cm awards from Brave Heart on BlenderKit (Royalty Free), [Modern Gold Cup Trophy](https://www.blenderkit.com/get-blendkit/4c72f776-5acc-4d9e-8df5-dce79ba3e529/) and [Traditional Gold Trophy Cup](https://www.blenderkit.com/get-blendkit/07d84056-3255-4ba2-8406-9b4f7268584c/). The 1K budget exports use constant PBR materials adapted from the procedural originals. Neither uses bitmap textures.
 
@@ -77,3 +77,19 @@ Five perimeter rows of 5, 4, 2, 8 and 2 machines leave the centre clear. The 21 
 ### R20 Bikes
 
 Five groups of three stationary bikes share models/x4000.glb, simplified from the supplied X4000.usd. The imported size was scaled uniformly by 20 to put the saddle at 0.89 m. The resulting dimensions are 1.148 m long, 0.439 m wide and 1.306 m high. Each bike uses local game materials and a collision box fitted to the mesh.
+
+### R47 Darts
+
+Two stocked bookcases accompany three rows of four wall targets. All twelve targets share the [Dart board](https://www.blenderkit.com/get-blendkit/5cdd82dc-891b-4473-809b-ebaa31a520e6/) by Dovydas Alytas (BlenderKit Royalty Free). Each static board retains its 45 cm diameter and the existing 1.73 m bullseye height. The playing surface uses a 1024 × 1024 bake. Wire numbers and darts retain their geometry with adapted materials.
+
+### Office, supplies, ventilation and recovery
+
+R09 has three CRT workstations and three bookcases. R15 adds ten taped cartons, a ladder and a detergent shelf. R16 has four full-size server racks, two CRT workstations and a ladder. R23 adds two benches and two banks of four lockers.
+
+### R48 Pool
+
+Two [Blue Wolf tables](https://www.blenderkit.com/get-blendkit/8df90ab7-75c9-4b7c-82bc-3e208237e98c/) by Pushover (BlenderKit Royalty Free, 1K) share a GLB with adjusted felt mapping. Each table has seven static balls and a dedicated hanging light.
+
+### R42, R44 and R48 equipment
+
+R42 and R44 each have two [Table Tennis Paddles](https://www.blendkit.com/get-blendkit/78913e2e-0687-4589-96aa-7e2b7b99febf/) by Kin Chen with red and black rubber, plus a mesh net with posts, clamps and top tape. R48 has two five-slot racks on the east wall with [Pool Cues](https://www.blendkit.com/get-blendkit/30733947-e60f-48f7-b483-941aa4f94843/) by Pushover. Both BlendKit models use the royalty-free license and 1K exports. These props are decorative.

@@ -5,6 +5,13 @@ const OVEN := preload("res://models/blendkit/microwave_1k.glb")
 const COFFEE := preload("res://models/blendkit/coffee_maker_1k.glb")
 
 
+static func fit_appliance(item: Node3D, model: PackedScene, size: Vector3) -> void:
+	if model == OVEN:
+		item.scale = Vector3(0.55,0.33,0.40) / size
+	elif model == COFFEE:
+		item.scale = Vector3(0.24,0.43,0.50) / size
+
+
 static func _item(parent: Node3D, model: PackedScene, at: Vector3, yaw: float) -> Node3D:
 	var item := model.instantiate() as Node3D
 	parent.add_child(item)
@@ -13,6 +20,7 @@ static func _item(parent: Node3D, model: PackedScene, at: Vector3, yaw: float) -
 		var box := (item.global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
 		bounds = box if not bounds.has_volume() else bounds.merge(box)
 	item.rotation.y = yaw
+	fit_appliance(item,model,bounds.size)
 	var center := bounds.get_center()
 	item.position = at - item.basis * Vector3(center.x, bounds.position.y, center.z)
 	return item

@@ -811,6 +811,7 @@ func _prop(packed: PackedScene, at: Vector3, yaw: float, max_height: float, max_
 		factor = minf(factor, max_span / span)
 	if factor < 0.999:
 		node.scale = Vector3.ONE * factor
+	preload("res://scripts/break_equipment.gd").fit_appliance(node,packed,box.size)
 	_sit(node)
 	_box_around(node)
 	if packed == SHELF:

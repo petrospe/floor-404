@@ -409,6 +409,13 @@ func check_break_equipment(id: String, expected: int, vending := -1, coffee := -
 		var file: String = node.scene_file_path.get_file()
 		if counts.has(file) and not node.is_queued_for_deletion():
 			counts[file] += 1
+			if file in ["microwave_1k.glb","coffee_maker_1k.glb"]:
+				var bounds := AABB()
+				for mesh: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
+					var box: AABB = (node.global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
+					bounds = bounds.merge(box) if bounds.has_volume() else box
+				var target := Vector3(0.55,0.33,0.40) if file == "microwave_1k.glb" else Vector3(0.24,0.43,0.50)
+				check((bounds.size * node.global_basis.get_scale()).distance_to(target) < 0.001,id+" size "+file)
 	var machines: int = counts["vending.glb"]
 	counts.erase("vending.glb")
 	check(machines == (expected if vending < 0 else vending) and counts["microwave_1k.glb"] == expected and counts["coffee_maker_1k.glb"] == (expected if coffee < 0 else coffee), "%s break equipment %s" % [id, counts.merged({"vending.glb":machines})])
@@ -1316,7 +1323,7 @@ func check_ten_preview() -> void:
 		correct_size = correct_size and size.is_equal_approx(Vector3(0.64,0.04,1.86))
 	check(correct_size, "F10 exercise mats 186 x 64 x 4 cm, count %d" % mats.size())
 	check(level.furniture.fitted.size() == 65, "F10 all rooms furnished")
-	check(get_tree().get_nodes_in_group("ping_pong").size() == 2 and get_tree().get_nodes_in_group("pool_table").size() == 1, "F10 games")
+	check(get_tree().get_nodes_in_group("ping_pong").size() == 2 and get_tree().get_nodes_in_group("pool_table").size() == 2, "F10 games")
 	var variants := {}
 	var machines := get_tree().get_nodes_in_group("arcade_cabinet")
 	for machine in machines:
@@ -1349,11 +1356,20 @@ func check_ten_preview() -> void:
 	check_break_equipment("F10",6,6,5)
 	var equipment := {
 		"electrical_wall_panel.glb":4,"electrical_control_panel.glb":3,"cleaning_station.tscn":2,
-		"aid_cabinet_1k.glb":2,"aid_green_1k.glb":1,"med_trolley_1k.glb":1,"wheelchair_1k.glb":1,"aid_bag_1k.glb":1,"foosball_1k.glb":4,"cybex_710t.glb":21,"x4000.glb":15
+		"aid_cabinet_1k.glb":2,"aid_green_1k.glb":1,"med_trolley_1k.glb":1,"wheelchair_1k.glb":1,"aid_bag_1k.glb":1,"foosball_1k.glb":4,"cybex_710t.glb":21,"x4000.glb":15,"dartboard_1k.glb":12,"paddle_1k.glb":4,"pool_cue_1k.glb":10,"blue_wolf_1k.glb":2,"ladder.glb":2
 	}
+	var workstations := {"R09":0,"R16":0}
 	var rack_count := 0
 	for model in level.find_children("*","Node3D",true,false):
 		var asset_name: String = model.scene_file_path.get_file()
+		if asset_name == "crt.glb":
+			var room_id: String = level._rooms.get(Vector2i(floori(model.global_position.x/4),floori(model.global_position.z/4)),"")
+			if workstations.has(room_id):
+				workstations[room_id] += 1
+		if asset_name == "dartboard_1k.glb":
+			var centre: Vector3 = model.global_position
+			var cell := Vector2i(floori(centre.x/4),floori(centre.z/4))
+			check(level._rooms.get(cell) == "R47" and is_equal_approx(centre.y,1.73),"F10 dartboard "+str(centre))
 		if asset_name == "x4000.glb":
 			var bike_bounds: AABB = level._world_bounds(model)
 			var bike_cell := Vector2i(floori(model.global_position.x/4),floori(model.global_position.z/4))
@@ -1372,7 +1388,8 @@ func check_ten_preview() -> void:
 		var dims: Vector3 = level._world_bounds(model).size
 		var rack_size := Vector3(maxf(dims.x,dims.z),dims.y,minf(dims.x,dims.z))
 		check(rack_size.distance_to(Vector3(2.309,2.058,0.662)) < 0.005,"F10 rack %s size %s" % [model.position,rack_size])
-	check(rack_count == 10,"F10 server count %d" % rack_count)
+	check(workstations == {"R09":3,"R16":2},"F10 workstations "+str(workstations))
+	check(rack_count == 12,"F10 server count %d" % rack_count)
 	for asset in equipment:
 		check(equipment[asset] == 0,"F10 count "+asset)
 	for unit in get_tree().get_nodes_in_group("medical_cabinet"):
@@ -1382,7 +1399,7 @@ func check_ten_preview() -> void:
 		var item := get_tree().get_first_node_in_group(group)
 		var height: float = 1.2 if group == "medical_cart" else 2.0
 		check(item != null and absf(level._world_bounds(item).size.y-height)<0.002,"F10 height "+group)
-	var furnishings := {"privacy_screen":2,"detergent_shelf":2,"award_cup":9,"round_table":9,"service_fridge":3}
+	var furnishings := {"privacy_screen":2,"detergent_shelf":3,"office_bookcase":5,"pool_ball":14,"table_net":2,"cue_rack":2,"award_cup":9,"round_table":9,"service_fridge":3}
 	for group in furnishings:
 		check(get_tree().get_nodes_in_group(group).size() == furnishings[group],"F10 "+group)
 	await get_tree().physics_frame
